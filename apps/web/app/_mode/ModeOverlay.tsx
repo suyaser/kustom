@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useCallback, useEffect, useRef } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { PANEL_CLOSE, PANEL_CRUMB_MODE, PANEL_CRUMB_TONIGHT } from '@/lib/mode/copy';
 import { MODE_CARD_LINK_ID } from '@/lib/mode/hrefs';
@@ -34,8 +34,17 @@ export function ModeOverlay({
   const router = useRouter();
   const frame = useRef<HTMLDivElement>(null);
   const close = useCallback(() => router.back(), [router]);
+  // The panel is portalled to <body>, which the server does not have. Opened from Tonight it mounts
+  // in the browser and is there on its first render; drawn on a hard load (the dev kit) it waits for
+  // hydration, so the server and the browser agree on the first paint.
+  const inBrowser = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
+    if (!inBrowser) return;
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousTitle = document.title;
     document.title = title;
@@ -61,7 +70,7 @@ export function ModeOverlay({
           : document.getElementById(MODE_CARD_LINK_ID);
       back?.focus();
     };
-  }, [headingId, title]);
+  }, [headingId, title, inBrowser]);
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
     // React bubbles events from portals (a Radix dialog, anything portalled to <body>) through the
@@ -92,7 +101,7 @@ export function ModeOverlay({
     }
   }
 
-  if (typeof document === 'undefined') return null;
+  if (!inBrowser) return null;
 
   return createPortal(
     <div data-slot="mode-overlay-root" className="fixed inset-0 z-50 lg:bg-[rgb(10_13_18/0.74)]">
@@ -106,43 +115,42 @@ export function ModeOverlay({
         className="fixed inset-0 flex flex-col overflow-hidden bg-card text-foreground lg:inset-x-0 lg:top-8 lg:bottom-auto lg:mx-auto lg:max-h-[calc(100svh-64px)] lg:w-[min(1180px,calc(100vw-64px))] lg:rounded-card lg:border lg:border-border-strong lg:shadow-overlay forced-colors:border-2"
       >
         <div className="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-3 border-b border-border bg-card px-4 lg:px-6">
-          <p className="min-w-0 text-[0.9375rem] text-muted-foreground [overflow-wrap:break-word]">
+          {/* M24: one dot in the line; a lobby's name follows `Tonight` after a comma. */}
+          <p className="min-w-0 text-xs text-muted-foreground [overflow-wrap:break-word]">
             {lobbyLabel === null ? (
-              <>
-                {PANEL_CRUMB_TONIGHT}
-                <span aria-hidden="true">{' · '}</span>
-              </>
+              PANEL_CRUMB_TONIGHT
             ) : (
               <>
                 {/* Below 1024 the crumb drops `Tonight` so `× Close` keeps its 44 px (14.5). */}
-                <span className="hidden lg:inline">
-                  {PANEL_CRUMB_TONIGHT}
-                  <span aria-hidden="true">{' · '}</span>
-                </span>
+                <span className="hidden lg:inline">{`${PANEL_CRUMB_TONIGHT}, `}</span>
                 <LobbyLabelText label={lobbyLabel} />
-                <span aria-hidden="true">{' · '}</span>
               </>
             )}
+            <span aria-hidden="true">{' · '}</span>
             {PANEL_CRUMB_MODE}
           </p>
           <button
             type="button"
             onClick={close}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-border-strong bg-raised px-3 text-sm font-bold"
+            className="inline-flex min-h-11 items-center gap-2 bg-foreground px-4 text-sm font-bold text-card"
           >
             <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3">
-              <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" />
             </svg>
             {PANEL_CLOSE}
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))] lg:px-6 lg:pt-5 lg:pb-6">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-[calc(20px+env(safe-area-inset-bottom))] lg:px-6 lg:pt-6 lg:pb-7">
           {children}
         </div>
       </div>
     </div>,
     document.body,
   );
+}
+
+function subscribeToNothing(): () => void {
+  return () => {};
 }
 
 /**

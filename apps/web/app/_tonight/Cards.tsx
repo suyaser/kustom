@@ -53,7 +53,7 @@ import { cn } from '@/lib/utils';
 import { Delta } from '../_games/Delta';
 import { MvpSticker } from './Tape';
 
-/** A titled card: `--card`, a border, a real heading (5.0 Card). */
+/** A titled card: `--card` and a real heading, like `ui/card` (16.4). */
 export function TitledCard({
   title,
   meta,
@@ -67,12 +67,9 @@ export function TitledCard({
 }) {
   const titleId = useId();
   return (
-    <section
-      aria-labelledby={titleId}
-      className={cn('overflow-hidden rounded-card border border-border bg-card', className)}
-    >
+    <section aria-labelledby={titleId} className={cn('overflow-hidden rounded-card bg-card', className)}>
       <div className="flex items-baseline justify-between gap-3 px-(--card-pad) pt-(--card-pad) pb-3">
-        <h2 id={titleId} className="text-md font-bold">
+        <h2 id={titleId} className="font-display text-lg leading-tight font-extrabold">
           {title}
         </h2>
         {meta === undefined ? null : <span className="text-xs text-muted-foreground">{meta}</span>}
@@ -206,7 +203,7 @@ export function DailyCard({ mystery, group }: { mystery: MysteryPageState | null
       prefetch="auto"
       href={href}
       data-slot="daily-card"
-      className="flex min-h-(--row-min-h) items-center gap-3 rounded-card border border-border bg-card p-(--card-pad) hover:border-border-strong"
+      className="flex min-h-(--row-min-h) items-center gap-3 rounded-card bg-card p-(--card-pad) hover:bg-accent"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-md font-bold">{challengeHeading(day.kind, day.challengeNumber)}</span>

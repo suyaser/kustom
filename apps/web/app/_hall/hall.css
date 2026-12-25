@@ -1,0 +1,1201 @@
+/*
+ * The hall (docs/05-design.md section 16, M24): one big room, three LED screens, ten desks. Every tab of
+ * a group is a place in it.
+ *
+ * This file hangs the screens where the 3D camera sees them, so the page is whole on the first
+ * paint, with no JavaScript and with no WebGL. The engine reads the camera back from here
+ * (`engine/camera.ts`), draws the room behind these same elements, and only ever moves `.stage-cam`.
+ *
+ * Units: 1 is one metre of the hall. `--u` is how many pixels that is at the middle screen, `--f` is the
+ * lens (CSS `perspective`). `--cx --cy --cz --pitch --yaw` are where the camera stands.
+ */
+[data-theme] {
+  --stage-h: max(100svh, 30rem);
+  --nav-h: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  --peek: 3.75rem;
+  /* What the fixed bar and the top of the sheet cover, plus a breath. */
+  --low: calc(var(--nav-h) + var(--peek) + 0.75rem);
+}
+.hall {
+  position: relative;
+  isolation: isolate;
+}
+
+/*
+ * The room itself: a still picture first, the 3D canvas over it when it is ready. Each place has its own
+ * (the engine's own frames, without the screens: the page draws those), and `game` is the hall all through
+ * a game, when nothing here touches the graphics card. Games is Tonight's view.
+ */
+.hall-room {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--stage-h);
+  overflow: hidden;
+  pointer-events: none;
+  background: #04070c url("./art/tonight-night-wide.webp") center / cover;
+}
+[data-theme="day"] .hall-room {
+  background-color: #c9d8e6;
+  background-image: url("./art/tonight-day-wide.webp");
+}
+.hall:not(:has(.stage)) > .hall-room {
+  display: none;
+}
+.hall:has(.stage[data-place="table"]) > .hall-room {
+  background-image: url("./art/table-night-wide.webp");
+}
+.hall:has(.stage[data-place="picks"]) > .hall-room {
+  background-image: url("./art/picks-night-wide.webp");
+}
+.hall:has(.stage[data-place="records"]) > .hall-room {
+  background-image: url("./art/records-night-wide.webp");
+}
+.hall:has(.stage[data-place="you"]) > .hall-room {
+  background-image: url("./art/you-night-wide.webp");
+}
+.hall:has(.stage[data-rest]) > .hall-room {
+  background-image: url("./art/game-night-wide.webp");
+}
+[data-theme="day"] .hall:has(.stage[data-place="table"]) > .hall-room {
+  background-image: url("./art/table-day-wide.webp");
+}
+[data-theme="day"] .hall:has(.stage[data-place="picks"]) > .hall-room {
+  background-image: url("./art/picks-day-wide.webp");
+}
+[data-theme="day"] .hall:has(.stage[data-place="records"]) > .hall-room {
+  background-image: url("./art/records-day-wide.webp");
+}
+[data-theme="day"] .hall:has(.stage[data-place="you"]) > .hall-room {
+  background-image: url("./art/you-day-wide.webp");
+}
+[data-theme="day"] .hall:has(.stage[data-rest]) > .hall-room {
+  background-image: url("./art/game-day-wide.webp");
+}
+@media (max-aspect-ratio: 82 / 100) {
+  .hall-room {
+    background-image: url("./art/tonight-night-tall.webp");
+  }
+  [data-theme="day"] .hall-room {
+    background-image: url("./art/tonight-day-tall.webp");
+  }
+  .hall:has(.stage[data-place="table"]) > .hall-room {
+    background-image: url("./art/table-night-tall.webp");
+  }
+  .hall:has(.stage[data-place="picks"]) > .hall-room {
+    background-image: url("./art/picks-night-tall.webp");
+  }
+  .hall:has(.stage[data-place="records"]) > .hall-room {
+    background-image: url("./art/records-night-tall.webp");
+  }
+  .hall:has(.stage[data-place="you"]) > .hall-room {
+    background-image: url("./art/you-night-tall.webp");
+  }
+  .hall:has(.stage[data-rest]) > .hall-room {
+    background-image: url("./art/game-night-tall.webp");
+  }
+  [data-theme="day"] .hall:has(.stage[data-place="table"]) > .hall-room {
+    background-image: url("./art/table-day-tall.webp");
+  }
+  [data-theme="day"] .hall:has(.stage[data-place="picks"]) > .hall-room {
+    background-image: url("./art/picks-day-tall.webp");
+  }
+  [data-theme="day"] .hall:has(.stage[data-place="records"]) > .hall-room {
+    background-image: url("./art/records-day-tall.webp");
+  }
+  [data-theme="day"] .hall:has(.stage[data-place="you"]) > .hall-room {
+    background-image: url("./art/you-day-tall.webp");
+  }
+  [data-theme="day"] .hall:has(.stage[data-rest]) > .hall-room {
+    background-image: url("./art/game-day-tall.webp");
+  }
+}
+.hall-room canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.7s ease-out;
+}
+.hall[data-hall="live"] .hall-room canvas,
+.hall[data-hall="film"] .hall-room canvas.film {
+  opacity: 1;
+}
+
+/* The light on the words: the same for a stage and for the small window. */
+.stage,
+.mini {
+  color: var(--st-say);
+  --st-say: #f4f7fc;
+  --st-body: #e7ecf5;
+  --st-soft: #c3ccda;
+  --st-hi: #f4f7fc;
+  --st-on: #0a0e16;
+  --st-plate: rgb(255 255 255 / 0.14);
+  --st-plate2: rgb(255 255 255 / 0.28);
+  --st-screen: #05080e;
+  --st-off: #ffffff;
+  --fill-white: #f4f7fc;
+  --fill-blue: #1d54ff;
+  --fill-red: #dc142a;
+  --fill-bluemid: #143bb0;
+  --fill-redmid: #a10f20;
+  --fill-blueoff: #0b2063;
+  --fill-redoff: #560b16;
+  --fill-dark: #0a0d13;
+  --fill-dim: #161b25;
+}
+[data-theme="day"] :is(.stage, .mini) {
+  --st-say: #0a0e16;
+  --st-body: #1b2330;
+  --st-soft: #434d5d;
+  --st-hi: #0b111d;
+  --st-on: #f6f9fd;
+  --st-plate: rgb(11 17 29 / 0.1);
+  --st-plate2: rgb(11 17 29 / 0.2);
+  --st-screen: #f3f6fa;
+  --st-off: #0a0e16;
+  --fill-white: #0b111d;
+  --fill-bluemid: #1f4fe0;
+  --fill-redmid: #c4162a;
+  --fill-blueoff: #b7c6f6;
+  --fill-redoff: #f3bcc2;
+  --fill-dark: #f3f6fa;
+  --fill-dim: #dde4ee;
+}
+/* The first screen of a tab. It stays put while the sheet slides over it. */
+.stage {
+  position: sticky;
+  top: 0;
+  height: var(--stage-h);
+  overflow: clip;
+  container: stage / size;
+}
+/* Tonight's middle screen on its own, in the browser's small always-on-top window (KeepOnTop). */
+.mini {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  container-type: size;
+  font-family: var(--font-display);
+  background: var(--st-screen);
+}
+.mini > * {
+  min-height: 100%;
+}
+@media (max-height: 30rem) {
+  /* A phone on its side: the stage is taller than the window, so it scrolls like any page. */
+  .stage {
+    position: relative;
+  }
+  .hall-room {
+    position: absolute;
+  }
+}
+
+/* ------------------------------------------------ the camera */
+.stage-view {
+  position: absolute;
+  inset: 0;
+  perspective: var(--f);
+  --f: min(168.797cqh, max(107.225cqh, 93.007cqw));
+  --u: calc(var(--f) / 30.1);
+  --cx: 0;
+  --cy: 3.1;
+  --cz: 23.6;
+  --pitch: 3.5495deg;
+  --yaw: 0deg;
+  --hoist: 0;
+}
+.stage-cam {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(var(--f)) rotateX(var(--pitch)) rotateY(var(--yaw))
+    translate3d(calc(var(--cx) * var(--u) * -1), calc(var(--cy) * var(--u)), calc(var(--cz) * var(--u) * -1));
+}
+.screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  font-family: var(--font-display);
+  container-type: size;
+  transform-style: preserve-3d;
+  transform: translate(-50%, -50%)
+    translate3d(
+      calc(var(--x) * var(--u)),
+      calc((var(--y) + var(--hoist)) * var(--u) * -1),
+      calc(var(--z) * var(--u))
+    )
+    rotateY(var(--ry));
+}
+.screen > * {
+  position: absolute;
+  inset: 0;
+}
+.screen[data-screen="C"] {
+  --w: 9.4;
+  --h: 7.5;
+  --x: 0;
+  --y: 7.15;
+  --z: -6.38;
+  --ry: 0rad;
+  background: var(--st-screen);
+}
+.screen[data-screen="L"] {
+  --w: 8.9;
+  --h: 7.5;
+  --x: -9.5033;
+  --y: 7.15;
+  --z: -4.6395;
+  --ry: 0.4rad;
+}
+.screen[data-screen="R"] {
+  --w: 8.9;
+  --h: 7.5;
+  --x: 9.5033;
+  --y: 7.15;
+  --z: -4.6395;
+  --ry: -0.4rad;
+}
+.screen[data-screen="plaque"] {
+  --w: 2.5;
+  --h: 2.1;
+  --x: 2.12;
+  --y: 1.98;
+  --z: 0.5;
+  --ry: -0.1rad;
+}
+.screen[data-screen="tiles"] {
+  --w: 0;
+  --h: 0;
+  --x: 0;
+  --y: 3.55;
+  --z: 6.05;
+  --ry: 0rad;
+  container-type: normal;
+}
+.stage[data-place="table"] .stage-view {
+  --f: min(158.58cqh, max(98.131cqh, 85.0694cqw));
+  --u: calc(var(--f) / 28);
+  --cy: 2.7;
+  --cz: 21.5;
+  --pitch: 4.0378deg;
+}
+.stage[data-place="picks"] .stage-view {
+  --f: min(153.884cqh, 98.6395cqw);
+  --u: calc(var(--f) / 32.5);
+  --cy: 5;
+  --cz: 26;
+  --pitch: 1.3426deg;
+  --hoist: 2.45;
+}
+.stage[data-place="picks"] .screen[data-screen="tiles"] {
+  --hoist: 0;
+}
+.stage[data-place="records"] .stage-view {
+  --f: min(163.543cqh, 100cqw);
+  --u: calc(var(--f) / 4.5);
+  --cx: 1;
+  --cy: 1.98;
+  --cz: 5;
+  --pitch: -1.8317deg;
+  --yaw: 2.0617deg;
+}
+/* The monitor on your desk: as big as the room between the bars allows, then the lens that shows it so. */
+.stage[data-place="you"] .stage-view {
+  --mon: min(100cqh - 4.75rem - var(--low), max(55cqh, 27.5rem), (100cqw - 2.5rem) / 2.2);
+  --f: calc(var(--mon) * 2.1596);
+  --u: calc(var(--mon) / 0.95);
+  --cy: 1.92;
+  --cz: 1.3;
+  --yaw: 180deg;
+  --pitch: calc(-16.594deg - atan2(var(--low) + var(--mon) / 2 - 50cqh, var(--f)));
+}
+/* Your chair faces the crowd: the camera turns round, and so does the screen. */
+.stage[data-place="you"] .screen[data-screen="monitor"] {
+  --w: 2.02;
+  --h: 0.95;
+  --x: 0;
+  --y: 1.33;
+  --z: 3.28;
+  --rx: -0.2rad;
+  background: var(--st-screen);
+  backface-visibility: hidden;
+  transform: translate(-50%, -50%) translate3d(0, calc(var(--y) * var(--u) * -1), calc(var(--z) * var(--u)))
+    rotateX(var(--rx)) rotateY(180deg);
+}
+
+@container stage (max-aspect-ratio: 82 / 100) {
+  .stage-view {
+    --f: min(163.543cqh, 330.526cqw);
+    --u: calc(var(--f) / 31.4);
+    --cy: 4.4;
+    --cz: 25;
+    --pitch: 5.508deg;
+  }
+  .screen[data-screen="C"] {
+    --w: 9;
+    --h: 5.7;
+    --y: 13.4;
+    --z: -6.28;
+  }
+  .screen[data-screen="L"] {
+    --w: 4.42;
+    --h: 7.4;
+    --x: -2.2856;
+    --y: 6.7;
+    --z: -5.7809;
+    --ry: 0.12rad;
+  }
+  .screen[data-screen="R"] {
+    --w: 4.42;
+    --h: 7.4;
+    --x: 2.2856;
+    --y: 6.7;
+    --z: -5.7809;
+    --ry: -0.12rad;
+  }
+  .screen[data-screen="plaque"] {
+    --w: 2.24;
+    --h: 2.2;
+    --x: 0;
+    --y: 3.86;
+    --z: 0.8;
+    --ry: 0rad;
+  }
+  .screen[data-screen="tiles"] {
+    --y: 5.35;
+    --z: -5.15;
+  }
+  .stage[data-place="table"] .stage-view {
+    --f: min(156.86cqh, 316.9cqw);
+    --u: calc(var(--f) / 30.4);
+    --cy: 3.4;
+    --cz: 24;
+    --pitch: 6.759deg;
+  }
+  .stage[data-place="picks"] .stage-view {
+    --f: min(163.543cqh, 330.526cqw);
+    --u: calc(var(--f) / 31.4);
+    --cy: 4.4;
+    --cz: 25;
+    --pitch: 5.508deg;
+    --hoist: 0;
+  }
+  .stage[data-place="picks"] :is([data-screen="L"], [data-screen="R"]) {
+    display: none;
+  }
+  .stage[data-place="records"] .stage-view {
+    --f: min(120.711cqh, 270cqw);
+    --u: calc(var(--f) / 6.6);
+    --cx: 0;
+    --cy: 2.5;
+    --cz: 7.4;
+    --pitch: 4.1596deg;
+    --yaw: 0deg;
+  }
+  .stage[data-place="you"] .stage-view {
+    --mon: min(100cqh - 4.25rem - var(--low), (100cqw - 1.25rem) * 1.42);
+    --f: calc(var(--mon) * 1.6379);
+    --u: calc(var(--mon) / 1.16);
+    --cy: 1.62;
+    --cz: 1.38;
+    --yaw: 180deg;
+    --pitch: calc(-3.6143deg - atan2(var(--low) + var(--mon) / 2 - 50cqh, var(--f)));
+  }
+  .stage[data-place="you"] .screen[data-screen="monitor"] {
+    --w: 0.817;
+    --h: 1.16;
+    --y: 1.5;
+    --rx: 0rad;
+  }
+}
+
+/* ------------------------------------------------ light */
+.stage [data-fill] {
+  transition: background-color 0.4s;
+}
+.stage [data-fill="white"] {
+  background-color: var(--fill-white);
+}
+.stage [data-fill="blue"] {
+  background-color: var(--fill-blue);
+}
+.stage [data-fill="red"] {
+  background-color: var(--fill-red);
+}
+.stage [data-fill="bluemid"] {
+  background-color: var(--fill-bluemid);
+}
+.stage [data-fill="redmid"] {
+  background-color: var(--fill-redmid);
+}
+.stage [data-fill="blueoff"] {
+  background-color: var(--fill-blueoff);
+}
+.stage [data-fill="redoff"] {
+  background-color: var(--fill-redoff);
+}
+.stage [data-fill="dark"] {
+  background-color: var(--fill-dark);
+}
+.stage [data-fill="dim"] {
+  background-color: var(--fill-dim);
+}
+/* A page that arrives while you are already in the hall: the words come on with the light. */
+.hall[data-moved] .stage :is(.st-wing, .st-list, .st-slab, .st-mid, .st-plaque, .st-monitor) {
+  animation: st-on 0.34s 0.1s both;
+}
+@keyframes st-on {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------ on the middle screen */
+.st-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3.4cqh;
+  padding: 0 4.4cqw;
+}
+.st-mid > * {
+  max-width: 100%;
+}
+.st-say {
+  font: 900 min(17.5cqw, 22cqh) / 0.9 var(--font-display);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.st-say[data-size="xxl"] {
+  font-size: min(34.5cqw, 58cqh);
+  line-height: 0.86;
+}
+.st-say[data-size="xl"] {
+  font-size: min(23.5cqw, 30cqh);
+  line-height: 0.86;
+}
+.st-say[data-size="m"] {
+  font-size: min(12cqw, 17cqh);
+  line-height: 0.92;
+}
+.st-say[data-size="s"] {
+  font-size: max(22px, 6cqw);
+  font-weight: 700;
+  line-height: 1;
+}
+.st-say[data-size="score"] {
+  font-size: min(40cqw, 48cqh);
+  line-height: 0.86;
+}
+/* One line of text on a screen. */
+.st-line {
+  font: 500 max(17px, 4.5cqw) / 1.28 var(--font-text);
+  color: var(--st-body);
+  text-wrap: pretty;
+}
+.st-line[data-small] {
+  font-size: max(15px, 3.7cqw);
+  color: var(--st-soft);
+}
+.st-line[data-strong] {
+  font-weight: 700;
+  color: var(--st-say);
+}
+/* A label over a control. */
+.st-ask {
+  display: grid;
+  gap: 8px;
+  font: 500 max(15px, 3.8cqw) / 1.2 var(--font-text);
+  color: var(--st-soft);
+}
+/* Choices, one of them on. Buttons, links or labels; the one that is on is white. */
+.st-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font: 700 max(18px, 4.9cqw) / 1 var(--font-display);
+}
+.st-seg > * {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 max(11px, 2.9cqw);
+  color: var(--st-say);
+  background-color: var(--st-plate);
+  transition: background-color 0.15s;
+}
+.st-seg > *:hover {
+  background-color: var(--st-plate2);
+}
+.st-seg > :is([aria-pressed="true"], [aria-current], [aria-selected="true"], [data-on]) {
+  color: var(--st-on);
+  background-color: var(--st-hi);
+}
+.st-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+/* The one thing to press. */
+.st-big {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 22px;
+  font: 800 max(23px, 6.2cqw) / 1 var(--font-display);
+  color: var(--st-on);
+  white-space: nowrap;
+  background-color: var(--st-hi);
+  transition: transform 0.12s;
+}
+.st-big:active {
+  transform: translateY(1px);
+}
+.st-big:is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+/* A button that posts, with its hint above and what went wrong under it. */
+.st-press {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+/* A quiet action or a link in words. */
+.st-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 500 max(16px, 4cqw) / 1.35 var(--font-text);
+  color: var(--st-body);
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.st-link:hover {
+  color: var(--st-say);
+}
+/* The one before, the one after. */
+.st-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 max(15px, 3.8cqw) / 1.2 var(--font-text);
+  color: var(--st-soft);
+}
+.st-step > :is(a, button) {
+  display: grid;
+  width: 52px;
+  height: 46px;
+  font-size: 20px;
+  color: var(--st-say);
+  background-color: var(--st-plate);
+  place-items: center;
+}
+.st-step > :is(a, button):not(:disabled, [aria-disabled="true"]):hover {
+  color: var(--st-on);
+  background-color: var(--st-hi);
+}
+.st-step > :is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.35;
+}
+.st-find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  font: 700 24px / 1 var(--font-display);
+  color: var(--st-on);
+  background-color: var(--st-hi);
+}
+.st-find input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+.st-find input::placeholder {
+  color: color-mix(in srgb, var(--st-on) 72%, var(--st-hi));
+  opacity: 1;
+}
+.st-find:focus-within {
+  outline: 3px solid var(--st-say);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------ on the wings */
+.st-list {
+  display: grid;
+  background-color: var(--st-screen);
+}
+.st-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2em minmax(0, 1fr) auto 3.1em;
+  align-items: center;
+  padding: 0 5cqw;
+  font: 700 max(15px, min(5.4cqw, 8.4cqh)) / 1 var(--font-display);
+  color: var(--st-say);
+  transition: background-color 0.15s;
+}
+.st-list li:hover:not([data-fill]) {
+  background-color: var(--st-plate);
+}
+.st-list .st-rk {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.st-list .st-nm {
+  overflow: hidden;
+  font: inherit;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-list a.st-nm::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.st-list .st-sub {
+  padding-inline-end: 0.9em;
+  font-size: 0.86em;
+  font-weight: 500;
+}
+.st-list .st-num {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.st-wing {
+  --gap: 1.333%;
+  transform-style: preserve-3d;
+}
+.st-row {
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: calc(var(--i) * (100% + var(--gap)) / 5);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  height: calc((100% - 4 * var(--gap)) / 5);
+  padding: 0 5cqw;
+  column-gap: 3cqw;
+  color: #ffffff;
+  backface-visibility: hidden;
+}
+.st-row[data-fill="white"],
+.st-list li[data-fill="white"],
+.st-slab[data-fill="white"] {
+  color: var(--st-on);
+}
+.st-row:is([data-fill="dark"], [data-fill="dim"]) {
+  color: var(--st-say);
+}
+.st-row:is([data-fill="blueoff"], [data-fill="redoff"]) {
+  color: var(--st-off);
+}
+.st-row .st-nm {
+  /* As wide as the panel lets it, less the lane and the number beside it (`width.ts`). */
+  font:
+    800 min(11.2cqw, calc((83cqw - var(--b) * max(16px, 4.6cqw) - var(--c) * max(17px, 5.4cqw)) / var(--a))) /
+    1.1 var(--font-display);
+  letter-spacing: -0.004em;
+  white-space: nowrap;
+}
+.st-row[data-quiet] .st-nm {
+  font-weight: 500;
+  opacity: 0.62;
+}
+/* The whole panel is the link, not just the letters. */
+.st-row a.st-nm::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.st-suffix {
+  font-size: 0.6em;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.st-row .st-sub {
+  font: 700 max(16px, 4.6cqw) / 1 var(--font-display);
+  white-space: nowrap;
+}
+.st-row .st-num {
+  font: 800 max(17px, 5.4cqw) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.st-wing[data-side="L"] .st-nm {
+  grid-row: 1;
+  grid-column: 3;
+  text-align: end;
+}
+.st-wing[data-side="L"] .st-sub {
+  grid-row: 1;
+  grid-column: 1;
+}
+.st-wing[data-side="L"] .st-num {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: start;
+}
+.st-wing[data-side="R"] .st-nm {
+  grid-row: 1;
+  grid-column: 1;
+}
+.st-wing[data-side="R"] .st-sub {
+  grid-row: 1;
+  grid-column: 3;
+}
+.st-wing[data-side="R"] .st-num {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+}
+.st-slab {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5cqh;
+  padding: 0 5cqw;
+  color: var(--st-say);
+}
+.st-slab[data-side="L"] {
+  align-items: flex-end;
+  text-align: end;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: a slab has no `.st-row`, so the two never meet. */
+.st-slab .st-nm {
+  font: 900 min(64cqh, calc(214cqw / var(--len))) / 0.9 var(--font-display);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.st-slab p:not(.st-nm) {
+  font: 700 max(20px, 6.6cqw) / 1.1 var(--font-display);
+}
+
+.st-row a.st-nm:hover,
+.st-list a.st-nm:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+}
+
+/* The hall lights its own panels and lets the words through. They wait for it to be up. */
+.hall[data-hall="live"] .stage :is(.st-row, .st-list, .st-list li, .st-slab, .screen[data-screen="C"]) {
+  background-color: transparent;
+  transition: background-color 0.3s 0.7s;
+}
+.hall[data-hall="live"] .stage .st-list li:hover:not([data-fill]) {
+  background-color: var(--st-plate);
+  transition: background-color 0.15s;
+}
+
+/* ------------------------------------------------ beside the cup, and on your own desk */
+.st-plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+}
+.st-plaque .st-say {
+  font-size: max(28px, 7.4cqw);
+  font-weight: 700;
+}
+.st-engrave {
+  display: grid;
+  gap: 8px;
+}
+.st-huge {
+  font: 900 min(25cqw, 31cqh) / 0.9 var(--font-display);
+  letter-spacing: -0.015em;
+}
+.st-huge small {
+  font: 700 max(24px, 6cqw) / 1 var(--font-display);
+  letter-spacing: 0;
+}
+.st-by {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 800 max(24px, 6cqw) / 1.1 var(--font-display);
+}
+.st-plaque .st-line {
+  font-size: 18px;
+}
+.st-plaque .st-seg {
+  font-size: 20px;
+}
+.st-plaque .st-step {
+  font-size: 17px;
+}
+
+.st-monitor {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: 1.08fr 1fr;
+  align-content: start;
+  gap: 14px 40px;
+  padding: 26px 34px 14px;
+  color: var(--st-say);
+  background-color: var(--st-screen);
+}
+/* The screen on your desk comes on once you have turned round to it. */
+.hall[data-hall="live"][data-moved] .stage .st-monitor {
+  animation-delay: 0.95s;
+}
+.st-monitor[data-empty] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+}
+.st-monitor .st-say {
+  font-size: min(9.4cqw, 86px);
+}
+.st-monitor .st-line {
+  font-size: 18px;
+}
+.st-monitor .st-big {
+  font-size: 26px;
+}
+/* Your record on each side, in its colour. */
+.st-halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.st-halves > * {
+  display: grid;
+  padding: 10px 14px 12px;
+  font: 500 16px / 1.35 var(--font-text);
+  color: #ffffff;
+}
+.st-halves b {
+  font: 900 52px / 0.95 var(--font-display);
+}
+.st-halves [data-side="blue"] {
+  background-color: #1c4fe6;
+}
+.st-halves [data-side="red"] {
+  background-color: #c8152a;
+}
+@container (max-height: 470px) {
+  .st-monitor {
+    gap: 8px 36px;
+    padding: 18px 30px 6px;
+  }
+  .st-monitor .st-say {
+    font-size: 62px;
+  }
+  .st-halves b {
+    font-size: 42px;
+  }
+  .st-halves > * {
+    padding: 7px 14px 8px;
+  }
+}
+
+/* ------------------------------------------------ the champion wall */
+.st-tiles {
+  position: absolute;
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.st-tile {
+  /* Bigger than it lies and scaled back: it stands nearer than the screens, so it needs its own dots. */
+  --k: 1.625;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--s) * var(--u) * var(--k));
+  height: calc(var(--s) * var(--u) * var(--k));
+  transform: translate(-50%, -50%)
+    translate3d(calc(var(--tx) * var(--u)), calc(var(--ty) * var(--u) * -1), calc(var(--tz) * var(--u)))
+    rotateY(var(--tr)) scale(calc(1 / var(--k)));
+}
+@container stage (max-aspect-ratio: 82 / 100) {
+  .st-tile {
+    --k: 1;
+    width: calc(var(--ps) * var(--u));
+    height: calc(var(--ps) * var(--u));
+    transform: translate(-50%, -50%)
+      translate3d(calc(var(--px) * var(--u)), calc(var(--py) * var(--u) * -1), 0);
+  }
+}
+
+/* The names on the desks, drawn by the hall. In front of its pictures, which lie on each other (`film.ts`). */
+.hall-plates {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+}
+.hall-plates > div {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.hall-plate {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  font: 800 20px / 1 var(--font-display);
+  color: #ffffff;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+.hall-plate[data-on="white"] {
+  color: #0a0e16;
+}
+.hall-plate[data-on="off"] {
+  opacity: 0;
+}
+[data-theme="day"] .hall-plate[data-on="off"] {
+  color: #0a0e16;
+  opacity: 1;
+}
+.hall:not([data-hall="live"], [data-hall="film"]) .hall-plates {
+  display: none;
+}
+
+/* ------------------------------------------------ small screens */
+/* A small laptop: a little less air. */
+@container (max-height: 290px) {
+  .st-mid {
+    gap: 2.6cqh;
+  }
+  .st-say[data-size="xl"] {
+    font-size: min(20cqw, 26cqh);
+  }
+  .st-mid .st-line[data-small] {
+    display: none;
+  }
+}
+@container (max-height: 255px) {
+  .st-mid .st-big {
+    min-height: 44px;
+    padding: 0 13px;
+    font-size: 21px;
+  }
+  .st-mid .st-link {
+    font-size: 15px;
+  }
+  .st-acts {
+    column-gap: 12px;
+  }
+  .st-mid .st-seg {
+    font-size: 16px;
+  }
+  .st-mid .st-seg > * {
+    padding: 0 8.5px;
+  }
+}
+@container stage (max-aspect-ratio: 82 / 100) {
+  .st-wing[data-side] .st-row {
+    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    row-gap: 1px;
+    padding: 0 9px;
+  }
+  .st-wing[data-side] .st-nm {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    overflow: hidden;
+    /* The whole width is the name's: the lane and the number are under it. */
+    font-size: min(11.6cqw, calc((99cqw - 18px) / var(--a)));
+    text-align: start;
+    text-overflow: ellipsis;
+  }
+  .st-wing[data-side] .st-sub {
+    grid-row: 2;
+    grid-column: 1;
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+  }
+  .st-wing[data-side] .st-num {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: end;
+    font-size: 15.5px;
+  }
+  .st-say[data-size="xl"] {
+    font-size: min(20cqw, 28cqh);
+  }
+  .st-say[data-size="l"] {
+    font-size: min(16cqw, 24cqh);
+  }
+  .st-say[data-size="xxl"] {
+    font-size: 52cqh;
+  }
+  .st-say[data-size="score"] {
+    font-size: 44cqh;
+  }
+  .st-mid {
+    justify-content: flex-end;
+    gap: 7px;
+    padding: 0 10px 10px;
+  }
+  .st-line {
+    font-size: 17px;
+  }
+  .st-seg {
+    font-size: 18px;
+  }
+  .st-seg > * {
+    padding: 0 10.5px;
+  }
+  .st-ask {
+    gap: 5px;
+  }
+  .st-list li {
+    grid-template-columns: 1.5em minmax(0, 1fr) auto;
+    padding: 0 6px;
+    font-size: min(8.6cqw, 16.5px);
+  }
+  .st-list .st-sub {
+    display: none;
+  }
+  .st-find {
+    height: 46px;
+    font-size: 20px;
+  }
+  .st-plaque {
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    text-align: center;
+  }
+  .st-engrave {
+    justify-items: center;
+    gap: 5px;
+  }
+  .st-huge {
+    font-size: min(23cqw, 28cqh);
+  }
+  .st-plaque .st-say {
+    font-size: 28px;
+  }
+  .st-monitor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 16px 10px;
+  }
+  .st-monitor .st-say {
+    font-size: 44px;
+  }
+  .st-halves b {
+    font-size: 38px;
+  }
+  .st-halves > * {
+    padding: 7px 10px 8px;
+    font-size: 15px;
+  }
+}
+
+/* ------------------------------------------------ the sheet that slides over the stage */
+.sheet {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  margin-top: calc(-1 * (var(--nav-h, 0px) + var(--peek, 0px)));
+  background-color: var(--background);
+}
+.hall:has(.stage) footer {
+  position: relative;
+  z-index: 2;
+  background-color: var(--background);
+}
+/* Two lobbies at once: the switcher is in that first line, so more of the sheet shows. */
+.hall:has([data-slot="lobby-switcher"]) {
+  --peek-open: 5.25rem;
+}
+.hall:has([data-slot="lobby-switcher"]) .sheet {
+  margin-top: calc(-1 * (var(--nav-h) + var(--peek) + var(--peek-open)));
+}
+/* `You're in.` after a join lies over the hall, so the screens stay where the camera sees them. */
+.hall:has(.stage) [data-slot="joined-notice"] {
+  position: absolute;
+  inset: var(--topbar-h) 0 auto;
+  z-index: 2;
+}
+/* Its first line shows above the bar, so you can see there is more. */
+.sheet-peek {
+  display: flex;
+  align-items: center;
+  min-height: var(--peek, 3.75rem);
+  font: 800 1.5rem / 1.1 var(--font-display);
+}
+@media (max-height: 30rem) {
+  .sheet {
+    margin-top: 0;
+  }
+}
+
+/* The bar at the top: a plain one, and over the hall no more than a shade. */
+[data-slot="top-bar"] {
+  background-color: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.hall:has(.stage) > [data-slot="top-bar"] {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  color: #f4f7fc;
+  background: linear-gradient(rgb(1 2 4 / 0.62), transparent);
+  border: 0;
+}
+[data-theme="day"] .hall:has(.stage) > [data-slot="top-bar"] {
+  color: #0a0e16;
+  background: linear-gradient(rgb(243 246 250 / 0.72), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hall-room canvas,
+  .stage [data-fill],
+  .hall-plate {
+    transition: none;
+  }
+  .hall[data-moved] .stage :is(.st-wing, .st-list, .st-slab, .st-mid, .st-plaque, .st-monitor) {
+    animation: none;
+  }
+}

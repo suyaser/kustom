@@ -1,7 +1,6 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { LOBBY_ABANDONED } from '@/lib/admin/rerollCopy';
 import { noteThisGame } from '@/lib/mode/clientStore';
 import { groupHome } from '@/lib/nav';
@@ -13,8 +12,8 @@ import type { MemberView } from '@/lib/tonight/types';
 import { usePageGroup } from '../_shell/PageGroup';
 
 /**
- * The admin's `Roll teams` button under the rack (2026-10-03): the only way an `open` lobby
- * gets teams, now that ingest never balances by itself.
+ * The admin's `Roll teams` button (2026-10-03; on the hall's middle screen since M24): the only way an
+ * `open` lobby gets teams, now that ingest never balances by itself.
  *
  * **The press names the roster on screen.** The body carries `rollRosterKey` over the members
  * this render drew, spectators included, and the route refuses (409) unless that is the roster
@@ -96,19 +95,23 @@ export function RollControl({
   }
 
   return (
-    <form className="flex flex-col items-start gap-2" method="post" action={action} onSubmit={submit}>
+    <form className="st-press" method="post" action={action} onSubmit={submit}>
       <input type="hidden" name="rosterKey" value={rosterKey} />
       {/* Only the form path reads this. The route re-validates it as a path on this site. */}
       <input type="hidden" name="groupId" value={group.id} />
       <input type="hidden" name="redirectTo" value={groupHome(group)} />
-      {hint === null ? null : <p className="text-sm text-muted-foreground">{hint}</p>}
+      {hint === null ? null : (
+        <p className="st-line" data-small="">
+          {hint}
+        </p>
+      )}
       {/* Quiet while a press is in flight, **never `disabled`**: a disabled control drops the
           focus to `<body>` (M3.20). `submit` already short-circuits a second press. */}
-      <Button type="submit" pending={quiet} className="w-full sm:w-auto">
+      <button type="submit" className="st-big" aria-disabled={quiet || undefined}>
         {ROLL_LABEL}
-      </Button>
+      </button>
       {failed === null ? null : (
-        <p className="text-sm font-bold" role="alert">
+        <p className="st-line" data-strong="" role="alert">
           {failed}
         </p>
       )}

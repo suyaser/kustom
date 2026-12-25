@@ -1,0 +1,21 @@
+/* The Games tab and a game on the stage. Loaded after hall.css (docs/05-design.md section 16). */
+
+/*
+ * A phone's middle screen is short, so hall.css drops the second line there. On these two pages that line
+ * is the one about the odds, or about you, and there is room for it: the control is one row and the first
+ * line is two at most. It goes again only where there is none left (a phone on its side, a tiny window).
+ */
+@container stage (max-aspect-ratio: 82 / 100) {
+  .stage[data-place="games"] .st-mid .st-line[data-small] {
+    display: block;
+  }
+  /* The score, a line, a line about you and the choice of nights: a little less of the score. */
+  .stage[data-place="games"] .st-say[data-size="score"] {
+    font-size: min(40cqw, 38cqh);
+  }
+}
+@container (max-height: 205px) {
+  .stage[data-place="games"] .st-mid .st-line[data-small] {
+    display: none;
+  }
+}

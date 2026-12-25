@@ -76,7 +76,7 @@ export function HostSetupCard({
         className="group scroll-mt-20 overflow-hidden rounded-card border border-border-strong bg-card text-card-foreground"
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-(--card-pad) py-3 hover:bg-accent focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
-          <h2 className="text-md font-bold">{HOST_ANOTHER_PC_LABEL}</h2>
+          <h2 className="font-display text-lg leading-tight font-extrabold">{HOST_ANOTHER_PC_LABEL}</h2>
           <svg
             viewBox="0 0 24 24"
             aria-hidden="true"

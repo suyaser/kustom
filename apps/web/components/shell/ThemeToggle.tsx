@@ -11,7 +11,7 @@ import { useHydrated, useTheme } from './useTheme';
  *
  * It cannot work without JavaScript, so it is invisible (space kept, out of the accessibility tree)
  * until hydrated; the inline bootstrap still sets the stored theme before first paint. The glyphs
- * are inline SVG in TabIcon's stroke family (the project carries no icon package).
+ * are inline SVG in RoleIcon's stroke family (the project carries no icon package).
  */
 export function ThemeToggle() {
   const theme = useTheme();

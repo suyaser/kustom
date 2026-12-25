@@ -121,6 +121,11 @@ export function settlingChip(ratedGames: number, settlingGames: number): string 
 }
 
 /** The strip's name rows' list labels (05-design 5.10, M14.41). */
+/** [NEW COPY] The hall's wings when they are not the two sides of tonight's teams (M24), read out only. */
+export const LEFT_CHAIRS = 'Left chairs';
+export const RIGHT_CHAIRS = 'Right chairs';
+export const LAST_GAME_BLUE = 'Last game, Blue side';
+export const LAST_GAME_RED = 'Last game, Red side';
 export const NAME_ROW_BLUE = 'Blue side';
 export const NAME_ROW_RED = 'Red side';
 

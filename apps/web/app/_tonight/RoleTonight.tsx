@@ -29,6 +29,7 @@ import {
 } from '@/lib/tonight/copy';
 import type { LobbyView, MemberView } from '@/lib/tonight/types';
 import type { ViewerState } from '@/lib/tonight/viewer';
+import { LANE_SHORT, LANE_WORD } from '@/lib/tonight/words';
 import { RoleIcon } from '../_icons/RoleIcon';
 import { usePageGroup } from '../_shell/PageGroup';
 
@@ -73,7 +74,7 @@ import { usePageGroup } from '../_shell/PageGroup';
 const ROLE_TAP_ACTION = '/api/me/role-tonight';
 
 /** The card every state of this control sits in (5.0 Card, level 1). */
-const CARD = 'flex flex-col gap-3 rounded-card border border-border bg-card p-(--card-pad)';
+const CARD = 'flex flex-col gap-3 rounded-card bg-card p-(--card-pad)';
 
 /** A role toggle (5.0 Chip that acts): 44px, `aria-pressed` carries the state, not colour alone. */
 const ROLE_CHOICE = [
@@ -83,6 +84,9 @@ const ROLE_CHOICE = [
 ].join(' ');
 const LINK_ACTION = '/api/me/link';
 const SIGN_IN_ACTION = '/auth/signin';
+
+/** The label over the lanes on the middle screen. */
+const LANE_TONIGHT = 'Your lane tonight';
 
 export interface RoleTonightProps {
   /** Tonight's lobby, or `null` on the idle page. */
@@ -126,10 +130,9 @@ function RoleCard({ title, children }: { title: string; children: ReactNode }) {
 
   return (
     <section className={CARD} aria-labelledby={id}>
-      {/* Archivo, not the mono micro-label: a card title is language. A heading, because
-          heading navigation is how a screen-reader user finds the only control on this page
-          (the designer, 2026-09-10). */}
-      <h2 className="text-md font-bold" id={id}>
+      {/* A heading, because heading navigation is how a screen-reader user finds the only control on
+          this page (the designer, 2026-09-10). */}
+      <h2 className="font-display text-lg leading-tight font-extrabold" id={id}>
         {title}
       </h2>
       {children}
@@ -151,49 +154,13 @@ function RolePicker({
   seat: MemberView;
 }) {
   const group = usePageGroup();
-  const [pending, setPending] = useState<RoleValue | null | undefined>(undefined);
-  const [failed, setFailed] = useState<string | null>(null);
   const titleId = useId();
-  // The optimistic answer until the write lands, then the stored one: the page is subscribed
-  // to `lobby_members`, so every device shows the choice a moment later without asking.
-  const chosen = pending === undefined ? seat.roleOverride : pending;
-
-  useEffect(() => {
-    // The write has come back around through Realtime — or somebody else changed the row —
-    // so the optimistic value has done its job.
-    if (pending !== undefined && seat.roleOverride === pending) setPending(undefined);
-  }, [pending, seat.roleOverride]);
-
-  async function submit(event: MouseEvent<HTMLButtonElement>, role: RoleValue | null): Promise<void> {
-    // Cancels the browser's own submit: with JavaScript this control never navigates.
-    event.preventDefault();
-    const previous = chosen;
-    setPending(role);
-    setFailed(null);
-
-    try {
-      const response = await fetch(ROLE_TAP_ACTION, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ groupId: group.id, lobbyId, role }),
-      });
-      if (!response.ok) {
-        const body: unknown = await response.json().catch(() => null);
-        // Back to what the row actually says, then the route's own sentence under the words.
-        // It owns the rule it just refused.
-        setPending(previous);
-        setFailed(errorOf(body, ROLE_TAP_OFFLINE));
-      }
-    } catch {
-      setPending(previous);
-      setFailed(ROLE_TAP_OFFLINE);
-    }
-  }
+  const { chosen, failed, submit } = useLaneTap(lobbyId, seat);
 
   return (
     <section className={CARD} aria-labelledby={titleId}>
       <h2
-        className="text-md font-bold [overflow-wrap:anywhere]"
+        className="font-display text-lg leading-tight font-extrabold [overflow-wrap:anywhere]"
         id={titleId}
         aria-label={roleCardTitle(seat.name)}
       >
@@ -247,6 +214,92 @@ function RolePicker({
         {status === 'open' ? ROLE_CONTROL_HINT : ROLE_TEAMS_ALREADY_SET}
       </p>
     </section>
+  );
+}
+
+/** The tap itself: optimistic, posted as JSON, put back with the route's own sentence when it is refused. */
+function useLaneTap(lobbyId: string, seat: MemberView) {
+  const group = usePageGroup();
+  const [pending, setPending] = useState<RoleValue | null | undefined>(undefined);
+  const [failed, setFailed] = useState<string | null>(null);
+  // The optimistic answer until the write lands, then the stored one: the page is subscribed
+  // to `lobby_members`, so every device shows the choice a moment later without asking.
+  const chosen = pending === undefined ? seat.roleOverride : pending;
+
+  useEffect(() => {
+    // The write has come back around through Realtime — or somebody else changed the row —
+    // so the optimistic value has done its job.
+    if (pending !== undefined && seat.roleOverride === pending) setPending(undefined);
+  }, [pending, seat.roleOverride]);
+
+  async function submit(event: MouseEvent<HTMLButtonElement>, role: RoleValue | null): Promise<void> {
+    // Cancels the browser's own submit: with JavaScript this control never navigates.
+    event.preventDefault();
+    const previous = chosen;
+    setPending(role);
+    setFailed(null);
+
+    try {
+      const response = await fetch(ROLE_TAP_ACTION, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ groupId: group.id, lobbyId, role }),
+      });
+      if (!response.ok) {
+        const body: unknown = await response.json().catch(() => null);
+        // Back to what the row actually says, then the route's own sentence under the words.
+        // It owns the rule it just refused.
+        setPending(previous);
+        setFailed(errorOf(body, ROLE_TAP_OFFLINE));
+      }
+    } catch {
+      setPending(previous);
+      setFailed(ROLE_TAP_OFFLINE);
+    }
+  }
+
+  return { chosen, failed, submit };
+}
+
+/**
+ * The same five words on the hall's middle screen (M24, 05-design.md 16.2), while the lobby fills: a
+ * label, five lanes, one tap. The card above stays for once the teams are up, when a tap is for next game.
+ */
+export function LaneTonight({ lobbyId, seat }: { lobbyId: string; seat: MemberView }) {
+  const group = usePageGroup();
+  const titleId = useId();
+  const { chosen, failed, submit } = useLaneTap(lobbyId, seat);
+
+  return (
+    <form className="st-ask" method="post" action={ROLE_TAP_ACTION} aria-labelledby={titleId}>
+      <span id={titleId}>{LANE_TONIGHT}</span>
+      <input type="hidden" name="lobbyId" value={lobbyId} />
+      <input type="hidden" name="groupId" value={group.id} />
+      <input type="hidden" name="redirectTo" value={groupHome(group)} />
+      <span className="st-seg">
+        {ROLES.map((role) => {
+          const selected = chosen === role;
+          return (
+            <button
+              key={role}
+              type="submit"
+              name="role"
+              value={selected ? '' : role}
+              aria-pressed={selected}
+              aria-label={LANE_WORD[role]}
+              onClick={(event) => void submit(event, selected ? null : role)}
+            >
+              {LANE_SHORT[role]}
+            </button>
+          );
+        })}
+      </span>
+      {failed === null ? null : (
+        <span className="font-bold text-foreground" role="alert">
+          {failed}
+        </span>
+      )}
+    </form>
   );
 }
 
@@ -350,9 +403,9 @@ function PickYourself({
 
   if (!collapsed) return <RoleCard title={PICK_YOURSELF_TITLE}>{body}</RoleCard>;
   return (
-    <details className="rounded-card border border-border bg-card">
+    <details className="rounded-card bg-card">
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-card p-(--card-pad) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-        <h2 className="text-md font-bold">{PICK_YOURSELF_TITLE}</h2>{' '}
+        <h2 className="font-display text-lg leading-tight font-extrabold">{PICK_YOURSELF_TITLE}</h2>{' '}
         <span className="text-sm font-bold text-primary-text underline underline-offset-3">
           {PICK_YOURSELF_OPEN}
         </span>

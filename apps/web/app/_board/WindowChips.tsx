@@ -13,18 +13,39 @@ import { cn } from '@/lib/utils';
  *
  * `query` carries the rest of the page's state (the sort) across a window change. `resetDay` (M14.18):
  * once the group has reset its ratings, `All time` reads `Since 1 Nov`.
+ *
+ * `stage` (M24, docs/05-design.md 16.3): the same three links as the hall's choices (`.st-seg`) on a
+ * screen, the one shown lit white. Same landmark, same order, same addresses.
  */
 export function WindowChips({
   path,
   selected,
   query = {},
   resetDay = null,
+  stage = false,
 }: {
   path: string;
   selected: WindowKind;
   query?: Record<string, string>;
   resetDay?: string | null;
+  stage?: boolean;
 }) {
+  if (stage) {
+    return (
+      <nav aria-label={WINDOW_PICKER_LABEL} className="st-seg">
+        {WINDOW_ORDER.map((kind) => (
+          <Link
+            key={kind}
+            href={windowHref(path, kind, query) as Route}
+            aria-current={kind === selected ? 'page' : undefined}
+            className="touch-manipulation whitespace-nowrap"
+          >
+            {windowLabel(kind, resetDay)}
+          </Link>
+        ))}
+      </nav>
+    );
+  }
   return (
     <nav aria-label={WINDOW_PICKER_LABEL}>
       <ul className="flex flex-wrap gap-2">

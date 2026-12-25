@@ -9,6 +9,7 @@ import { groupBase, groupHref } from '@/lib/nav';
 import { groupPageTitle } from '@/lib/og/titles';
 import { cachedStatsSegment, statsCacheKey } from '@/lib/stats/cached';
 import { SEGMENT_LABELS, STATS_LABEL, type StatsSegment } from '@/lib/stats/copy';
+import { NO_RECORDS_YET, RECORD_BEFORE, RECORD_NEXT } from '@/lib/stats/funCopy';
 import { groupHasRoasts } from '@/lib/stats/roasts';
 import {
   modeHref,
@@ -19,13 +20,18 @@ import {
   segmentPath,
   showAllHref,
   showFewerHref,
+  stateHref,
   windowHref,
 } from '@/lib/stats/segment';
+import { plaqueRecords, recordsScene } from '@/lib/stats/stage';
 import { nightTimeZone } from '@/lib/tonight/night';
+import { currentViewer } from '@/lib/viewer';
 import { ChampionsSegment } from './ChampionsSegment';
 import type { StatsLinks } from './parts';
 import { RecordsSegment } from './RecordsSegment';
+import { RecordsStage } from './RecordsStage';
 import { StatsFrame } from './StatsFrame';
+import { ChampionsStage, PlainStage, SegmentChoice, VersusStage } from './StatsStage';
 import { VersusSegment } from './VersusSegment';
 
 /**
@@ -34,7 +40,9 @@ import { VersusSegment } from './VersusSegment';
  * and `/fun`'s records in one read; Champions only `/fun`'s; 1v1 `/1v1`'s plus the duos block.
  *
  * The data comes through the group's Stats cache (`lib/stats/cached.ts`): the same for every
- * viewer, expired when a game lands or ratings move. Links are built here, outside it.
+ * viewer, expired when a game lands or ratings move. Links are built here, outside it, and so is the
+ * stage (M24, docs/05-design.md 16.3): it reads the same view and who is looking (the layout's own
+ * session lookup, React-cached, so no read is added), and says the viewer's line when the view has one.
  */
 
 export interface StatsRouteProps {
@@ -87,11 +95,14 @@ export async function renderStatsSegment(segment: StatsSegment, props: StatsRout
     windowHref: (window: Parameters<typeof windowHref>[2]) => windowHref(base, state, window),
   };
   const mode = { selected: state.mode, href: (next: typeof state.mode) => modeHref(base, state, next) };
+  const seg = <SegmentChoice segment={segment} href={frame.segmentHref} />;
 
   if (segment === 'records') {
-    const { stats, fun } = await cachedStatsSegment(
-      statsCacheKey({ ...key, segment: 'records', mode: state.mode }),
-    );
+    const [{ stats, fun }, viewer] = await Promise.all([
+      cachedStatsSegment(statsCacheKey({ ...key, segment: 'records', mode: state.mode })),
+      currentViewer(group.id),
+    ]);
+    const records = plaqueRecords(fun.records, links, viewer?.puuid ?? null);
     return (
       <StatsFrame
         {...frame}
@@ -101,7 +112,18 @@ export async function renderStatsSegment(segment: StatsSegment, props: StatsRout
         capped={fun.capped}
         cap={fun.cap}
         hint={state.mode === 'sr' && stats.awards?.kind === 'running' ? stats.awards.line : null}
-        columns
+        stage={
+          records.length === 0 ? (
+            <PlainStage segment="records" seg={seg} say={NO_RECORDS_YET} />
+          ) : (
+            <RecordsStage
+              scene={recordsScene()}
+              records={records}
+              seg={seg}
+              words={{ before: RECORD_BEFORE, next: RECORD_NEXT }}
+            />
+          )
+        }
       >
         <RecordsSegment stats={stats} fun={fun} links={links} />
       </StatsFrame>
@@ -109,7 +131,10 @@ export async function renderStatsSegment(segment: StatsSegment, props: StatsRout
   }
 
   if (segment === 'champions') {
-    const fun = await cachedStatsSegment(statsCacheKey({ ...key, segment: 'champions', mode: state.mode }));
+    const [fun, viewer] = await Promise.all([
+      cachedStatsSegment(statsCacheKey({ ...key, segment: 'champions', mode: state.mode })),
+      currentViewer(group.id),
+    ]);
     return (
       <StatsFrame
         {...frame}
@@ -118,17 +143,35 @@ export async function renderStatsSegment(segment: StatsSegment, props: StatsRout
         games={fun.games}
         capped={fun.capped}
         cap={fun.cap}
+        stage={<ChampionsStage fun={fun} viewerPuuid={viewer?.puuid ?? null} seg={seg} />}
       >
         <ChampionsSegment fun={fun} links={links} />
       </StatsFrame>
     );
   }
 
-  const { versus, stats, fun } = await cachedStatsSegment(
-    statsCacheKey({ ...key, segment: 'versus', a: state.a, b: state.b }),
-  );
+  const [{ versus, stats, fun }, viewer] = await Promise.all([
+    cachedStatsSegment(statsCacheKey({ ...key, segment: 'versus', a: state.a, b: state.b })),
+    currentViewer(group.id),
+  ]);
   return (
-    <StatsFrame {...frame} range={versus.range} games={versus.games} capped={versus.capped} cap={versus.cap}>
+    <StatsFrame
+      {...frame}
+      range={versus.range}
+      games={versus.games}
+      capped={versus.capped}
+      cap={versus.cap}
+      stage={
+        <VersusStage
+          versus={versus}
+          viewerPuuid={viewer?.puuid ?? null}
+          links={links}
+          // The step is the same URL Pick two writes: the pair is the page's state.
+          pairHref={(a, b) => stateHref(base, state, { a, b, all: null })}
+          seg={seg}
+        />
+      }
+    >
       <VersusSegment
         versus={versus}
         stats={stats}

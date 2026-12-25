@@ -29,8 +29,8 @@ export const THEME_SWITCH_TO_LABEL: Readonly<Record<ThemeKind, string>> = {
 
 /** Phone chrome, one hex per theme. */
 export const THEME_COLOR: Readonly<Record<ThemeKind, string>> = {
-  day: '#e8eef6',
-  night: '#05070c',
+  day: '#e4eaf2',
+  night: '#05080e',
 };
 
 /**

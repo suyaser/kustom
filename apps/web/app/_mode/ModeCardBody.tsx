@@ -331,8 +331,8 @@ export function ModeCardBody(props: ModeCardBodyProps) {
       data-slot="mode-card"
       className={cn(
         // `@container`: the admin row goes to one line by the card's width, never the viewport's.
-        '@container scroll-mt-4 overflow-hidden rounded-card border',
-        emptyBalanced ? 'border-dashed border-border-strong bg-transparent' : 'border-border bg-card',
+        '@container scroll-mt-4 overflow-hidden rounded-card',
+        emptyBalanced ? 'border border-dashed border-border-strong bg-transparent' : 'bg-card',
       )}
     >
       {/* The card's label, `Mode` (the brief's copy table), before the mode's name. */}
@@ -394,7 +394,7 @@ export function ModeCardBody(props: ModeCardBodyProps) {
           {/* `data-spin-hide`: everything that already names the result keeps its place but goes
               invisible while a Spin cycles (`[data-spin-cycling]`, design round 2), so nothing spoils it. */}
           <span data-spin-hide="" className="flex flex-wrap items-center gap-2">
-            <h2 id="mode-card-title" className="text-md font-bold">
+            <h2 id="mode-card-title" className="font-display text-lg leading-tight font-extrabold">
               {modeName(shown)}
             </h2>
             <RatedChip rated={view.rated} />
@@ -535,7 +535,7 @@ function RegionSide({ side, region }: { side: 'blue' | 'red'; region: RegionId }
     <span className="inline-flex items-center gap-1.5">
       <SideGlyph
         side={side}
-        className={cn('size-3.5', side === 'blue' ? 'text-team-blue' : 'text-team-red')}
+        className={cn('size-3.5', side === 'blue' ? 'text-team-blue-ink' : 'text-team-red-ink')}
       />
       <span className="font-display text-sm font-black tracking-[0.04em] font-stretch-62%">
         {side === 'blue' ? 'BLUE' : 'RED'}

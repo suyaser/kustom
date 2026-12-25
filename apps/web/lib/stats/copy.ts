@@ -113,16 +113,17 @@ export function capLine(cap: number): string {
  * ------------------------------------------------------------------------- */
 
 /**
- * `12 games are not in the role numbers — the client did not record who played where.
+ * `12 games are not in the role numbers: the client did not record who played where.
  * Backfilled games never do.` (product), under the role section and **only above zero**.
  *
  * The count goes through `gamesLabel` and **the verb follows it** — `1 game is not in the role
  * numbers` — which product ruled on 2026-09-10: the brief wrote the plural only, and everything
- * after the dash is theirs, unchanged.
+ * after the colon is theirs, unchanged. The colon was a dash until M24 (docs/05-design.md 16: no
+ * dash in anything a page prints).
  */
 export function noRoleFootnote(games: number): string {
   const verb = games === 1 ? 'is' : 'are';
-  return `${gamesLabel(games)} ${verb} not in the role numbers — the client did not record who played where. Backfilled games never do.`;
+  return `${gamesLabel(games)} ${verb} not in the role numbers: the client did not record who played where. Backfilled games never do.`;
 }
 
 /**
@@ -500,4 +501,43 @@ export const ROLE_TOP_SHOWN = 3;
 /** `See all 12 at mid`: the rest of one role's list. */
 export function seeAllRoleLabel(role: string, total: number): string {
   return `See all ${total} at ${role}`;
+}
+
+/* -------------------------------------------------------------------------------------------
+ * The Stats tab in the hall (M24; docs/05-design.md 16.3): the plaque beside the cup on Records,
+ * the three screens on Champions and 1v1. Records' and Champions' own sentences are in
+ * `funCopy.ts`; what the tab shares, and 1v1's, are here.
+ * ----------------------------------------------------------------------------------------- */
+
+/** `3 of 14`: where the plaque, or the pair on the screens, stands in its list. [NEW COPY] */
+export function stepCount(at: number, total: number): string {
+  return `${at} of ${total}`;
+}
+
+/** `7 : 4` on the middle screen and in the series; the two names are read out around it. [NEW COPY] */
+export function scoreSaid(left: number, right: number): string {
+  return `${left} : ${right}`;
+}
+
+/**
+ * `Mid against mid, 11 games.` under the score. [NEW COPY] `lane` as a panel says it, `said` as a
+ * sentence does (`lib/tonight/saying.ts` has both; this file takes them as words so it imports nothing
+ * of Tonight's).
+ */
+export function laneAgainstLine(lane: string, said: string, games: number): string {
+  return `${lane} against ${said}, ${gamesLabel(games)}.`;
+}
+
+/** `On opposite sides, 11 games.`: a picked pair whose meetings were not all in one lane. [NEW COPY] */
+export function oppositeSidesLine(games: number): string {
+  return `On opposite sides, ${gamesLabel(games)}.`;
+}
+
+/** The step between two pairs, read out. [NEW COPY] */
+export const PAIR_BEFORE = 'The pair before';
+export const PAIR_NEXT = 'The next pair';
+
+/** `22 Aug · 23 min, Hana won`: the last meeting, with one dot in the line. [NEW COPY] */
+export function lastMeetingWon(when: string, winner: string): string {
+  return `${when}, ${winner} won`;
 }

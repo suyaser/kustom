@@ -28,10 +28,10 @@ import {
 /** The card above the records on another person's page. `row` null: never played together or apart. */
 export function YouVsThemCard({ name, row }: { name: string; row: YouVersusRow | null }) {
   return (
-    <Card>
+    <Card className="border-0">
       <div className="flex flex-col gap-1.5 p-(--card-pad)">
         {row === null ? (
-          <p className="text-base">{neverMet(name)}</p>
+          <p>{neverMet(name)}</p>
         ) : (
           <>
             <p className="text-md font-bold text-pretty [font-variant-numeric:tabular-nums]">
@@ -61,8 +61,8 @@ export function YouVsEveryone({
   pickTwo: (puuid: string) => Route;
 }) {
   return (
-    <Card>
-      <CardHeader className="grid-cols-[minmax(0,1fr)_auto] pb-2">
+    <Card className="border-0">
+      <CardHeader className="grid-cols-[minmax(0,1fr)_auto] items-baseline pb-2">
         <CardTitle>{YOU_VS_TITLE}</CardTitle>
         <span className="text-sm text-muted-foreground">{YOU_VS_ALL_TIME}</span>
       </CardHeader>

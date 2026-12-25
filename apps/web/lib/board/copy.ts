@@ -41,9 +41,13 @@ export function settlingChipParts(ratedGames: number): readonly ({ word: string 
   return [{ word: 'settling · ' }, { num: `${ratedGames}/${SETTLING_GAMES}` }];
 }
 
-/** The board with no rated game at all (STRATEGY §6(b)). */
-export const BOARD_EMPTY =
-  "No rated games yet. The board fills in after your first Summoner's Rift game." as const;
+/**
+ * The board with no rated game at all (STRATEGY §6(b)). On the stage the first sentence is the h1 and
+ * the second the line under it (docs/05-design.md 16, M24); {@link BOARD_EMPTY} is still both.
+ */
+export const BOARD_EMPTY_SAY = 'No rated games yet.';
+export const BOARD_EMPTY_LINE = "The board fills in after your first Summoner's Rift game.";
+export const BOARD_EMPTY = `${BOARD_EMPTY_SAY} ${BOARD_EMPTY_LINE}` as const;
 
 /** An empty window's way to the board that has games (05-design 5.7's example). */
 export const SEE_ALL_TIME = 'See all time';
@@ -315,6 +319,117 @@ export const WINDOW_EMPTY: Readonly<Record<WindowKind, string>> = {
   'last-week': 'No games last week.',
   'all-time': 'No games yet.',
 };
+
+/* ---------------------------------------------------------------------------
+ * The Board tab on the hall's stage (docs/05-design.md 16, M24): the sentence on
+ * the middle screen, the line under it, the two wings, the sheet's first line.
+ * `lib/board/stage.ts` picks between them; the words are all here.
+ * ------------------------------------------------------------------------- */
+
+/** `1st`, `2nd`, `3rd`, `11th`, `23rd`: a place in a sentence. */
+export function placeSaid(rank: number): string {
+  const tens = rank % 100;
+  if (tens >= 11 && tens <= 13) return `${rank}th`;
+  const ending = rank % 10 === 1 ? 'st' : rank % 10 === 2 ? 'nd' : rank % 10 === 3 ? 'rd' : 'th';
+  return `${rank}${ending}`;
+}
+
+/**
+ * The viewer's own place, the stage's h1: `You’re 13th.` while the window runs, `You finished 13th.`
+ * for a closed week. The number is the one printed on their row. [NEW COPY]
+ */
+export function yourPlaceSay(rank: number, closed: boolean): string {
+  return closed ? `You finished ${placeSaid(rank)}.` : `You’re ${placeSaid(rank)}.`;
+}
+
+/** First in a closed week, clear of second. [NEW COPY] */
+export const YOU_WON_IT = 'You won it.';
+
+/**
+ * The h1 for a visitor, or a viewer who is not on this board: the first row. `leads` and `won it` only
+ * with a clear first place; level on the printed number with second, it says where they stand and the
+ * line under it says who they are level with. [NEW COPY]
+ */
+export function leaderSay(name: string, closed: boolean, level: boolean): string {
+  if (closed) return level ? `${name} finished first.` : `${name} won it.`;
+  return level ? `${name} is first.` : `${name} leads.`;
+}
+
+/** Under `You’re 1st.` [NEW COPY] */
+export const NOBODY_ABOVE = 'Nobody above you.';
+
+/** `35 points behind Omar.`: the row above, in the number the board is sorted on. [NEW COPY] */
+export function behindLine(by: number, name: string): string {
+  return `${by === 1 ? '1 point' : `${by} points`} behind ${name}.`;
+}
+
+/** The same printed number as the row beside them. [NEW COPY] */
+export function levelLine(name: string): string {
+  return `Level with ${name}.`;
+}
+
+/** The first row's own numbers, no full stop: `+55 from 6 games`, `Rating 2088 after 41 games`. [NEW COPY] */
+export function leaderNumbers(points: string | null, rating: number, games: number): string {
+  return points === null
+    ? `${RATING_LABEL} ${rating} after ${gamesLabel(games)}`
+    : `${points} from ${gamesLabel(games)}`;
+}
+
+/** {@link leaderNumbers} as the line under the h1, naming whoever is level with them. [NEW COPY] */
+export function leaderLine(numbers: string, levelWith: string | null): string {
+  return levelWith === null ? `${numbers}.` : `${numbers}, level with ${levelWith}.`;
+}
+
+/** The h1 with no place to say: the viewer is under 10 rated games, or nobody has 10 yet. */
+export const STILL_SETTLING_SAY = `${SETTLING_SECTION_TITLE}.` as const;
+
+/** Under it, for the viewer: `3 more rated games and you get a place.` [NEW COPY] */
+export function gamesToPlaceLine(left: number): string {
+  return `${left === 1 ? '1 more rated game' : `${left} more rated games`} and you get a place.`;
+}
+
+/** Under it, when no row has a place yet (a new group, or just after a `Reset ratings`). [NEW COPY] */
+export function nobodyPlacedLine(resetDay: string | null): string {
+  return resetDay === null
+    ? `Nobody has played ${SETTLING_GAMES} rated games yet.`
+    : `Nobody has played ${SETTLING_GAMES} rated games since ${resetDay}.`;
+}
+
+/** A settling row on a wing, where a placed row prints its record: `4 of 10`. [NEW COPY] */
+export function settlingSub(ratedGames: number): string {
+  return `${ratedGames} of ${SETTLING_GAMES}`;
+}
+
+/**
+ * What a wing is called when it is read out: `Places 1 to 9`; `Places 10 to 17, then you in 23rd`;
+ * `Places 10 to 12, then still settling`; `Still settling`. `to` is the last place of the unbroken run
+ * from `from`, or null when the wing has no placed row. [NEW COPY]
+ */
+export function wingLabel(
+  from: number | null,
+  to: number | null,
+  yours: number | null,
+  settling: boolean,
+): string {
+  const parts: string[] = [];
+  if (from !== null && to !== null) parts.push(from === to ? `Place ${from}` : `Places ${from} to ${to}`);
+  if (yours !== null) parts.push(`you in ${placeSaid(yours)}`);
+  if (settling) parts.push(parts.length === 0 ? SETTLING_SECTION_TITLE : 'still settling');
+  return parts.join(', then ');
+}
+
+/** Under the count on a wing with no rows: `6`, `rated games this week`. [NEW COPY] */
+export function ratedGamesWords(games: number, window: WindowKind, resetDay: string | null): string {
+  const noun = games === 1 ? 'rated game' : 'rated games';
+  if (window === 'all-time') return resetDay === null ? noun : `${noun} since ${resetDay}`;
+  return `${noun} ${WEEK_POINTS_WORDS[window]}`;
+}
+
+/** The sheet's first line: what is under it. [NEW COPY] */
+export const FULL_LIST = 'Full list';
+export function playersLabel(players: number): string {
+  return players === 1 ? '1 player' : `${players} players`;
+}
 
 /**
  * A game that moved nobody's rating, in the rating column of `Recent games` (M3.23, product

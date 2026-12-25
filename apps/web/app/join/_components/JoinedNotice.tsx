@@ -15,8 +15,8 @@ export function JoinedNotice() {
   const joined = useSearchParams().get('joined') === '1';
   if (!joined) return null;
   return (
-    <div>
-      <div className="mx-auto w-full max-w-7xl px-(--gutter) pt-4">
+    <div data-slot="joined-notice">
+      <div className="mx-auto w-full max-w-[1180px] px-(--gutter) pt-4">
         <p
           role="status"
           className="flex min-h-11 max-w-3xl items-center gap-3 rounded-card border border-border bg-card px-(--card-pad) py-2 font-bold"

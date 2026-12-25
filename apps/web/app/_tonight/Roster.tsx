@@ -42,9 +42,9 @@ export function Roster({
   const needed = stillNeeded(members);
 
   return (
-    <section aria-labelledby={titleId} className="overflow-hidden rounded-card border border-border bg-card">
+    <section aria-labelledby={titleId} className="overflow-hidden rounded-card bg-card">
       <div className="flex items-baseline justify-between gap-3 px-(--card-pad) py-3">
-        <h2 id={titleId} className="text-md font-bold">
+        <h2 id={titleId} className="font-display text-lg leading-tight font-extrabold">
           {ROSTER_TITLE}
         </h2>
         <span className="num text-sm text-muted-foreground">{rosterCount(members.length)}</span>

@@ -9,6 +9,7 @@ import { loadWriteAboutMe } from '@/lib/ai/switches';
 import { tonightDelta } from '@/lib/board/explain';
 import { allGamesHref, gameHrefFor, playerPath } from '@/lib/board/hrefs';
 import { loadPlayerBoard } from '@/lib/board/load';
+import { playerStage } from '@/lib/board/playerStage';
 import type { PlayerBoardView } from '@/lib/board/types';
 import type { PageGroup } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
@@ -38,14 +39,16 @@ export async function generateMetadata({ params }: Pick<YouRouteProps, 'params'>
 }
 
 /**
- * `/g/<slug>/you`, the You tab (M14.7b; redesign/nav/proposal.md option A). Signed in and linked: the
- * Admin card first for admins, then **your player page in the self lens** (M14.15: the header with
- * three tiles, the trend, the games), the way to your public page, Daily, and the account. Signed in
- * with no player row: a line saying so, and the account. Signed out: the sign-in pitch.
+ * `/g/<slug>/you`, the You tab (M14.7b; redesign/nav/proposal.md option A; the hall since M24). Signed
+ * in and linked: your place on the monitor, then in the sheet the Admin row first for admins, **your
+ * player page in the self lens** (M14.15: three tiles, the trend, the games), the way to your public
+ * page, Daily, and the account. Signed in with no player row: the monitor says so. Signed out: the
+ * sign-in button.
  *
  * Every number comes from `loadPlayerBoard` **in this group** (the same loader and the same call
  * `/g/<slug>/p/<you>` makes on `All time`), so the two can never disagree and group B's numbers never
- * show under "You in A". M14.33 and M14.35 fill out the rest.
+ * show under "You in A". The monitor reads the same views the sheet draws, and nothing else: no read
+ * is made for it (`lib/board/playerStage.ts`).
  */
 export default async function YouRoute({ params, searchParams }: YouRouteProps) {
   const group = await requirePageGroup((await params).slug);
@@ -101,6 +104,7 @@ export default async function YouRoute({ params, searchParams }: YouRouteProps) 
       timeZone: nightTimeZone(),
     }),
   ]);
+  const tonight = player === null ? null : tonightDelta(player, tonightStart());
   return (
     <YouPage
       kind="linked"
@@ -111,6 +115,19 @@ export default async function YouRoute({ params, searchParams }: YouRouteProps) 
       admin={viewer.isAdmin ? groupHref(group, { page: 'admin' }) : null}
       owner={viewer.isOwner === true}
       playerPage={groupHref(group, { page: 'player', puuid: viewer.puuid })}
+      stage={
+        player === null
+          ? null
+          : playerStage({
+              player,
+              you: true,
+              // Who you win and lose with, out of the rows the list under it prints.
+              versus,
+              tonightDelta: tonight,
+              gameHref: gameHrefFor(group),
+              timeZone: nightTimeZone(),
+            })
+      }
       aiLines={
         aiLines === null ? null : (
           <AiLinesAboutYou groupId={group.id} groupName={group.name} writeAboutMe={aiLines.writeAboutMe} />
@@ -128,7 +145,7 @@ export default async function YouRoute({ params, searchParams }: YouRouteProps) 
             player={player}
             group={group}
             viewerPuuid={viewer.puuid}
-            tonightDelta={tonightDelta(player, tonightStart())}
+            tonightDelta={tonight}
             path={playerPath(group, player.puuid)}
             gameHref={gameHrefFor(group)}
             allGamesHref={allGamesHref(group, player.puuid)}

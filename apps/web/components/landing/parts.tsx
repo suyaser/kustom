@@ -25,7 +25,7 @@ export function Section({
   const headingId = `${id}-title`;
   return (
     <section id={id} aria-labelledby={headingId} className={cn('flex flex-col gap-4', className)}>
-      <h2 id={headingId} className="text-lg font-bold text-balance">
+      <h2 id={headingId} className="font-display text-lg leading-tight font-extrabold text-balance">
         {title}
       </h2>
       {children}

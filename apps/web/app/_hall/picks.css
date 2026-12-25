@@ -1,0 +1,117 @@
+/* The mode page on the stage: the champion wall. Loaded after hall.css (docs/05-design.md section 16). */
+
+/* ------------------------------------------------ the middle screen */
+/* One sentence for a wide stage (the wings carry the counts) and one for a phone (no wings). */
+.pk-tall {
+  display: none;
+}
+/* A name under the pointer is one line where the question was two: the box and the lanes stay put. */
+.pk-mid .st-say {
+  min-height: 1.8em;
+}
+.pk-mid .st-say[data-size="m"] {
+  min-height: 2.76em;
+}
+/* Six choices, each wide enough for a thumb. */
+.pk-mid .st-seg > * {
+  justify-content: center;
+  min-width: 44px;
+  white-space: nowrap;
+}
+.pk-glass {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.pk-clear {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -10px;
+  place-items: center;
+}
+.pk-clear svg {
+  width: 14px;
+  height: 14px;
+}
+@container (max-height: 330px) {
+  .pk-mid .st-seg {
+    font-size: 16px;
+  }
+  .pk-mid .st-seg > * {
+    padding: 0 8.5px;
+  }
+}
+
+/* ------------------------------------------------ a square */
+.st-tile {
+  /* The side it is drawn at, before the hall scales it back: the name on it is set from this. */
+  --side: calc(var(--s) * var(--u) * var(--k));
+  display: grid;
+  padding: 0;
+  overflow: hidden;
+  font: 700 calc(var(--side) * 0.2) / 1 var(--font-display);
+  color: var(--st-say);
+  text-align: center;
+  cursor: default;
+  background-color: var(--fill-dim);
+  place-items: end center;
+}
+.st-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The squares come with a thin dark frame; the wall is the frame. */
+  scale: 1.09;
+}
+/* What a square says when it has no picture: a champion newer than the pin, or the art did not load. */
+.pk-name {
+  /* At the foot, clear of the line that strikes a banned one through. */
+  padding: 0 5% 7%;
+  overflow-wrap: anywhere;
+}
+/* Banned, or outside the rule: the light is off it, and it is struck through, so colour is not the sign. */
+.st-tile[data-no] {
+  color: var(--st-soft);
+}
+.st-tile[data-no] img {
+  filter: grayscale(1) brightness(0.36);
+}
+[data-theme="day"] .st-tile[data-no] img {
+  filter: grayscale(1) contrast(0.35) brightness(1.25);
+}
+.st-tile[data-no]::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px * var(--k)),
+    var(--st-soft) calc(50% - 1px * var(--k)) calc(50% + 1px * var(--k)),
+    transparent calc(50% + 1px * var(--k))
+  );
+}
+/* The one pointed at, or found by typing: white is the one thing chosen. */
+.st-tile:is(:hover, :focus-visible, [data-hot]) {
+  z-index: 1;
+  outline: calc(3px * var(--k)) solid var(--st-say);
+  outline-offset: 0;
+}
+@container stage (max-aspect-ratio: 82 / 100) {
+  .pk-wide {
+    display: none;
+  }
+  .pk-tall {
+    display: inline;
+  }
+  .pk-mid .st-say,
+  .pk-mid .st-say[data-size="m"] {
+    min-height: 0;
+  }
+  .st-tile {
+    --side: calc(var(--ps) * var(--u));
+  }
+}

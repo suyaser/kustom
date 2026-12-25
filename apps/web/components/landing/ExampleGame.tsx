@@ -83,7 +83,7 @@ export function ExampleGame() {
         <p className="flex items-center gap-2">
           <SideGlyph
             side={winner}
-            className={cn('size-[13px]', winner === 'red' ? 'text-team-red' : 'text-team-blue')}
+            className={cn('size-[13px]', winner === 'red' ? 'text-team-red-ink' : 'text-team-blue-ink')}
           />
           <span className="flex-1 text-md font-bold text-foreground">{EXAMPLE_GAME_WON}</span>
           <span className="num text-xs text-muted-foreground">{formatMinutes(game.durationS)}</span>

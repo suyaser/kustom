@@ -29,6 +29,9 @@ import { RoleIcon } from '../_icons/RoleIcon';
  * The player page's records (M5.20), 2.0: by role, by side, partners, streaks. Every number is
  * `lib/stats`' own fold (`loadPlayerStats` over the page's window and group), so a record here and
  * the same record on Stats are one computation. Nothing is computed in this file.
+ *
+ * In the sheet (docs/05-design.md 16.4): four solid blocks with no outer line. The monitor over them
+ * says the two sides and the first partner of each list from the same view (`lib/board/playerStage.ts`).
  */
 export function PlayerStats({
   stats,
@@ -53,7 +56,7 @@ export function PlayerStats({
       <div className="grid gap-4 md:grid-cols-2">
         <StatCard title={ROLE_RECORD_HEADING}>
           {stats.roles.length === 0 ? (
-            <p className="px-(--card-pad) py-3 text-sm text-muted-foreground">
+            <p className="border-t border-border px-(--card-pad) py-3 text-sm text-muted-foreground">
               {noRoleFootnote(stats.noRoleGames)}
             </p>
           ) : (
@@ -62,8 +65,8 @@ export function PlayerStats({
                 <RecordRow
                   key={record.role}
                   label={
-                    <span className="num inline-flex items-center gap-2 text-sm tracking-[0.04em]">
-                      <RoleIcon role={record.role} size={16} />
+                    <span className="num inline-flex items-center gap-2 tracking-[0.04em]">
+                      <RoleIcon role={record.role} size={18} />
                       {record.role}
                     </span>
                   }
@@ -98,7 +101,9 @@ export function PlayerStats({
 
         <StatCard title={PARTNERS_HEADING}>
           {stats.bestPartners.length === 0 ? (
-            <p className="px-(--card-pad) py-3 text-sm text-muted-foreground">{NO_PARTNERS}</p>
+            <p className="border-t border-border px-(--card-pad) py-3 text-sm text-muted-foreground">
+              {NO_PARTNERS}
+            </p>
           ) : (
             <>
               <PartnerList title={BEST_TOGETHER} partners={stats.bestPartners} playerHref={playerHref} />
@@ -121,7 +126,7 @@ export function PlayerStats({
       </div>
 
       {stats.averageMinutes === null ? null : (
-        <p className="text-sm text-muted-foreground">{averageGameLine(stats.averageMinutes)}</p>
+        <p className="text-muted-foreground">{averageGameLine(stats.averageMinutes)}</p>
       )}
       {stats.capped ? <p className="text-sm text-muted-foreground">{capLine(stats.cap)}</p> : null}
     </div>
@@ -130,7 +135,7 @@ export function PlayerStats({
 
 function StatCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card>
+    <Card className="border-0">
       <CardHeader className="pb-2">
         <CardTitle>{title}</CardTitle>
       </CardHeader>
@@ -198,7 +203,7 @@ function run(kind: 'W' | 'L', length: number): Streak | null {
 
 function Record({ record }: { record: StatsRecord }) {
   return (
-    <span className="num text-sm whitespace-nowrap">
+    <span className="num whitespace-nowrap">
       {winLossLabel(record.wins, record.losses)}
       {record.winRate === null ? null : ` · ${percentLabel(record.winRate)}`}
       <span className="sr-only"> over {gamesLabel(record.games)}</span>

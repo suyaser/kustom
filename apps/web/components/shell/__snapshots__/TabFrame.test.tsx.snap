@@ -1,224 +1,100 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`TabFrame > draws the board frame from Frame blocks at token heights (375 and 1280) 1`] = `
-[
-  {
-    "frame": "h1",
-    "rows": undefined,
-    "shape": [
-      "h-(--fs-xl)",
-      "w-40",
-    ],
-  },
-  {
-    "frame": "picker",
-    "rows": undefined,
-    "shape": [
-      "h-(--tap)",
-      "w-[18.5rem]",
-    ],
-  },
-  {
-    "frame": "caption",
-    "rows": undefined,
-    "shape": [
-      "h-6",
-    ],
-  },
-  {
-    "frame": "select",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(1.375rem+0.375rem+var(--tap))]",
-      "w-full",
-    ],
-  },
-  {
-    "frame": "list",
-    "rows": "12 × h-(--row-min-h)",
-    "shape": [
-      "flex",
-    ],
-  },
-]
+exports[`TabFrame > draws the board frame as that tab's stage, with its screens dark 1`] = `
+{
+  "place": "table",
+  "screens": [
+    {
+      "holds": [
+        "div",
+      ],
+      "screen": "C",
+    },
+    {
+      "holds": [
+        "div.st-slab[dark]",
+      ],
+      "screen": "L",
+    },
+    {
+      "holds": [
+        "div.st-slab[dark]",
+      ],
+      "screen": "R",
+    },
+  ],
+}
 `;
 
-exports[`TabFrame > draws the games frame from Frame blocks at token heights (375 and 1280) 1`] = `
-[
-  {
-    "frame": "h1",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(var(--fs-xl)*1.25)]",
-      "w-40",
-    ],
-  },
-  {
-    "frame": "caption",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(2*var(--fs-sm)*1.45+1px)]",
-      "md:h-6",
-    ],
-  },
-  {
-    "frame": "picker",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(var(--tap)+0.5rem+2px)]",
-    ],
-  },
-  {
-    "frame": "picker",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(var(--tap)+0.5rem+2px)]",
-    ],
-  },
-  {
-    "frame": "select",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(1.3125rem+0.375rem+var(--tap))]",
-    ],
-  },
-  {
-    "frame": "caption",
-    "rows": undefined,
-    "shape": [
-      "h-6",
-    ],
-  },
-  {
-    "frame": "list",
-    "rows": "12 × h-(--row-min-h)",
-    "shape": [
-      "flex",
-    ],
-  },
-]
+exports[`TabFrame > draws the games frame as that tab's stage, with its screens dark 1`] = `
+{
+  "place": "games",
+  "screens": [
+    {
+      "holds": [
+        "div",
+      ],
+      "screen": "C",
+    },
+    {
+      "holds": [
+        "div.st-slab[dark]",
+      ],
+      "screen": "L",
+    },
+    {
+      "holds": [
+        "div.st-slab[dark]",
+      ],
+      "screen": "R",
+    },
+  ],
+}
 `;
 
-exports[`TabFrame > draws the stats frame from Frame blocks at token heights (375 and 1280) 1`] = `
-[
-  {
-    "frame": "h1",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(var(--fs-xl)*1.25)]",
-      "w-40",
-    ],
-  },
-  {
-    "frame": "picker",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(var(--tap)+0.5rem+2px)]",
-    ],
-  },
-  {
-    "frame": "picker",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(var(--tap)+0.5rem+2px)]",
-    ],
-  },
-  {
-    "frame": "picker",
-    "rows": undefined,
-    "shape": [
-      "h-[calc(var(--tap)+0.5rem+2px)]",
-    ],
-  },
-  {
-    "frame": "caption",
-    "rows": undefined,
-    "shape": [
-      "h-6",
-    ],
-  },
-  {
-    "frame": "summary",
-    "rows": "3 × first:h-[calc(1.25rem+var(--fs-base)*1.5)] h-[calc(1.25rem+var(--fs-base)*1.5+1px)]",
-    "shape": [
-      "flex",
-    ],
-  },
-  {
-    "frame": "list",
-    "rows": "12 × h-(--row-min-h)",
-    "shape": [
-      "flex",
-    ],
-  },
-  {
-    "frame": "list",
-    "rows": "12 × h-(--row-min-h)",
-    "shape": [
-      "hidden",
-      "lg:flex",
-    ],
-  },
-]
+exports[`TabFrame > draws the stats frame as that tab's stage, with its screens dark 1`] = `
+{
+  "place": "records",
+  "screens": [],
+}
 `;
 
-exports[`TabFrame > draws the tonight frame from Frame blocks at token heights (375 and 1280) 1`] = `
-[
-  {
-    "frame": "strip",
-    "rows": "2 × first:h-[calc(var(--card-pad)+var(--chip-h)+0.5rem+var(--fs-display)*0.95+0.5rem+2.9*var(--fs-sm)+1rem)] h-[calc(var(--tap)+1.5rem)]",
-    "shape": [
-      "flex",
-    ],
-  },
-  {
-    "frame": "team-card",
-    "rows": "6 × first:h-(--thead-h) h-(--seat-min-h)",
-    "shape": [
-      "flex",
-    ],
-  },
-  {
-    "frame": "team-card",
-    "rows": "6 × first:h-(--thead-h) h-(--seat-min-h)",
-    "shape": [
-      "flex",
-    ],
-  },
-  {
-    "frame": "rail",
-    "rows": "4 × h-(--seat-min-h)",
-    "shape": [
-      "hidden",
-      "lg:flex",
-    ],
-  },
-]
+exports[`TabFrame > draws the tonight frame as that tab's stage, with its screens dark 1`] = `
+{
+  "place": "tonight",
+  "screens": [
+    {
+      "holds": [
+        "div",
+      ],
+      "screen": "C",
+    },
+    {
+      "holds": [
+        "div.st-slab[dark]",
+      ],
+      "screen": "L",
+    },
+    {
+      "holds": [
+        "div.st-slab[dark]",
+      ],
+      "screen": "R",
+    },
+  ],
+}
 `;
 
-exports[`TabFrame > draws the you frame from Frame blocks at token heights (375 and 1280) 1`] = `
-[
-  {
-    "frame": "h1",
-    "rows": undefined,
-    "shape": [
-      "h-(--fs-xl)",
-      "w-40",
-    ],
-  },
-  {
-    "frame": "card",
-    "rows": "4 × h-(--row-min-h)",
-    "shape": [
-      "flex",
-    ],
-  },
-  {
-    "frame": "card",
-    "rows": "3 × h-(--row-min-h)",
-    "shape": [
-      "flex",
-    ],
-  },
-]
+exports[`TabFrame > draws the you frame as that tab's stage, with its screens dark 1`] = `
+{
+  "place": "you",
+  "screens": [
+    {
+      "holds": [
+        "div.st-monitor",
+      ],
+      "screen": "monitor",
+    },
+  ],
+}
 `;

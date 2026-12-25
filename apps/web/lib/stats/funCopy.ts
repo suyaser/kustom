@@ -1,5 +1,5 @@
 import type { RoleValue } from '@customs/db';
-import { winLossLabel } from '../board/copy';
+import { gamesLabel, winLossLabel } from '../board/copy';
 import { formatMinutes } from '../games/duration';
 import { DEFAULT_NIGHT_TIME_ZONE, DISPLAY_LOCALE, formatDayMonth, nightStart } from '../night';
 import {
@@ -431,3 +431,80 @@ export function matchDetail(
   const started = new Date(startedAt);
   return `${formatDayMonth(nightStart(started, timeZone), timeZone)} · ${formatMinutes(durationS)}`;
 }
+
+/* ---------------------------------------------------------------------------
+ * Records and Champions in the hall (M24; docs/05-design.md 16.3): the plaque beside the cup, and
+ * the middle screen between the most picked and the most banned. Every string below is [NEW COPY].
+ * ------------------------------------------------------------------------- */
+
+/**
+ * The plaque sets a record's number huge and its unit small beside it. Keyed by the words the value
+ * labels above end in, so `7 kill streak` reads `7` over `kills in a row`, and `0/12/3 · still a win`
+ * reads `0/12/3` over `and still won`. A unit that is not here is set as the label has it (`damage`,
+ * `gold`, `CS`, `min`, `customs`).
+ */
+export const PLAQUE_UNITS: Readonly<Record<string, string>> = {
+  'kill streak': 'kills in a row',
+  KP: 'of the team’s kills',
+  'still a win': 'and still won',
+  'still a loss': 'and still lost',
+};
+
+/** The plaque's two buttons, read out. */
+export const RECORD_BEFORE = 'The record before';
+export const RECORD_NEXT = 'The next record';
+
+/** Games in the window, and still no record with a holder. */
+export const NO_RECORDS_YET = 'No records yet.';
+
+/** `They ban your Zac.`, when the viewer has a Fear Ban row. */
+export function fearBanYours(champion: string): string {
+  return `They ban your ${champion}.`;
+}
+
+/** `The other side banned it in 4 of your 10 games.` */
+export function fearBanYoursLine(banned: number, games: number): string {
+  return `The other side banned it in ${banned} of your ${gamesLabel(games)}.`;
+}
+
+/** `They ban Hana’s Zac.`: the top Fear Ban row, for everyone else. */
+export function fearBanTheirs(name: string, champion: string): string {
+  return `They ban ${name}’s ${champion}.`;
+}
+
+/** `The other side banned it in 4 of their 10 games.` */
+export function fearBanTheirsLine(banned: number, games: number): string {
+  return `The other side banned it in ${banned} of their ${gamesLabel(games)}.`;
+}
+
+/** `Zac gets banned.`: the same row, when the name is too long for the screen's big type. */
+export function fearBanPlain(champion: string): string {
+  return `${champion} gets banned.`;
+}
+
+/** `The other side banned Hana’s Zac in 4 of their 10 games.`, under {@link fearBanPlain}. */
+export function fearBanNamedLine(name: string, champion: string, banned: number, games: number): string {
+  return `The other side banned ${name}’s ${champion} in ${banned} of their ${gamesLabel(games)}.`;
+}
+
+/** `You play Zed most.`, when the viewer is in `Who they lock` and one champion leads. */
+export function mostPlayedYours(champion: string): string {
+  return `You play ${champion} most.`;
+}
+
+/** `In 6 of your 10 games.` */
+export function mostPlayedYoursLine(count: number, games: number): string {
+  return `In ${count} of your ${gamesLabel(games)}.`;
+}
+
+/**
+ * `Shen, picked 12 times in 40 games.`: a window with no Fear Ban row and nothing about the viewer.
+ * Times, not games: in a mirror match one champion is picked twice.
+ */
+export function topPickLine(champion: string, count: number, games: number): string {
+  return `${champion}, picked ${timesLine(count)} in ${gamesLabel(games)}.`;
+}
+
+/** What the two wings hold, small under the sentence. */
+export const WINGS_PICKED_BANNED = 'Most picked on the left, most banned on the right.';
+export const WINGS_PICKED_ONLY = 'Most picked on the left.';

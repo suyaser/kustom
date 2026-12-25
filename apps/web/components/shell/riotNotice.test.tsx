@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { join, posix, relative, sep } from 'node:path';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -29,11 +29,12 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/g/customs' }));
 // Vitest runs from `apps/web` (its config's directory); jsdom gives no `file:` import.meta.url.
 const APP = join(process.cwd(), 'app');
 
+/** Every `page.tsx` under `app/`, as a route path with forward slashes on every system. */
 function pages(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) return entry === 'api' || entry === 'og' ? [] : pages(path);
-    return entry === 'page.tsx' ? [relative(APP, path)] : [];
+    return entry === 'page.tsx' ? [relative(APP, path).split(sep).join('/')] : [];
   });
 }
 
@@ -89,8 +90,8 @@ const FRAME_LAYOUTS: readonly { layout: string; frame: string; imports: RegExp; 
 /** Every `layout.tsx` governing a page, nearest first, the root layout excluded (it draws no footer). */
 function layoutsOf(page: string): string[] {
   const found: string[] = [];
-  for (let dir = dirname(page); dir !== '.'; dir = dirname(dir)) {
-    const layout = join(dir, 'layout.tsx');
+  for (let dir = posix.dirname(page); dir !== '.'; dir = posix.dirname(dir)) {
+    const layout = posix.join(dir, 'layout.tsx');
     if (existsSync(join(APP, layout))) found.push(layout);
   }
   return found;

@@ -14266,3 +14266,15 @@ order graph is in M22's own section.
   - Acceptance: unit tests on both readers.
 - [x] **M23.3** Void during a live night. *(owner: `platform-engineer`; found by the M22.10 walk; landed 2026-10-05)*
   - The rebuild guard stays. The game page disables Void, Restore and Rate it anyway with `Ratings can change after tonight's games.`, and the route's 409 says the same.
+
+
+## M24 The hall (asked for by a group admin 2026-12-25)
+
+- [x] **M24.1** Every tab of a group is a place in one 3D hall. *(built 2026-12-25 as one change; `docs/05-design.md` section 16)*
+  - The first screen of Tonight, Board, Games, Stats, You and the mode panel is a stage: three LED screens (or the cup, or the monitor on your desk) with one sentence about the viewer, real HTML hung by CSS where the 3D camera sees it. Everything else those pages had is on a sheet under it: same content, same links, same controls.
+  - `app/_hall/engine` (`three` 0.188.0, pinned) draws the room behind the same elements. It is fetched after the page has loaded and is idle, draws only while something moves, and is thrown away while a game is on. Without WebGL, with data saver, or after any error the page keeps a still picture of the hall and is whole.
+  - New tokens, type and square corners for the whole site (7.3, 16.3). The bar with the five tabs sits at the bottom on every size.
+  - Tonight, away from the page: the state in the tab's title, `Small window` (between a lobby opening and its game starting, never in game), `Ping me` and `Keep the screen on` (both off until switched on, this device only).
+  - No migration, no new environment variable, no new route, no new database read. Nothing about teams, ratings, roles or who may press what changed.
+  - To undo it, revert the merge: everything is in one commit under `apps/web`, `docs`, `biome.json` and the lock file.
+  - Acceptance: typecheck, lint, tests and the production build pass; every tab whole with no JavaScript, signed out, in Day and Night, at 390 and 1920; no engine while a game is on.

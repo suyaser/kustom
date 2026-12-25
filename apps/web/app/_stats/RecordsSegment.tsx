@@ -54,7 +54,8 @@ import { RecordGroupLabel, RecordList, RecordRow, RecordSection } from './record
  * luck and the odds. No section here appears in another segment.
  *
  * Every section is a `<details>` with its name and count; `One game` is open. Every record is one
- * row link of at most two lines. Two columns from 1024 (the frame's `wide`).
+ * row link of at most two lines. Two columns from 1024 (the frame's). The sheet under the cup since M24
+ * (docs/05-design.md 16.4): the plaque steps through the same records one at a time.
  *
  * The rating sections (awards, roles, streaks) fold every map, as `/stats` always has, so the ARAM
  * view leaves them out with one sentence rather than repeating the Rift numbers under ARAM.
@@ -73,17 +74,13 @@ export function RecordsSegment({
   const habits = fun.records.filter((record) => isHabit(record.id));
   return (
     <>
-      {/* The window's group numbers, one card, no title: they name themselves (1.0's band). */}
-      <div className="mb-4 break-inside-avoid overflow-hidden rounded-card border border-border bg-card lg:mb-5">
-        <ul className="divide-y divide-border">
-          {rift && stats.blueWinRate !== null ? <Line>{blueWinLine(stats.blueWinRate)}</Line> : null}
-          {rift && stats.averageMinutes !== null ? (
-            <Line>{averageGameLine(stats.averageMinutes)}</Line>
-          ) : null}
-          <Line>{playersLine(rift ? stats.players : fun.players)}</Line>
-          {rift ? null : <Line muted>{RIFT_ONLY_NOTE}</Line>}
-        </ul>
-      </div>
+      {/* The window's group numbers, no card and no title: they name themselves (1.0's band). */}
+      <ul className="mb-5 flex flex-col gap-x-8 gap-y-1 pt-1 lg:flex-row lg:flex-wrap lg:[column-span:all]">
+        {rift && stats.blueWinRate !== null ? <Line>{blueWinLine(stats.blueWinRate)}</Line> : null}
+        {rift && stats.averageMinutes !== null ? <Line>{averageGameLine(stats.averageMinutes)}</Line> : null}
+        <Line>{playersLine(rift ? stats.players : fun.players)}</Line>
+        {rift ? null : <Line muted>{RIFT_ONLY_NOTE}</Line>}
+      </ul>
       <Records id="one-game" heading={RECORDS_HEADING} records={oneGame} links={links} open />
       {rift ? <Awards stats={stats} links={links} /> : null}
       {rift ? <CsByRole pairs={fun.csByRole} links={links} /> : null}
@@ -119,11 +116,7 @@ function isHabit(id: string): boolean {
 
 function Line({ children, muted = false }: { children: React.ReactNode; muted?: boolean }) {
   return (
-    <li
-      className={
-        muted ? 'px-(--card-pad) py-2.5 text-sm text-muted-foreground' : 'px-(--card-pad) py-2.5 text-base'
-      }
-    >
+    <li className={muted ? 'text-sm text-pretty text-muted-foreground lg:w-full' : 'text-md font-bold'}>
       {children}
     </li>
   );
@@ -135,13 +128,14 @@ function holderHref(holder: FunHolder, links: StatsLinks): string {
   return links.playerGames(holder.puuid);
 }
 
+/** `Hana, 22 Aug · 23 min`: the night keeps its one dot, the rest of the line is commas. */
 function holderLine(holders: readonly FunHolder[], first: FunHolder): string {
   const parts = [renderWebName(first.name), first.detail].filter((part): part is string => !!part);
   if (holders.length > 1) parts.push(tiedLabel(holders.length - 1));
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
-/** One row per record: its title and value, then who · when. Ties name the first and count the rest. */
+/** One row per record: its title and value, then who and when. Ties name the first and count the rest. */
 function Records({
   id,
   heading,
@@ -269,10 +263,10 @@ function nightOf(row: FunBloodRow): string {
 }
 
 function bloodDetail(row: FunBloodRow): string {
-  const versus = row.opponent === null ? '' : ` · vs ${row.opponent}`;
+  const versus = row.opponent === null ? '' : `, vs ${row.opponent}`;
   return row.victim === null
     ? `${row.when}${versus}`
-    : `${row.when} · ${row.foeVerb} ${renderWebName(row.victim.name)}${versus}`;
+    : `${row.when}, ${row.foeVerb} ${renderWebName(row.victim.name)}${versus}`;
 }
 
 /** One row per killer: their count (or the one game), and their latest. */

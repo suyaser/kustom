@@ -6,17 +6,27 @@ import { YouVsThemCard } from '@/app/_board/YouVersus';
 import { PageGroupProvider } from '@/app/_shell/PageGroup';
 import { Shell } from '@/components/shell/Shell';
 import { ORIGINAL_GROUP } from '@/lib/groups/pageGroup';
+import type { StatsSearchParams } from '@/lib/stats/segment';
 import { workedPlayer } from '@/lib/testing/boardFixtures';
 import { KIT_VERSUS } from '@/lib/testing/versusKit';
+import { KitStats } from '../stats/KitStats';
 
 /**
- * Dev-only preview of You vs them on someone else's player page (M14.35), with the pitch lines a
- * finished Tonight and the game page mount. `?state=met` (default), `?state=never`, `?state=tied`.
- * A real view needs a Discord session. A 404 in production builds.
+ * Dev-only, two previews. A 404 in production builds.
+ *
+ * - With no `?state=`: Stats, 1v1, on the hall's three screens (M24) over the kit's sample games
+ *   (`../stats/sample.ts`). No pair picked shows the first lane series and the step through the rest;
+ *   `?a=u-hana&b=u-omar` is a picked pair (Pick two in the sheet writes the same URL, and so does the
+ *   step); `?viewer=hana` signs a sample friend in; `?window=this-week` is the empty window. Records and
+ *   Champions are `/kit/stats`.
+ * - `?state=met`, `?state=never`, `?state=tied`: You vs them on someone else's player page (M14.35),
+ *   with the pitch lines a finished Tonight and the game page mount. A real view needs a Discord session.
  */
-export default async function KitVersusPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
+export default async function KitVersusPage({ searchParams }: { searchParams: Promise<StatsSearchParams> }) {
   if (process.env.NODE_ENV === 'production') notFound();
-  const { state } = await searchParams;
+  const search = await searchParams;
+  const { state } = search;
+  if (state === undefined) return <KitStats segment="versus" search={search} />;
   const group = ORIGINAL_GROUP;
   const player = workedPlayer('Hana', { name: 'Baron Nashor Lover' });
   const base = KIT_VERSUS[1] ?? null;

@@ -9,6 +9,10 @@ Owner: `designer`. Status: **canonical** from 2026-10-03 (Phase 3 of the 2.0 red
 corner lamps and its 48px pitch grid. The components, team colours, amber, type, spacing and Day are all C's.
 Secondary text is held to AA, not C's 7:1 (3.2). 7.3 holds the values.
 
+**Since 2026-12-25 the site is "the hall" (section 16, M24)**: one 3D hall, every tab a place in it. Section 16
+replaces the look of 2.6 to 2.8, 3, 4 and 5.11 and the first screen of every tab of a group. The rest of this
+file (what each surface says, who may press what, accessibility) stands. 7.3 holds the values that ship.
+
 **This file is the single source of truth for the design system.** `redesign/design-system.md` is now a
 pointer to it, and its section numbers are kept here unchanged so earlier references still land. The token
 block the engineer copies into `apps/web/app/globals.css` (Tailwind v4 `@theme` + shadcn variables) is
@@ -199,6 +203,8 @@ The `@theme inline` block is part of 7.3, so the mapping and the values are one 
 
 ### 2.6 Radius
 
+*Replaced by section 16 (the hall, M24, 2026-12-25); kept for the reasons behind it.*
+
 Three steps, never one radius on everything (that is the SaaS-card tell): **card 8, control 6, chip 4**.
 Controls include buttons, inputs, the candidate-split cards, tape tiles and the full win bar's outer ends
 (6). Chips include stickers, side pills, the tape-tile side block and the mini bar's outer ends (4). The win
@@ -206,6 +212,8 @@ bar's inner split, hairlines and the 4px side rule are square. Focus outlines fo
 Nothing is a pill (999) except the live dot and the tab-bar notification dot.
 
 ### 2.7 Type scale (phone → ≥1024 where it changes)
+
+*Replaced by section 16 (the hall, M24, 2026-12-25); kept for the reasons behind it.*
 
 | Token | Phone | ≥1024 | Face | Use |
 |---|---|---|---|---|
@@ -224,6 +232,8 @@ Mono runs inside a chip or key/value may set 1 to 2px smaller than the text besi
 pretty` on paragraphs.
 
 ### 2.8 Elevation
+
+*Replaced by section 16 (the hall, M24, 2026-12-25); kept for the reasons behind it.*
 
 Dark UIs get depth from lightness and edges, not blur.
 
@@ -268,6 +278,8 @@ Under reduced motion the live dot is solid and static. The word "Live" is still 
 ---
 
 ## 3. Colour
+
+*Replaced by section 16 (the hall, M24, 2026-12-25); kept for the reasons behind it.*
 
 ### 3.1 Semantic roles, in one table
 
@@ -439,6 +451,8 @@ Not coloured (Principle 2). Detail in 5.3: a gain is `--foreground` at 600, a lo
 ---
 
 ## 4. Typography
+
+*Replaced by section 16 (the hall, M24, 2026-12-25); kept for the reasons behind it.*
 
 Three roles, all Google Fonts, self-hosted through `next/font/google`, under the OFL.
 
@@ -1353,6 +1367,8 @@ answer band (never both), then the action row. Each row is optional; a hairline 
 
 ### 5.11 Navigation: bottom tab bar (< 1024) and top nav (≥ 1024)
 
+*Replaced by section 16 (the hall, M24, 2026-12-25); kept for the reasons behind it.*
+
 **Five tabs, no More page** (the user's choice, option A of `redesign/nav/proposal.md`, decision rows of
 2026-10-03; supersedes the four tabs plus More). **Phone and tablet (< 1024)**. C moved the cut from 768 to
 1024: at 768 the tab bar still beats a crowded top row, and the two-column team layout already starts at 768.
@@ -1761,96 +1777,162 @@ This is the only place a colour, radius or size value is defined. Paste it whole
 @import "tailwindcss";
 @import "tw-animate-css";              /* shadcn's dependency; only fade/zoom are used (2.9) */
 
-@custom-variant day (&:where([data-theme="day"], [data-theme="day"] *));
-
-/* ---------- Primitives (never read by components) ---------- */
-:root {
-  /* Night neutrals: Floodlit 1.0's deep blue-black (2026-10-04); muted and strong lifted for AA / 3:1 */
-  --p-slate-0: #05070C;  --p-slate-1: #0C121A;  --p-slate-2: #141B28;  --p-slate-3: #2A3344;
-  --p-slate-5: #66738A;  --p-slate-7: #8B98AD;  --p-slate-9: #F4F7FC;
-  --p-paper-0: #E9EDF2;  --p-paper-1: #FFFFFF;  --p-paper-2: #EEF1F5;  --p-paper-3: #A9B3C1;
-  --p-paper-5: #7D8898;  --p-paper-7: #434C5A;  --p-paper-9: #0E1116;
-  --p-azure-400: #2E9BFF;      --p-azure-700: #1563CF;
-  --p-vermilion-400: #FF6B35;  --p-vermilion-700: #B5390B;
-  --p-amber-400: #FFCF66;      --p-amber-800: #7A4F00;
-  --p-rose-400: #FF6B8A;       --p-rose-700: #B4123C;
-  --p-ink: #10141B;
+/* The hall's metre and lens (app/_hall/hall.css): lengths, so a screen's children inherit pixels and not a
+   container unit that would mean something else inside that screen. */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --f {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1000px;
+}
+@property --mon {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --pitch {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --yaw {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
 }
 
-/* ---------- Semantic: Night (default) ---------- */
+@custom-variant day (&:where([data-theme="day"], [data-theme="day"] *));
+
+/* ---------------------------------------------------------------------------------------------
+ * Primitives. Raw values, named by what they are; never read by a component.
+ * Ramp steps: 0 page, 1 card, 2 raised, 3 border, 5 strong border, 7 muted text, 9 text.
+ * ------------------------------------------------------------------------------------------- */
 :root {
+  /* Night: the hall with the lights down. The name stayed `slate` so nothing that reads a step moves. */
+  --p-slate-0: #05080e;
+  --p-slate-1: #0f1622;
+  --p-slate-2: #1a2333;
+  --p-slate-3: #2a3548;
+  --p-slate-5: #6a778e;
+  --p-slate-7: #a9b4c5;
+  --p-slate-9: #f4f7fc;
+
+  /* Day: the same hall with the roof open. */
+  --p-paper-0: #e4eaf2;
+  --p-paper-1: #f6f9fd;
+  --p-paper-2: #d5deea;
+  --p-paper-3: #b6c1d1;
+  --p-paper-5: #6d7989;
+  --p-paper-7: #434d5d;
+  --p-paper-9: #0a0e16;
+
+  /* The two sides, as the LED panels light them: white words sit on both at 5:1 and up. The `ink`
+     steps are the same two as text on the page. */
+  --p-blue-500: #1d54ff;
+  --p-blue-300: #8fb0ff;
+  --p-blue-700: #1847d6;
+  --p-red-500: #dc142a;
+  --p-red-300: #ff8e98;
+  --p-red-700: #ab0d1f;
+
+  --p-rose-400: #ff6b8a;
+  --p-rose-700: #b4123c;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Semantic: shadcn's names plus ours. Night is :root; Day overrides this layer only.
+ * Selectors are `[data-theme]`, not `:root[data-theme]`, so a subtree can carry its own theme.
+ * ------------------------------------------------------------------------------------------- */
+:root,
+[data-theme="night"] {
   color-scheme: dark;
+
   --background: var(--p-slate-0);
   --foreground: var(--p-slate-9);
   --card: var(--p-slate-1);
   --card-foreground: var(--p-slate-9);
   --raised: var(--p-slate-2);
-  --popover: var(--card);
-  --popover-foreground: var(--card-foreground);
-  --primary: var(--p-amber-400);
-  --primary-foreground: var(--p-ink);
-  --primary-text: var(--p-amber-400);
-  --primary-fill: var(--p-amber-400);
-  --on-primary-fill: var(--p-ink);
-  --secondary: var(--raised);
-  --secondary-foreground: var(--foreground);
-  --muted: var(--raised);
+  /* One accent, and it is light itself: white is always you, or what you chose. */
+  --primary: var(--p-slate-9);
+  --primary-foreground: var(--p-paper-9);
+  --primary-text: var(--p-slate-9);
+  --primary-fill: var(--p-slate-9);
+  --on-primary-fill: var(--p-paper-9);
   --muted-foreground: var(--p-slate-7);
-  --accent: var(--raised);                 /* shadcn hover surface, NOT the amber */
-  --accent-foreground: var(--foreground);
   --destructive: var(--p-rose-400);
   --border: var(--p-slate-3);
   --border-strong: var(--p-slate-5);
-  --input: var(--p-slate-5);               /* inputs need 3:1 on Night's dark card (6.15) */
-  --ring: var(--foreground);
-  --team-blue: var(--p-azure-400);
-  --team-red: var(--p-vermilion-400);
-  --on-team: var(--p-ink);
-  --team-blue-tint: color-mix(in srgb, var(--team-blue) 12%, var(--card));
-  --team-red-tint: color-mix(in srgb, var(--team-red) 12%, var(--card));
-  --stripe: rgb(16 20 27 / 0.16);
-  --hatch: repeating-linear-gradient(135deg, var(--stripe) 0 4px, transparent 4px 9px);
-  --hatch-strong: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.28) 0 4px, transparent 4px 9px);
-  --side-block-shade: rgb(0 0 0 / 0.14);
-  --you-wash: color-mix(in srgb, var(--primary-fill) 9%, var(--card));
-  --live: var(--primary-text);
-  --you: var(--primary-text);
-  --scrim: rgb(0 0 0 / 0.64);
-  /* 1.0's floodlight: azure lamp top-left, amber lamp top-right, the 48px pitch grid */
-  --page-light:
-    radial-gradient(90% 760px at 8% -140px, rgb(46 155 255 / 0.16), transparent 58%) no-repeat,
-    radial-gradient(80% 700px at 96% -120px, rgb(255 207 102 / 0.12), transparent 52%) no-repeat,
-    repeating-linear-gradient(0deg, transparent 0 47px, rgb(244 247 252 / 0.04) 47px 48px),
-    repeating-linear-gradient(90deg, transparent 0 47px, rgb(244 247 252 / 0.04) 47px 48px);
+  --input: var(--p-slate-5);
+  --team-blue: var(--p-blue-500);
+  --team-red: var(--p-red-500);
+  --team-blue-ink: var(--p-blue-300);
+  --team-red-ink: var(--p-red-300);
+  --on-team: #ffffff;
+  --stripe: rgb(255 255 255 / 0.07);
+  --you-wash-amount: 13%;
+  --scrim: rgb(1 2 4 / 0.72);
+  --page-light: radial-gradient(110% 560px at 50% -180px, rgb(150 178 226 / 0.1), transparent 64%) no-repeat;
 }
 
-/* ---------- Semantic: Day (overrides only) ---------- */
-:root[data-theme="day"] {
+[data-theme="day"] {
   color-scheme: light;
+
   --background: var(--p-paper-0);
   --foreground: var(--p-paper-9);
   --card: var(--p-paper-1);
   --card-foreground: var(--p-paper-9);
   --raised: var(--p-paper-2);
-  --primary: var(--p-amber-800);
+  --primary: #0b111d;
   --primary-foreground: var(--p-paper-1);
-  --primary-text: var(--p-amber-800);
-  /* --primary-fill and --on-primary-fill stay amber + ink; add a 1px --primary-text inset edge in Day */
+  --primary-text: var(--p-paper-9);
+  --primary-fill: #0b111d;
+  --on-primary-fill: var(--p-paper-1);
   --muted-foreground: var(--p-paper-7);
   --destructive: var(--p-rose-700);
   --border: var(--p-paper-3);
   --border-strong: var(--p-paper-5);
   --input: var(--p-paper-5);
-  --team-blue: var(--p-azure-700);
-  --team-red: var(--p-vermilion-700);
-  --on-team: var(--p-paper-1);
-  --stripe: rgb(0 0 0 / 0.2);
-  --you-wash: color-mix(in srgb, var(--primary-fill) 18%, var(--card));
+  --team-blue: var(--p-blue-500);
+  --team-red: var(--p-red-500);
+  --team-blue-ink: var(--p-blue-700);
+  --team-red-ink: var(--p-red-700);
+  --on-team: #ffffff;
+  --stripe: rgb(255 255 255 / 0.1);
+  --you-wash-amount: 12%;
   --scrim: rgb(14 17 22 / 0.48);
-  --page-light: radial-gradient(110% 380px at 50% -140px, rgb(122 79 0 / 0.05), transparent 72%) no-repeat;
+  --page-light: linear-gradient(rgb(255 255 255 / 0.55), transparent 420px) no-repeat;
 }
 
-/* ---------- Component tokens (same in both themes) ---------- */
+/* Derived and aliased roles. Re-declared at every theme boundary, because a custom property that
+   reads another is resolved where it is declared: declared on :root only, a Day subtree inside a
+   Night page would inherit Night's mixes. */
+:root,
+[data-theme] {
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--raised);
+  --accent: var(--raised);
+  --accent-foreground: var(--foreground);
+  --ring: var(--foreground);
+  --team-blue-tint: color-mix(in srgb, var(--team-blue) 24%, var(--card));
+  --team-red-tint: color-mix(in srgb, var(--team-red) 24%, var(--card));
+  --hatch: repeating-linear-gradient(135deg, var(--stripe) 0 4px, transparent 4px 9px);
+  --hatch-strong: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.28) 0 4px, transparent 4px 9px);
+  --side-block-shade: rgb(0 0 0 / 0.14);
+  --you-wash: color-mix(in srgb, var(--primary-fill) var(--you-wash-amount), var(--card));
+  --live: var(--primary-text);
+  --you: var(--primary-text);
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Component tokens and the type scale. Same in both themes.
+ * ------------------------------------------------------------------------------------------- */
 :root {
   --tap: 44px;
   --seat-min-h: 64px;
@@ -1865,110 +1947,179 @@ This is the only place a colour, radius or size value is defined. Paste it whole
   --side-rule-w: 4px;
   --tabbar-h: 60px;
   --topbar-h: 60px;
-  --rail-w: 340px;
   --gutter: 16px;
   --card-pad: 16px;
-  --fs-2xs: 0.8125rem;  /* 13 */
-  --fs-xs: 0.9375rem;   /* 15 */
-  --fs-sm: 1rem;        /* 16 */
-  --fs-base: 1.0625rem; /* 17 */
-  --fs-md: 1.1875rem;   /* 19 */
-  --fs-lg: 1.4375rem;   /* 23 */
-  --fs-xl: 2rem;        /* 32 */
-  --fs-display: 2.875rem; /* 46 */
-  --dur-press: 80ms; --dur-fast: 140ms; --dur-base: 200ms; --dur-slow: 280ms;
+  --rail-w: 340px;
+
+  --fs-2xs: 0.875rem; /* 14, the floor */
+  --fs-xs: 1rem; /* 16 */
+  --fs-sm: 1.0625rem; /* 17 */
+  --fs-base: 1.125rem; /* 18: read at arm's length by people over thirty */
+  --fs-md: 1.3125rem; /* 21 */
+  --fs-lg: 1.625rem; /* 26 -> 30 */
+  --fs-xl: 2.375rem; /* 38 */
+  --fs-display: 3.25rem; /* 52 -> 72 */
+  --fs-tab: 1.375rem; /* 22 -> 26: the five places */
+
+  --dur-press: 80ms;
+  --dur-fast: 140ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
 }
-@media (min-width: 768px)  { :root { --gutter: 24px; } }
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+
 @media (min-width: 1024px) {
-  :root { --card-pad: 20px; --winbar-h: 60px; --winbar-h-compact: 44px;
-          --fs-lg: 1.625rem; /* 26 */ --fs-display: 4rem; /* 64 */ }
+  :root {
+    --winbar-h: 60px;
+    --winbar-h-compact: 44px;
+    --card-pad: 20px;
+    --fs-lg: 1.875rem; /* 30 */
+    --fs-display: 4.5rem; /* 72 */
+    --fs-tab: 1.625rem; /* 26 */
+  }
 }
 
-/* ---------- Faces (sections 4 and 4.1) ---------- */
-/* next/font/local (app/fonts.ts, generated by scripts/font-subsets.py) sets --font-{text,mono,display}-core
-   (preloaded) and --font-{text,mono,display}-rest (fetched only for a glyph outside the core's
-   unicode-range) on <html>. These are the documented names, unlayered so they win over the theme layer's
-   same-named self-references. Fallback faces are measured at the instance the app draws (4.1). */
+/* The fallback faces (05-design.md 4.1), one per face, measured at the weight the app draws rather than
+   at the font's default, so the swap neither moves a row nor rewraps a headline. `app/fonts.ts` sets
+   `adjustFontFallback: false` on both for that reason. Overrides are hhea ascent / descent per upm,
+   divided by size-adjust. Android has no Arial; it falls through to system-ui, the accepted residue. */
 @font-face {
-  font-family: "Atkinson Fallback";
+  font-family: "Sofia Fallback";
   src: local("Arial"), local("ArialMT");
-  size-adjust: 100.07%; ascent-override: 98.33%; descent-override: 31.58%; line-gap-override: 0%;
+  size-adjust: 97.88%;
+  ascent-override: 91.95%;
+  descent-override: 30.65%;
+  line-gap-override: 0%;
 }
-/* Martian is monospaced: matched against Courier New (0.600 em), one face per font-stretch drawn.
-   size-adjust = Martian advance at wght 500 / 0.6001; ascent 100% and descent 20%, each / size-adjust. */
-@font-face { font-family: "Martian Fallback"; src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 75%;  size-adjust: 99.98%;  ascent-override: 100.02%; descent-override: 20%;    line-gap-override: 0%; }
-@font-face { font-family: "Martian Fallback"; src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 78%;  size-adjust: 101.98%; ascent-override: 98.06%;  descent-override: 19.61%; line-gap-override: 0%; }
-@font-face { font-family: "Martian Fallback"; src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 82%;  size-adjust: 104.65%; ascent-override: 95.56%;  descent-override: 19.11%; line-gap-override: 0%; }
-@font-face { font-family: "Martian Fallback"; src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 85%;  size-adjust: 106.65%; ascent-override: 93.76%;  descent-override: 18.75%; line-gap-override: 0%; }
-@font-face { font-family: "Martian Fallback"; src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 88%;  size-adjust: 108.65%; ascent-override: 92.04%;  descent-override: 18.41%; line-gap-override: 0%; }
-@font-face { font-family: "Martian Fallback"; src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 100%; size-adjust: 116.65%; ascent-override: 85.73%;  descent-override: 17.15%; line-gap-override: 0%; }
-/* Archivo: upper case against Arial Bold's; 70% scales the 62% value by Archivo's own 0.5446 / 0.4899. */
-@font-face { font-family: "Archivo Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"); font-weight: 800 900;
-  font-stretch: 62%; size-adjust: 70.83%; ascent-override: 123.95%; descent-override: 29.65%; line-gap-override: 0%; }
-@font-face { font-family: "Archivo Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"); font-weight: 800 900;
-  font-stretch: 70%; size-adjust: 78.74%; ascent-override: 111.51%; descent-override: 26.67%; line-gap-override: 0%; }
+@font-face {
+  font-family: "Sofia Condensed Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 64.47%;
+  ascent-override: 139.6%;
+  descent-override: 46.53%;
+  line-gap-override: 0%;
+}
+
+/* The two faces, as runtime variables any CSS can read. next/font sets two variables per face on <html>
+   (app/fonts.ts: `--font-{text,display}-core`, preloaded, and `-rest`, fetched only for a glyph outside
+   the core's unicode-range); these stack them under the documented names: core, rest, then the fallback
+   face. Numbers are the text face with its tabular figures, so `--font-mono` is that face too.
+   Unlayered on purpose: it must win over Tailwind's theme layer, which may emit the same names as
+   self-references. */
 :root {
-  --font-text: var(--font-text-core), var(--font-text-rest), "Atkinson Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-mono-core), var(--font-mono-rest), "Martian Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --font-display: var(--font-display-core), var(--font-display-rest), "Archivo Fallback", "Arial Narrow", system-ui, sans-serif;
+  --font-text:
+    var(--font-text-core), var(--font-text-rest), "Sofia Fallback", system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+  --font-mono: var(--font-text);
+  --font-display:
+    var(--font-display-core), var(--font-display-rest), "Sofia Condensed Fallback", "Arial Narrow", system-ui,
+    sans-serif;
 }
-/* (in @layer base) visually hidden text never requests a webfont: */
-:where(.sr-only) { font-family: system-ui, sans-serif; }
 
-/* ---------- Tailwind v4 mapping ---------- */
+/* ---------------------------------------------------------------------------------------------
+ * Tailwind mapping. Tailwind's default palette, type scale, radii and shadows are wiped, so
+ * `bg-blue-500`, `text-2xl`, `rounded-lg`-as-Tailwind-meant-it and `shadow-sm` do not exist:
+ * stock code either lands on our tokens or fails to style, visibly.
+ * ------------------------------------------------------------------------------------------- */
 @theme inline {
-  --color-background: var(--background);   --color-foreground: var(--foreground);
-  --color-card: var(--card);               --color-card-foreground: var(--card-foreground);
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-raised: var(--raised);
-  --color-popover: var(--popover);         --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);         --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
   --color-primary-text: var(--primary-text);
-  --color-primary-fill: var(--primary-fill); --color-on-primary-fill: var(--on-primary-fill);
-  --color-secondary: var(--secondary);     --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);             --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);           --color-accent-foreground: var(--accent-foreground);
+  --color-primary-fill: var(--primary-fill);
+  --color-on-primary-fill: var(--on-primary-fill);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-border: var(--border);           --color-border-strong: var(--border-strong);
-  --color-input: var(--input);             --color-ring: var(--ring);
-  --color-team-blue: var(--team-blue);     --color-team-red: var(--team-red);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-team-blue: var(--team-blue);
+  --color-team-red: var(--team-red);
+  --color-team-blue-tint: var(--team-blue-tint);
+  --color-team-red-tint: var(--team-red-tint);
+  --color-team-blue-ink: var(--team-blue-ink);
+  --color-team-red-ink: var(--team-red-ink);
   --color-on-team: var(--on-team);
-  --color-team-blue-tint: var(--team-blue-tint); --color-team-red-tint: var(--team-red-tint);
   --color-you-wash: var(--you-wash);
-  --color-live: var(--live);               --color-you: var(--you);
+  --color-live: var(--live);
+  --color-you: var(--you);
 
-  --font-sans: var(--font-text);          /* utilities font-text (= font-sans), font-mono, font-display */
+  /* The documented face names (05-design.md 4): utilities `font-text` (= `font-sans`, the default),
+     `font-mono`, `font-display`. Their stacks are the runtime variables in the `:root` block above. */
+  --font-sans: var(--font-text);
   --font-text: var(--font-text);
   --font-mono: var(--font-mono);
   --font-display: var(--font-display);
 
-  --text-2xs: var(--fs-2xs);   --text-2xs--line-height: 1.3;
-  --text-xs: var(--fs-xs);     --text-xs--line-height: 1.4;
-  --text-sm: var(--fs-sm);     --text-sm--line-height: 1.45;
-  --text-base: var(--fs-base); --text-base--line-height: 1.5;
-  --text-md: var(--fs-md);     --text-md--line-height: 1.25;
-  --text-lg: var(--fs-lg);     --text-lg--line-height: 1.25;
-  --text-xl: var(--fs-xl);     --text-xl--line-height: 1;
-  --text-display: var(--fs-display); --text-display--line-height: 0.95;
+  --text-*: initial;
+  --text-2xs: var(--fs-2xs);
+  --text-2xs--line-height: 1.3;
+  --text-xs: var(--fs-xs);
+  --text-xs--line-height: 1.4;
+  --text-sm: var(--fs-sm);
+  --text-sm--line-height: 1.45;
+  --text-base: var(--fs-base);
+  --text-base--line-height: 1.5;
+  --text-md: var(--fs-md);
+  --text-md--line-height: 1.25;
+  --text-lg: var(--fs-lg);
+  --text-lg--line-height: 1.25;
+  --text-xl: var(--fs-xl);
+  --text-xl--line-height: 1;
+  --text-display: var(--fs-display);
+  --text-display--line-height: 0.95;
 
   --shadow-*: initial;
   --shadow-overlay: 0 16px 48px rgb(0 0 0 / 0.5);
+
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-live: live-pulse 2s ease-in-out infinite;
 }
 
-/* not inline: these are literal values, so Tailwind emits the variables and the rounded-* utilities */
+/* Not inline: literal values, so Tailwind emits the variables and the rounded-* utilities. Every corner
+   is square, like the panels in the hall: one shape for the whole site. */
 @theme {
-  --radius-card: 8px;  --radius-control: 6px;  --radius-chip: 4px;
-  --radius-sm: 4px;    --radius-md: 6px;       --radius-lg: 8px;   --radius-xl: 8px;   /* shadcn aliases */
+  --radius-*: initial;
+  --radius-card: 0px;
+  --radius-control: 0px;
+  --radius-chip: 0px;
+  /* shadcn's stock classes read these; aliased so they land on our one step. */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
 }
 
-@keyframes live-pulse { 50% { opacity: 0.35; } }
+/* The page surface with its light (`--page-light`). On the
+   element that is the page (the shell, the kit), never on every 2.0 root: the bars and dialogs are
+   roots too, and carry their own surface. */
+@utility bg-page {
+  background: var(--page-light), var(--background);
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
 
 /* ---------- Base ---------- */
 html { background: var(--background); -webkit-text-size-adjust: 100%; }
@@ -1979,6 +2130,7 @@ body {
   font-size: var(--fs-base);
   line-height: 1.5;
 }
+:where(.sr-only) { font-family: system-ui, sans-serif; }   /* hidden text never requests a webfont */
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition-property: opacity !important;
@@ -1989,11 +2141,11 @@ body {
 }
 ```
 
-`<meta name="theme-color">`: Night `#05070C`, Day `#E8EEF6`. Every side fill (header, pill, bar segment,
-tile block) carries `data-side-fill` so the forced-colours rule reaches it. Fonts: section 4, with the
-next/font/local `variable` names `--font-{text,mono,display}-core` and `-rest` under the documented
-`--font-text`, `--font-mono`, `--font-display` (`apps/web/app/fonts.ts`; the 1.0 name `--cn-font-archivo`
-went with the 1.0 stylesheets in M14.25).
+`<meta name="theme-color">`: Night `#05080e`, Day `#e4eaf2`. Every side fill (header, pill, bar segment,
+tile block) carries `data-side-fill` so the forced-colours rule reaches it. Fonts: 16.3, with the
+next/font/local `variable` names `--font-{text,display}-core` and `-rest` under the documented `--font-text`
+and `--font-display` (`apps/web/app/fonts.ts`); `--font-mono` is the text face, whose figures are tabular. The
+hall's own light (`--st-*`, `--fill-*`) is in `apps/web/app/_hall/hall.css`, beside the screens it lights.
 
 **Where `globals.css` departs from this paste (where rules apply, never a value).** Since M14.25 the base is
 global: there is no `kustom2` root class and no scoping. Tailwind is imported as its theme and utilities
@@ -4956,3 +5108,118 @@ viewer not playing: `Game started.`
 | tape tile, Games row, game page h1 | `Remake` | [NEW COPY] |
 | strip sub-line, ended early / voided | `Ended early, so no Rating change.` / `Voided, so no Rating change.` | [NEW COPY] |
 | announcer, game start | `Game started. You're on ‹Side›, ‹role›.` / `Game started. You're on ‹Side›.` | [NEW COPY] |
+
+## 16. The hall (M24, 2026-12-25)
+
+A group admin asked for a site that is more than a page you check: easier and nicer for players who are over
+thirty, "more immersive", and careful of Vanguard and of anything that could touch the game. This section is
+that design. **It replaces the look of sections 3, 4, 2.6 to 2.8 and 5.11, and the first screen of every tab
+of a group.** What the site says, who may press what, the flows, the copy rules and section 6 (accessibility)
+are unchanged. Where an older section gives a colour, a radius or a face, 7.3 holds the value that ships.
+
+### 16.1 One hall, five places
+
+Customs night staged like a final: one big dark hall, three LED screens, ten desks, a cup. **Every tab is a
+place in it**, and going to another tab is a walk through the same room. `HallProvider` is the shell's outer
+box and stays mounted from tab to tab, so nothing reloads between them.
+
+| Tab | Place | What the first screen holds |
+|---|---|---|
+| Tonight | `tonight` | Ten panels, five a side, one per player; the middle screen says where the night stands, to you |
+| Board | `table` | The standings on both wings, a pillar per player on the floor, your row lit |
+| Games | `games` | The last game's two sides, with the list of games under it |
+| Stats | `records` | The cup, and one record at a time engraved beside it; champions and 1v1 on the screens |
+| You | `you` | Your own desk: the screen on it has your place, your rating and what is next |
+| Mode panel | `picks` | The champion wall on the stage floor |
+
+**Light has one meaning.** White is you, or the one thing chosen. Blue and red are the two sides, on the left
+and on the right, and the side is also said as a word (section 3.3's rule stands). Off is dark: an empty
+chair, a side that lost. There is no other accent. Gains and losses are never green or red.
+
+### 16.2 The first screen
+
+- **One sentence, about you whenever it can be.** `You're Blue ADC.` `6 in. 4 to go.` `Blue took it.` It is the
+  page's h1. Under it at most two lines, then at most one thing to press. `lib/tonight/saying.ts` and its
+  neighbours for the other tabs hold the words.
+- **The words are the page, not a picture of it.** The server sends real HTML; `app/_hall/hall.css` hangs each
+  screen where the 3D camera sees it, with CSS transforms. So the first screen is whole on the first paint,
+  signed out, with no JavaScript, with a screen reader, and when a browser has no WebGL.
+- **A long name is drawn smaller, never cut** (`app/_hall/width.ts` knows how wide the display face draws).
+- On a phone the hall is taller than it is wide: the middle screen hangs on top, the two wings under it. Blue
+  stays left and Red stays right.
+
+### 16.3 Colour, type, shape
+
+Measured, WCAG 2.1, on page / card / raised:
+
+| Token | Night | | Day | |
+|---|---|---|---|---|
+| `--background`, `--card`, `--raised` | `#05080e`, `#0f1622`, `#1a2333` | | `#e4eaf2`, `#f6f9fd`, `#d5deea` | |
+| `--foreground` | `#f4f7fc` | 18.7 / 16.9 / 14.7 | `#0a0e16` | 16.0 / 18.3 / 14.2 |
+| `--muted-foreground` | `#a9b4c5` | 9.6 / 8.7 / 7.5 | `#434d5d` | 7.1 / 8.1 / 6.3 |
+| `--border-strong`, `--input` | `#6a778e` | 4.4 / 4.0 / 3.5 | `#6d7989` | 3.7 / 4.2 / 3.3 |
+| `--team-blue` with white words | `#1d54ff` | 5.6 | `#1d54ff` | 5.6 |
+| `--team-red` with white words | `#dc142a` | 5.0 | `#dc142a` | 5.0 |
+| `--team-blue-ink`, words in the side's colour | `#8fb0ff` | 9.4 / 8.5 / 7.4 | `#1847d6` | 6.0 / 6.8 / 5.3 |
+| `--team-red-ink` | `#ff8e98` | 9.1 / 8.3 / 7.2 | `#ab0d1f` | 6.2 / 7.1 / 5.5 |
+
+`text-team-blue` and `text-team-red` are fills now; words in a side's colour use the `-ink` pair. The accent is
+light itself: `--primary` is near-white at Night and near-black in Day.
+
+Two faces, both SIL OFL and self-hosted: **Sofia Sans Extra Condensed** for the screens and headings,
+**Sofia Sans** for everything you read, its tabular figures for numbers (`font-mono` is that face). They are
+the same family, so a number in a list and the same number on a screen are the same shapes. The scale went up
+one step for eyes over thirty: body 18px, nothing under 14px, tab labels 22 to 26px. Every corner is square,
+like the panels.
+
+### 16.4 The sheet
+
+Everything a page has beyond its first screen is on one solid sheet that slides over the hall (`Sheet`). Its
+first line shows above the bottom bar from the start, so nobody has to guess that there is more. In the sheet:
+sentence case headings, cards without an outer border, no small capitals over headings.
+
+### 16.5 The 3D
+
+`app/_hall/engine` (three.js, 164 KB compressed, one file fetched after the page) draws the room behind those
+same elements. The rules it keeps, in `app/_hall/control.ts`:
+
+- **The page comes first.** The engine is fetched after the page has loaded and the browser is idle. It is
+  never part of a page's own JavaScript. It is built in small steps, and each step waits while somebody is
+  tapping, typing or scrolling. Measured on the production build with Lighthouse's slow phone (4 times slower,
+  1.6 Mbps): Tonight's largest paint 2.4 s, the Board's 1.2 s, layout shift 0.001 at most.
+- **Nothing runs next to a game.** While a game is on, the engine is thrown away and the graphics card is
+  free; the hall is a still picture until the result is in. Nothing here is installed, reads the client, draws
+  over the game or runs outside the browser tab, so there is nothing for Vanguard to see.
+- **It draws only while something moves.** A page that has settled costs no frames; a hidden tab costs none.
+- **It never makes a page worse.** No WebGL, a lost graphics card, a shader the card refuses, data saver, or
+  any error at all: the still picture stays, and the page is whole. A browser without graphics acceleration gets one full picture each time
+  the night changes (`film`), with the page painting its own panels. A slow graphics card draws fewer dots
+  while things move and all of them when they stop; words, names and photographs are never drawn with less.
+- **Motion says something.** The camera walks because you went somewhere; panels turn when the bot draws lanes;
+  confetti falls in the winners' colour when a result comes in. With reduced motion there is none of it.
+- The stylesheet is the one place that says where the camera stands. The engine reads it back.
+
+The still pictures (`app/_hall/art`) are the engine's own: one per place, and one for a game in play, each Day
+and Night, wide and tall (Games is Tonight's view). A page downloads one of them. The crowd is two photographs
+under the Unsplash licence.
+
+### 16.6 When you are not looking at the page
+
+All of it is the open tab; there is no push, no service worker, nothing installed and nothing stored on the
+server.
+
+- **The tab's title** says the state first: `6 in the lobby`, `Teams are set`.
+- **`Small window`** (a PC browser): the middle screen of Tonight in the browser's own small always-on-top
+  window, for the wait in the League client. It exists only between a lobby opening and its game starting, and
+  closes by itself when the game starts. It names no champion to pick.
+- **`Ping me`** (off until switched on, this device only, silent): a lobby opens, teams are set, your game ends.
+  Never while a game is on.
+- **`Keep the screen on`** (a phone, off until switched on): while a lobby is on, until the game starts.
+
+### 16.7 Do not
+
+- Add a sixth tab, a pop-up, a toast or a sound. The five labels are fixed.
+- Put champion splash art, crests or avatars in the hall. The champion wall uses the small icons of 8.8.
+- Say something on a screen that the page does not say in text.
+- Light anything in a side's colour that does not belong to that side.
+- Import `three` outside `app/_hall/engine`.

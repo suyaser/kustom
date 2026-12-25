@@ -15,6 +15,9 @@ import type { WindowKind } from '@/lib/night';
  * On a week the default option reads `Points` (M14.57: week boards rank by net points); the URL
  * value is `rating` on every window. The window rides along as a hidden field, and the page resets to 1 (a new order starts at the
  * top).
+ *
+ * One row, label beside the select (M24, docs/05-design.md 16.4): it is the sheet's first line, over
+ * the list it sorts. `action` may end in `#id`: a GET form keeps it, so the sorted list is on screen.
  */
 export function SortSelect({
   action,
@@ -26,23 +29,24 @@ export function SortSelect({
   sort: BoardSort;
 }) {
   return (
-    <form method="get" action={action} className="flex flex-wrap items-end gap-3">
+    <form method="get" action={action} className="flex min-w-0 shrink-0 items-center gap-2 font-sans">
       <input type="hidden" name="window" value={window} />
-      <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:min-w-48">
-        <Label htmlFor="board-sort">{SORT_LABEL}</Label>
-        <NativeSelect
-          id="board-sort"
-          name="sort"
-          defaultValue={sort}
-          onChange={(event) => event.currentTarget.form?.requestSubmit()}
-        >
-          {BOARD_SORTS.map((option) => (
-            <NativeSelectOption key={option} value={option}>
-              {sortOptionLabel(option, window)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
+      <Label htmlFor="board-sort" className="whitespace-nowrap">
+        {SORT_LABEL}
+      </Label>
+      <NativeSelect
+        id="board-sort"
+        name="sort"
+        defaultValue={sort}
+        className="w-auto"
+        onChange={(event) => event.currentTarget.form?.requestSubmit()}
+      >
+        {BOARD_SORTS.map((option) => (
+          <NativeSelectOption key={option} value={option}>
+            {sortOptionLabel(option, window)}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
       <noscript>
         <Button type="submit" variant="secondary">
           {SORT_SUBMIT}

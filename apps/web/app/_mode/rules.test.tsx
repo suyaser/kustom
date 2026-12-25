@@ -46,6 +46,10 @@ function draw(key: TonightStateKey, options: TonightFixtureOptions = {}, viewer 
   return render(<TonightView {...fixture} viewer={viewer} group={ORIGINAL_GROUP} />);
 }
 const card = () => screen.getByRole('region', { name: /^Mode / });
+/** The hall's middle screen (M24): the page's sentence and the one or two lines under it. */
+const middle = () => document.querySelector('[data-slot="stage"] [data-screen="C"]') as HTMLElement;
+/** The lines under the sentence, as they read. */
+const lines = () => [...middle().querySelectorAll('p')].map((line) => (line.textContent ?? '').trim());
 
 afterEach(() => {
   vi.useRealTimers();
@@ -78,13 +82,15 @@ describe('the card per state, class wars', () => {
     expect(within(card()).getByRole('link', { name: 'adc 0' })).toBeInTheDocument();
   });
 
-  it('balanced: your lane and the answer band say tanks for support', () => {
+  it('balanced: your lane and the middle screen say tanks for support', () => {
     draw('balanced', { rule: 'class:Tank', mode: 'normal' });
     expect(within(card()).getByText('11 tanks')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Tanks for support' })).toHaveAttribute(
+    expect(within(middle()).getByRole('link', { name: 'Tanks for support' })).toHaveAttribute(
       'href',
       '/g/customs/mode?lane=support',
     );
+    // The rule this game is locked to, with Rated, under the sentence.
+    expect(lines()).toContain('This game: Class wars, tanks only. Not rated.');
   });
 
   it('in game: This game: tanks only.', () => {
@@ -93,24 +99,43 @@ describe('the card per state, class wars', () => {
     expect(within(card()).queryByText("This game's ten join the ban list when it ends.")).toBeNull();
   });
 
-  it('finished: the card is back on the standing mode, the poster carries the line', () => {
+  it('finished: the card is back on the standing mode, the middle screen carries the line', () => {
     draw('finished', { rule: 'class:Tank' });
     expect(within(card()).getByRole('heading', { name: 'Fearless' })).toBeInTheDocument();
-    expect(screen.getByText("Tanks only: Blue kept the rule. Red: Jinx isn't a tank.")).toBeInTheDocument();
-    // Said once, by the strip, under the headline (design round 1); the poster line does not repeat it.
+    const line = within(middle()).getByText("Tanks only: Blue kept the rule. Red: Jinx isn't a tank.");
+    // The rule line says who kept the rule; why no Rating moved is its own sentence, never folded in.
+    expect(line).not.toHaveTextContent('Not rated');
+    expect(screen.getAllByText("Tanks only: Blue kept the rule. Red: Jinx isn't a tank.")).toHaveLength(1);
+  });
+
+  // M15.5 (R4, design round 1): a rule game played not rated is a result with no Rating change, and the
+  // page says so in its own sentence, once. A page that prints `You lost.` and no number owes the reason.
+  it('finished, a rule game played not rated: the page says why no Rating moved, once', () => {
+    draw('finished', { rule: 'class:Tank' });
     expect(screen.getAllByText('Not rated, so no Rating change.')).toHaveLength(1);
-    expect(document.querySelector('[data-slot="rule-line"]')).not.toHaveTextContent('Not rated');
   });
 
-  it('in game, a game locked not rated says so in the strip, never the rated sentence', () => {
+  it('in game, a game locked not rated says so on the middle screen, never the rated sentence', () => {
     draw('in-game', { rule: 'class:Tank' });
-    expect(screen.getByText(/Not rated, so no Rating change\./)).toBeInTheDocument();
+    expect(within(middle()).getByText(/Not rated, so no Rating change\./)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('Ratings move when it ends.');
   });
 
-  it('a Normal game switched to not rated: a result, no deltas, Ratings unchanged, strip says so', () => {
-    const { container } = draw('finished', { mode: 'normal', rated: false });
-    expect(screen.getByText('Not rated, so no Rating change.')).toBeInTheDocument();
-    expect(container.querySelector('[data-slot="rule-line"]')).toBeNull();
+  it('in game with a kickoff record, a seated viewer reads their side and still that the game is not rated', () => {
+    draw('in-game-rolled', { rule: 'class:Tank' });
+    expect(within(middle()).getByText(/You’re on Blue\./)).toBeInTheDocument();
+    expect(lines().join(' ')).toMatch(/Not rated\./);
+    expect(document.body.textContent).not.toContain('Ratings move when it ends.');
+  });
+
+  it('a Normal game switched to not rated: a result, no deltas, Ratings unchanged, the middle screen says so', () => {
+    draw('finished', { mode: 'normal', rated: false });
+    // No rule, so no rule line: who took it, then why nothing moved.
+    expect(lines()).toEqual(['Red took it in 34 minutes.', 'Not rated, so no Rating change.']);
+    expect(screen.getAllByText('Not rated, so no Rating change.')).toHaveLength(1);
+    // The sentence is about the viewer and has no number in it, and no panel has one either.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^You lost\.$/);
+    expect(document.querySelector('[data-slot="stage"]')?.textContent).not.toMatch(/[+−]\d/);
     // No signed delta anywhere on the team cards: nobody moved.
     const teams = screen
       .getAllByRole('region')
@@ -335,9 +360,9 @@ describe('M15.15: a not-rated game never promises bans', () => {
     expect(c.queryByText(TEN)).toBeNull();
   });
 
-  it('Rated off on Fearless, in game: the strip and the card agree it is not rated', () => {
+  it('Rated off on Fearless, in game: the middle screen and the card agree it is not rated', () => {
     draw('in-game', { rated: false });
-    expect(screen.getByText(/Not rated, so no Rating change\./)).toBeInTheDocument();
+    expect(within(middle()).getByText(/Not rated, so no Rating change\./)).toBeInTheDocument();
     expect(within(card()).getByText('Not rated')).toBeInTheDocument();
     expect(within(card()).getByText(NOT_RATED_IN_GAME)).toBeInTheDocument();
   });
@@ -641,7 +666,7 @@ describe('the poster line', () => {
             : ({ id: 'mirror' } as const);
       const check = fixtureCheck(mode.id === 'class' ? mode : { id: mode.id });
       const rated = mode.id === 'mirror';
-      // The poster prints the check line; `Not rated, so no Rating change.` is the strip's (round 1).
+      // The stage prints the check line; `Not rated, so no Rating change.` is its own sentence (round 1).
       const line = ruleLineOf({ rule: mode, rated, rift: true, check });
       expect([line]).toEqual(
         resultModeLines({ rated, rule: { mode, check } }).filter((one) => one !== NOT_RATED_RESULT_LINE),
@@ -654,16 +679,24 @@ describe('the poster line', () => {
     expect(ruleLineOf({ rule: null, rated: false, rift: false, check: null })).toBeNull();
   });
 
-  it('sits inside the finished poster, after the headline and before the answer row (design round 2)', () => {
+  it('sits on the middle screen with the result: under the sentence and who took it, before the link (design round 2, M24)', () => {
     draw('finished', { rule: 'class:Tank' });
-    const poster = screen.getByRole('banner');
-    const line = within(poster).getByText("Tanks only: Blue kept the rule. Red: Jinx isn't a tank.");
-    const answer = within(poster).getByText('lost', { exact: false });
-    expect(line.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(
-      within(poster).getByRole('heading', { level: 1 }).compareDocumentPosition(line) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const line = within(middle()).getByText("Tanks only: Blue kept the rule. Red: Jinx isn't a tank.");
+    // The sentence is the viewer's own answer (`You lost.`); the line names sides and champions, never a player.
+    const said = within(middle()).getByRole('heading', { level: 1 });
+    expect(said).toHaveTextContent(/^You (won|lost)\./);
+    expect(follows(said, line)).toBe(true);
+    expect(follows(within(middle()).getByText('Red took it in 34 minutes.'), line)).toBe(true);
+    expect(follows(line, within(middle()).getByRole('link', { name: 'Full scoreboard' }))).toBe(true);
+  });
+
+  it('a visitor reads the same line under the winner, with nothing about a seat', () => {
+    draw('finished', { rule: 'class:Tank' }, ANON_VIEWER);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Red won.');
+    expect(lines()).toContain("Tanks only: Blue kept the rule. Red: Jinx isn't a tank.");
+    expect(middle().textContent).not.toMatch(/\bYou\b/);
   });
 });
 

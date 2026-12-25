@@ -9,7 +9,6 @@ import { MAIN_NAV_LABEL } from '@/lib/shellCopy';
 import { showsLiveDot, useLiveState } from '@/lib/tonight/live';
 import { cn } from '@/lib/utils';
 import { LinkPendingProbe, useNavPending } from './navPending';
-import { TabIcon } from './TabIcon';
 
 /** Inputs that raise the phone keyboard. A checkbox or a button does not. */
 const TYPING_TYPES = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number', '']);
@@ -21,19 +20,18 @@ function raisesKeyboard(target: EventTarget | null): boolean {
 }
 
 /**
- * The bottom tab bar, below 1024px (05-design.md 5.11; five tabs since M14.7b, redesign/nav/proposal.md
- * option A): Tonight · Board · Games · Stats · You, icon over word on every tab, fixed, 60px plus the
- * safe area. Five equal tabs are 75px each at 375.
+ * The five places of a group, at the bottom of every screen size since M24 (05-design.md 5.11, 16.5):
+ * Tonight, Board, Games, Stats, You. Words in the display face, 60px plus the safe area. On a phone the
+ * five share the width; from 640px they sit together in the middle. One nav, so the accessibility tree
+ * and the eye both only ever have one.
  *
- * - The current section has `aria-current="page"`, the foreground label, a 3px `--primary-text` bar on
- *   the tab's top edge and a filled icon: weight, an indicator and a shape, not colour alone.
- * - It is the first `<nav aria-label="Main">` in the DOM, before `<main>`. The desktop top bar draws the
- *   same five as a second `Main` nav, and CSS shows exactly one of the two at any width, so the
- *   accessibility tree only ever has one.
+ * - The current section has `aria-current="page"` and is a block of white light: the hall's own way of
+ *   saying "you are here".
+ * - It is the first `<nav aria-label="Main">` in the DOM, before `<main>`.
  * - A tap answers on the tab in the same paint (M19.15, 5.9a): `useLinkStatus` through
- *   `LinkPendingProbe`, `data-pending` on the link, a neutral bar beside the current amber one.
- * - While a text field has focus it hides: the keyboard covers it anyway, and on iOS it would jump
- *   above the keyboard.
+ *   `LinkPendingProbe`, `data-pending` on the link, a raised block beside the current white one.
+ * - While a text field has focus on a touch screen it hides: the keyboard covers it anyway, and on iOS
+ *   it would jump above the keyboard.
  *
  * A client component for the current tab (`usePathname`) and the keyboard rule; it is server-rendered
  * first, so it is in the first paint with no JavaScript.
@@ -43,7 +41,7 @@ export function TabBar({ group }: { group: PageGroup }) {
   const tabs = mainTabs(group);
   const current = currentMainTab(pathname, group);
   const [typing, setTyping] = useState(false);
-  // M14.9 (05-design.md 5.11, STRATEGY 2.5): an 8px amber dot on Tonight while a lobby is live and
+  // M14.9 (05-design.md 5.11, STRATEGY 2.5): an 8px dot on Tonight while a lobby is live and
   // the tonight page's channel is subscribed. Decoration: the page says `Live` in words.
   const liveDot = showsLiveDot(useLiveState());
   const { pendingTab } = useNavPending();
@@ -63,12 +61,12 @@ export function TabBar({ group }: { group: PageGroup }) {
     <nav
       aria-label={MAIN_NAV_LABEL}
       data-typing={typing ? '' : undefined}
-      className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-[minmax(0,1fr)] grid-flow-col border-t border-border-strong bg-card pb-[env(safe-area-inset-bottom)] data-typing:hidden lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex justify-center border-t border-border bg-card pb-[env(safe-area-inset-bottom)] pointer-coarse:data-typing:hidden"
     >
       {tabs.map((tab) => {
         const active = tab.key === current;
-        // M19.15 (5.9a): the tab a tap is waiting on looks active (foreground, filled icon) with a
-        // neutral `--border-strong` bar; the tab still on screen keeps `aria-current` and its amber bar.
+        // M19.15 (5.9a): the tab a tap is waiting on lifts; the tab still on screen keeps `aria-current`
+        // and its light until the new page lands.
         const pending = !active && pendingTab === tab.key;
         return (
           <Link
@@ -78,31 +76,24 @@ export function TabBar({ group }: { group: PageGroup }) {
             aria-current={active ? 'page' : undefined}
             data-pending={pending ? '' : undefined}
             className={cn(
-              '@container relative flex min-h-(--tabbar-h) flex-col items-center justify-center gap-1 text-2xs font-bold text-muted-foreground',
-              'transition-[color,scale] duration-(--dur-fast) ease-out active:scale-[.98] active:duration-(--dur-press)',
-              'focus-visible:-outline-offset-4',
-              (active || pending) &&
-                'text-foreground before:absolute before:inset-x-[26%] before:-top-px before:h-[3px] before:rounded-b-[3px]',
-              active && 'before:bg-primary-text',
-              pending && 'before:bg-border-strong',
+              '@container relative flex min-h-(--tabbar-h) min-w-0 flex-1 items-center justify-center font-display font-bold text-muted-foreground sm:w-32 sm:flex-none',
+              'transition-[color,background-color] duration-(--dur-fast) ease-out focus-visible:-outline-offset-4',
+              active ? 'bg-primary-fill text-on-primary-fill' : 'hover:text-foreground',
+              pending && 'bg-raised text-foreground',
             )}
           >
             <LinkPendingProbe tab={tab.key} current={active} />
-            <span className="relative">
-              <TabIcon tab={tab.key} active={active || pending} />
-              {tab.key === 'tonight' && liveDot ? (
+            {/* Large text (05-design 14.13 item 7): the label grows with the text size until it would fill
+                its tab, then stops, so a word never breaks mid-word. */}
+            <span className="relative max-w-full text-center text-[length:min(var(--fs-tab),34cqi)] leading-none">
+              {tab.label}
+              {tab.key === 'tonight' && liveDot && !active ? (
                 <span
                   aria-hidden="true"
                   data-slot="live-dot"
-                  className="absolute -top-0.5 -right-1 size-2 rounded-full bg-primary-fill"
+                  className="absolute top-0 -right-3 size-2 rounded-full bg-primary-fill"
                 />
               ) : null}
-            </span>
-            {/* Large text (05-design 14.13 item 7): the label grows with the text size until it would fill
-                its tab, then stops (24cqi of the tab; `Tonight`, the longest, is 3.5em wide), so a word
-                never breaks mid-word. At 100% 2xs is under the cap at every phone width from 320. */}
-            <span className="max-w-full text-center text-[length:min(var(--text-2xs),24cqi)] leading-tight">
-              {tab.label}
             </span>
           </Link>
         );

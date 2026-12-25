@@ -92,6 +92,14 @@ export interface FearlessPoolProps {
   regions?: Readonly<Record<number, readonly string[]>> | undefined;
 }
 
+/**
+ * A lane word in sentence case on screen (M24): `Top`, `ADC`. The text itself stays `top`, `adc`, the
+ * words the find box, the card and a screen reader already use.
+ */
+function laneCase(role: RoleValue | null): string {
+  return role === 'adc' ? 'uppercase' : 'capitalize';
+}
+
 interface Group {
   key: string;
   side: PoolSide | null;
@@ -225,11 +233,10 @@ export function FearlessPool({
                 aria-pressed={pressed}
                 onClick={() => setLane(choice)}
                 className={cn(
-                  'inline-flex min-h-11 items-center justify-center gap-1 rounded-control border border-border-strong bg-raised px-2',
+                  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-border-strong bg-raised px-3',
+                  'text-sm font-bold',
                   'transition-[background-color,color,scale] duration-(--dur-fast) ease-out active:scale-[.98]',
-                  choice === 'all'
-                    ? 'text-sm font-bold'
-                    : 'font-mono text-[0.9375rem] font-medium font-stretch-75%',
+                  choice === 'all' ? null : laneCase(choice),
                   'aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-card',
                 )}
               >
@@ -288,11 +295,15 @@ export function FearlessPool({
                       )}
                     >
                       {role === null ? null : <RoleIcon role={role} size={24} />}
-                      <span className="font-mono text-lg font-semibold font-stretch-88%">{title}</span>
+                      <span
+                        className={cn('font-display text-lg leading-none font-extrabold', laneCase(role))}
+                      >
+                        {title}
+                      </span>
                       {typing || role === null ? null : (
                         <span
                           className={cn(
-                            'num ml-auto text-md font-semibold whitespace-nowrap font-stretch-85%',
+                            'num ml-auto text-sm font-bold whitespace-nowrap text-muted-foreground',
                             board && 'lg:col-span-2 lg:ml-0',
                           )}
                         >
@@ -367,27 +378,17 @@ export function FearlessPool({
               // Blue left, red right at ≥1024 always; below it the viewer's pool comes first (round 1).
               className={cn('flex min-w-0 flex-col gap-3', group.side.first && 'max-lg:order-first')}
             >
-              {/* The card's status treatment (round 1): glyph 18, the display-face side word, the region
-                  in text 700 23; sticky under the panel bar below 1024 while its pool scrolls by. */}
+              {/* The side's own colour with its word on it (M24: a side is always said as a word too);
+                  sticky under the panel bar below 1024 while its pool scrolls by. */}
               <p
                 className={cn(
-                  'z-10 flex min-h-14 items-center gap-2 rounded-control border border-border px-3 max-lg:sticky max-lg:top-14',
-                  group.side.side === 'blue'
-                    ? 'bg-team-blue-tint'
-                    : 'bg-team-red-tint bg-(image:--hatch-strong)',
+                  'z-10 flex min-h-14 items-center gap-2.5 px-3 font-display text-lg leading-none font-extrabold text-on-team max-lg:sticky max-lg:top-14',
+                  group.side.side === 'blue' ? 'bg-team-blue' : 'bg-team-red bg-(image:--hatch)',
                 )}
               >
-                <SideGlyph
-                  side={group.side.side}
-                  className={cn(
-                    'size-[18px]',
-                    group.side.side === 'blue' ? 'text-team-blue' : 'text-team-red',
-                  )}
-                />
-                <span className="font-display text-md font-black tracking-[0.04em] font-stretch-62%">
-                  {group.side.side === 'blue' ? 'BLUE' : 'RED'}
-                </span>
-                <span className="text-lg font-bold">{group.side.region}</span>
+                <SideGlyph side={group.side.side} className="size-[18px]" />
+                <span>{group.side.side === 'blue' ? 'Blue' : 'Red'}</span>
+                <span>{group.side.region}</span>
               </p>
               {lanes}
             </section>

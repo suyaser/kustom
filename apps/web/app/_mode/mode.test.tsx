@@ -544,9 +544,10 @@ describe("Tonight's announcer on a mode change (acceptance 11)", () => {
 describe('where the mode is controlled (acceptance 7, 13)', () => {
   // Vitest runs from apps/web.
   const root = process.cwd();
+  // Paths with forward slashes on every system, so the list below reads the same on Windows.
   const sources = (dir: string): string[] =>
     readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
-      const path = join(dir, entry.name);
+      const path = `${dir}/${entry.name}`;
       if (entry.isDirectory()) return entry.name === 'api' && dir === 'app' ? [] : sources(path);
       return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
     });

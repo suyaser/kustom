@@ -24,7 +24,8 @@ export function WelcomeCard({ line, chip, home }: { line: string; chip?: ReactNo
   }, []);
 
   return (
-    <Card className="border-border-strong">
+    // The one block on the page that is about a moment, not a number: the raised surface, no outer line.
+    <Card className="border-0 bg-raised">
       <div className="flex flex-col gap-2 p-(--card-pad)">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-md font-bold text-pretty">
           <span>{line}</span>

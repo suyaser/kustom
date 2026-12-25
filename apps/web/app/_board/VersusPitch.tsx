@@ -56,7 +56,7 @@ export function VersusPitch({
   };
 
   return (
-    <div className="flex items-start gap-2 rounded-card border border-border bg-card px-(--card-pad) py-2 text-sm">
+    <div className="flex items-start gap-2 bg-card px-(--card-pad) py-2">
       {viewer === 'linked' ? (
         <p className="flex-1 py-2.5">
           {PITCH_LINKED_BEFORE}

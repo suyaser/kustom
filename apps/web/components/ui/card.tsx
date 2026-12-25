@@ -2,9 +2,9 @@ import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Card, shadcn radix-nova restyled to docs/05-design.md 5.0 and 2.8 (M14.1): level 1, `--card`
- * with a 1px `--border` (card vs page is only 1.19:1, so the border does the separating), radius
- * `card`, no shadow and no ring. Padding is `--card-pad` (16, 20 from 1024).
+ * Card, shadcn radix-nova restyled to docs/05-design.md 5.0 and 16.4 (M14.1, M24): a plain `--card`
+ * surface on the sheet, square, with no outline, no shadow and no ring. Padding is `--card-pad`
+ * (16, 20 from 1024).
  *
  * `CardTitle` is a real heading. Pick the level that fits the page outline (`as="h3"` under an
  * h2); headings never skip levels (6.3).
@@ -13,10 +13,7 @@ function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        'flex flex-col overflow-hidden rounded-card border border-border bg-card text-card-foreground',
-        className,
-      )}
+      className={cn('flex flex-col overflow-hidden rounded-card bg-card text-card-foreground', className)}
       {...props}
     />
   );
@@ -37,9 +34,15 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
 
 type CardTitleProps = React.ComponentProps<'h2'> & { as?: 'h2' | 'h3' | 'h4' };
 
-/** Text face 700 at `--fs-md` (19): 05-design.md 2.7 has no 18 step. */
+/** The display face at `--fs-lg`: the same letters as the screens in the hall (16.3). */
 function CardTitle({ className, as: Heading = 'h2', ...props }: CardTitleProps) {
-  return <Heading data-slot="card-title" className={cn('text-md font-bold', className)} {...props} />;
+  return (
+    <Heading
+      data-slot="card-title"
+      className={cn('font-display text-lg leading-tight font-extrabold', className)}
+      {...props}
+    />
+  );
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<'p'>) {

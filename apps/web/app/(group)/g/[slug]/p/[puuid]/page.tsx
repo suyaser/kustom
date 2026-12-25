@@ -1,12 +1,12 @@
-import type { Metadata } from 'next';
+import type { Metadata, Route } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { AiRecap } from '@/components/ai/AiRecap';
 import { AI_SCOUTING_LABEL, AI_SCOUTING_TAP } from '@/lib/ai/recapCopy';
 import { loadPlayerScoutingOrNone } from '@/lib/ai/scoutingRead';
-import { allGamesHref, gameHrefFor, playerHrefFor, playerPath } from '@/lib/board/hrefs';
+import { allGamesHref, gameHrefFor, leaderboardPath, playerHrefFor, playerPath } from '@/lib/board/hrefs';
 import { loadPlayerBoard } from '@/lib/board/load';
-import { PLAYER_WINDOW, windowOrDefault } from '@/lib/board/window';
+import { PLAYER_WINDOW, windowHref, windowOrDefault } from '@/lib/board/window';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import type { WindowKind } from '@/lib/night';
 import { loadPlayerHead } from '@/lib/og/heads';
@@ -20,12 +20,13 @@ import { nightTimeZone } from '@/lib/tonight/night';
 import { loadYouVersus, type YouVersusRow, youVsOne } from '@/lib/versus/you';
 import { currentViewer } from '@/lib/viewer';
 import { PlayerStats } from '../../../../../_board/PlayerStats';
-import { PlayerView } from '../../../../../_board/PlayerView';
+import { PlayerPage as PlayerPageView } from '../../../../../_board/PlayerView';
 import { YouVsThemCard } from '../../../../../_board/YouVersus';
 
 /**
- * `/g/<slug>/p/<puuid>`, one player in one group (M14.15; M13.10's move). The public lens, for
- * everyone, your own page included (the Board tab is current; `/g/<slug>/you` is the self lens).
+ * `/g/<slug>/p/<puuid>`, one player in one group (M14.15; M13.10's move; the hall since M24). The
+ * public lens, for everyone, your own page included (the Board tab is current; `/g/<slug>/you` is the
+ * self lens): their monitor on the stage, the window choices and everything else in the sheet.
  *
  * **Keyed by PUUID**, read with the anon key, the group's games and ratings only: a person's page in
  * group A says nothing about group B, and a PUUID with nothing in this group is this group's 404
@@ -81,40 +82,39 @@ export default async function PlayerPage({ params, searchParams }: PlayerPagePro
     viewer !== null && viewer.puuid !== player.puuid ? await youVersusOrNull(viewer.puuid, group.id) : null;
 
   return (
-    <div className="flex-1">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-(--gutter) py-6 *:max-w-3xl lg:py-8">
-        <PlayerView
-          lens="public"
-          player={player}
-          group={group}
-          viewerPuuid={viewer?.puuid ?? null}
-          scouting={
-            scouting === null ? undefined : (
-              <AiRecap
-                recap={{ kind: 'line', lineId: scouting.lineId, text: scouting.text }}
-                groupId={group.id}
-                label={AI_SCOUTING_LABEL}
-                tap={AI_SCOUTING_TAP}
-                footnote={scouting.written}
-                // Admins and the owner only; `POST /api/admin/ai/hide` checks again.
-                canHide={viewer?.isAdmin === true}
-                hideRedirect={playerPath(group, player.puuid)}
-              />
-            )
-          }
-          versus={
-            mine === null ? null : (
-              <YouVsThemCard name={renderWebName(player.name)} row={youVsOne(mine, player.puuid)} />
-            )
-          }
-          stats={<PlayerStats stats={stats} playerHref={playerHrefFor(group, window)} />}
-          path={playerPath(group, player.puuid)}
-          gameHref={gameHrefFor(group)}
-          allGamesHref={allGamesHref(group, player.puuid)}
-          timeZone={nightTimeZone()}
-        />
-      </div>
-    </div>
+    <PlayerPageView
+      player={player}
+      group={group}
+      viewerPuuid={viewer?.puuid ?? null}
+      // The monitor's two sides and partners: the same view the records under it draw, no second read.
+      records={stats}
+      // Back to the board they came from: the same window.
+      board={windowHref(leaderboardPath(group), window) as Route}
+      scouting={
+        scouting === null ? undefined : (
+          <AiRecap
+            recap={{ kind: 'line', lineId: scouting.lineId, text: scouting.text }}
+            groupId={group.id}
+            label={AI_SCOUTING_LABEL}
+            tap={AI_SCOUTING_TAP}
+            footnote={scouting.written}
+            // Admins and the owner only; `POST /api/admin/ai/hide` checks again.
+            canHide={viewer?.isAdmin === true}
+            hideRedirect={playerPath(group, player.puuid)}
+          />
+        )
+      }
+      versus={
+        mine === null ? null : (
+          <YouVsThemCard name={renderWebName(player.name)} row={youVsOne(mine, player.puuid)} />
+        )
+      }
+      stats={<PlayerStats stats={stats} playerHref={playerHrefFor(group, window)} />}
+      path={playerPath(group, player.puuid)}
+      gameHref={gameHrefFor(group)}
+      allGamesHref={allGamesHref(group, player.puuid)}
+      timeZone={nightTimeZone()}
+    />
   );
 }
 

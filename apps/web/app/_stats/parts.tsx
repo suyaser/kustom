@@ -59,7 +59,8 @@ export interface StatsLinks {
 
 /**
  * A titled card (05-design 5.0 Card): h2, the 1.0 roast line in Arabic when the title has one and
- * the group gets roasts ({@link StatsLinks.roasts}).
+ * the group gets roasts ({@link StatsLinks.roasts}). In the sheet since M24 (16.4): solid, no outer
+ * line, the name in the display face; `wide` spans both columns from 1024.
  */
 export function StatSection({
   id,
@@ -67,6 +68,7 @@ export function StatSection({
   intro,
   rule,
   roasts,
+  wide = false,
   children,
 }: {
   id: string;
@@ -75,6 +77,8 @@ export function StatSection({
   rule?: string | undefined;
   /** {@link StatsLinks.roasts}. Required, so no section can forget to ask. */
   roasts: boolean;
+  /** The frame flows sections into two columns from 1024: this one takes both. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const roast = roasts ? (funRoast(title) ?? versusRoast(title)) : null;
@@ -82,10 +86,10 @@ export function StatSection({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="scroll-mt-20 overflow-hidden rounded-card border border-border bg-card"
+      className={cn('mb-3 scroll-mt-20 break-inside-avoid bg-card', wide && 'lg:[column-span:all]')}
     >
-      <header className="flex flex-col gap-1 px-(--card-pad) pt-(--card-pad) pb-3">
-        <h2 id={`${id}-title`} className="text-md leading-tight font-bold text-balance">
+      <header className="flex flex-col gap-1.5 px-(--card-pad) pt-(--card-pad) pb-3">
+        <h2 id={`${id}-title`} className="font-display text-lg leading-none font-extrabold text-balance">
           {title}
         </h2>
         {roast === null ? null : (
@@ -97,7 +101,7 @@ export function StatSection({
       </header>
       {children}
       {rule === undefined ? null : (
-        <p className="border-t border-border px-(--card-pad) py-2.5 text-xs text-pretty text-muted-foreground">
+        <p className="border-t border-border px-(--card-pad) py-3 text-xs text-pretty text-muted-foreground">
           {rule}
         </p>
       )}
@@ -123,8 +127,8 @@ export function SubBlock({
   const roast = roasts ? (funRoast(title) ?? versusRoast(title)) : null;
   return (
     <div className="border-t border-border">
-      <div className="flex flex-col gap-0.5 px-(--card-pad) pt-3 pb-1">
-        <h3 className="flex items-center gap-2 text-sm font-bold">
+      <div className="flex flex-col gap-0.5 px-(--card-pad) pt-3.5 pb-1">
+        <h3 className="flex items-center gap-2 text-base font-bold">
           {icon}
           {title}
         </h3>
@@ -154,7 +158,7 @@ export function RoleTitle({ role }: { role: string }) {
 
 /** A section's or block's one-sentence empty state (05-design 5.7), inside the card. */
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="px-(--card-pad) py-3 text-sm text-muted-foreground">{children}</p>;
+  return <p className="px-(--card-pad) py-3 text-sm text-pretty text-muted-foreground">{children}</p>;
 }
 
 /** A name, linked to their page when the group has one. Wraps, never truncates (6.6). */
@@ -197,7 +201,7 @@ export function ShowAll({ listId, total, links }: { listId: string; total: numbe
     <p className="border-t border-border px-(--card-pad)">
       <Link
         href={(expanded ? links.showFewer(listId) : links.showAll(listId)) as Route}
-        className="inline-flex min-h-11 items-center text-sm font-bold text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-12 items-center text-base font-bold text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {expanded ? SHOW_FEWER : showAllLabel(total)}
       </Link>
@@ -235,12 +239,12 @@ export function Row({
   const line = detail === undefined || detail === null ? (gameHref === undefined ? null : THIS_GAME) : detail;
   return (
     <li className="flex min-h-(--row-min-h) flex-col justify-center gap-1 px-(--card-pad) py-2.5">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4">
         <div className="min-w-0 text-base [overflow-wrap:break-word]">{who}</div>
         {value === undefined ? (
           <span />
         ) : (
-          <div className="num max-w-[16ch] text-end text-sm text-pretty sm:max-w-none">{value}</div>
+          <div className="num max-w-[16ch] text-end text-base text-pretty sm:max-w-none">{value}</div>
         )}
       </div>
       {line === null ? null : gameHref === undefined ? (
