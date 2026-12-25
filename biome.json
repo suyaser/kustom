@@ -21,6 +21,7 @@
       "!apps/companion/target",
       "!apps/companion/src-tauri/gen",
       "!redesign",
+      "!apps/web/public/fight",
       "!pnpm-lock.yaml"
     ]
   },
