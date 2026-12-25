@@ -57,9 +57,9 @@ export function Tape({
   const played = tape.filter((entry) => entry.result !== null).length;
 
   return (
-    <section aria-labelledby={titleId} className="rounded-card border border-border bg-card p-(--card-pad)">
+    <section aria-labelledby={titleId} className="rounded-card bg-card p-(--card-pad)">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id={titleId} className="text-md font-bold">
+        <h2 id={titleId} className="font-display text-lg leading-tight font-extrabold">
           {TAPE_TITLE}
         </h2>
         <span className="text-xs text-muted-foreground">

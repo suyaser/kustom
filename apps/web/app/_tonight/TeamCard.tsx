@@ -77,11 +77,7 @@ export function TeamCard({ side, seats, viewerPuuid, won = false, className, gro
       aria-labelledby={titleId}
       data-slot="team-card"
       data-side={side}
-      className={cn(
-        'overflow-hidden rounded-card border border-border bg-card',
-        won && 'outline-2 outline-foreground',
-        className,
-      )}
+      className={cn('overflow-hidden rounded-card bg-card', won && 'outline-2 outline-foreground', className)}
     >
       <div
         data-side-fill={side}

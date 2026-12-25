@@ -8,6 +8,7 @@ import type { GameBreakdown } from '@/lib/breakdown/load';
 import { fearlessWhatsOpen } from '@/lib/fearless/copy';
 import { isRemake } from '@/lib/games/remake';
 import type { PageGroup } from '@/lib/groups/pageGroup';
+import { isActiveLobbyStatus, PLAYERS_PER_GAME } from '@/lib/lobbyRules';
 import {
   classFacts,
   modeCardView,
@@ -22,11 +23,13 @@ import { championTable } from '@/lib/mode/champions';
 import type { ModeSlice } from '@/lib/mode/clientStore';
 import { MODE_ANSWER_LINK_ID, modePanelHref } from '@/lib/mode/hrefs';
 import {
+  isRule,
   MIRROR_HOST_FILLING_REST,
   MIRROR_HOST_IDLE_REST,
   MIRROR_HOST_LEAD,
   ruleLaneLabel,
 } from '@/lib/mode/ruleCopy';
+import { ruleChosenNotice } from '@/lib/mode/ruleNotices';
 import type { ModeSpeech } from '@/lib/mode/speech';
 import { missingRow } from '@/lib/mode/state';
 import { bannedByGame, normalNoteFactsOf } from '@/lib/mode/view';
@@ -34,21 +37,25 @@ import type { MysteryPageState } from '@/lib/mystery/service';
 import { groupHome, groupHref } from '@/lib/nav';
 import { displayDelta } from '@/lib/ratingDisplay';
 import { NO_ODDS } from '@/lib/receipt/copy';
+import { beforeTheGame, nightMoment, tabState } from '@/lib/tonight/away';
 import {
   adminNames,
+  IDLE_SENTENCE,
   MISSED_INVITE_END,
   MISSED_INVITE_LEAD,
   MISSED_INVITE_PASSWORD,
   NAMELESS_HINT,
   noKustomRunningLine,
+  PICK_YOURSELF_TITLE,
   ROLL_HINT,
   rollAdminHint,
-  rollerSubLine,
+  waitingOnRoll,
 } from '@/lib/tonight/copy';
 import { swappedRun, viewerKickoffSeat } from '@/lib/tonight/kickoff';
 import type { LastGame } from '@/lib/tonight/lastGame';
 import { otherLobbyBans } from '@/lib/tonight/otherBans';
-import { tonightRoles } from '@/lib/tonight/roles';
+import { tonightPanels } from '@/lib/tonight/panels';
+import { tonightSaying } from '@/lib/tonight/saying';
 import {
   announcement,
   gameNumber,
@@ -56,22 +63,25 @@ import {
   offRoleSeats,
   receiptNames,
   resultReceipt,
-  viewerMoveTo,
   viewerRegionSide,
   viewerSeat,
 } from '@/lib/tonight/screen';
 import {
   EMPTY_GROUP_MEMBER,
   FULL_SCOREBOARD,
+  LAST_GAME_BLUE,
+  LAST_GAME_RED,
+  LEFT_CHAIRS,
+  NAME_ROW_BLUE,
+  NAME_ROW_RED,
+  RIGHT_CHAIRS,
   stripDateLine,
-  winsHeadline,
   wouldSitOutLine,
 } from '@/lib/tonight/screenCopy';
 import { selectedTable } from '@/lib/tonight/selection';
 import type { SitOutRule } from '@/lib/tonight/sitOut';
 import {
   anySeatOnTheWrongSide,
-  type HeaderView,
   hasNamelessRow,
   lobbyAround,
   rollStage,
@@ -102,25 +112,33 @@ import { type ViewerState, viewerIsAdmin, viewerPuuid } from '@/lib/tonight/view
 import type { YourNight as YourNightData } from '@/lib/tonight/yourNight';
 import { pitchDismissedFor } from '@/lib/versus/pitchDismiss';
 import { VersusPitch } from '../_board/VersusPitch';
+import { Mid, Say, saySize } from '../_hall/parts';
+import { Sheet } from '../_hall/Sheet';
 import { MirrorNext } from '../_mode/MirrorNext';
 import { ModeCard, type ModeCardLive, type ModeCardVariant } from '../_mode/ModeCard';
+import { ModeSaid } from '../_mode/ModeSaid';
 import { ruleLineOf } from '../_mode/RuleLine';
 import { Announcer } from './Announcer';
+import { AwaySignals } from './AwaySignals';
 import { AwardLine, DailyCard, EmptyGroup, LastGameCard, SitOutCard, TopFive } from './Cards';
 import { Elapsed } from './Elapsed';
+import { KeepOnTop } from './KeepOnTop';
+import { LiveTag } from './LiveTag';
 import { LobbySwitcher } from './LobbySwitcher';
+import { PingMe } from './PingMe';
 import { RerollControl } from './RerollControl';
-import { RoleTonight } from './RoleTonight';
+import { LaneTonight, RoleTonight } from './RoleTonight';
 import { RollControl } from './RollControl';
 import { Roster } from './Roster';
 import { SideLine } from './SideLine';
-import { type AnswerBand, Strip } from './Strip';
 import { Tape } from './Tape';
 import { TeamCard, type TeamSeat } from './TeamCard';
+import { type NightStep, TonightStage } from './TonightStage';
 import { YourNight } from './YourNight';
 
 /**
- * The tonight page, Kustom 2.0 (M14.9; redesign/STRATEGY.md §6(a), docs/05-design.md 5.1 to 5.15).
+ * The tonight page, Kustom 2.0 (M14.9; redesign/STRATEGY.md §6(a), docs/05-design.md 5.1 to 5.15; the
+ * hall since M24, 16.2).
  *
  * **A server component and a pure function of its props**: one snapshot, who is looking, and the
  * server-only reads beside it (the last game, the calibration, who would sit out). Every state is a
@@ -128,8 +146,10 @@ import { YourNight } from './YourNight';
  * receipt, the poster, the tape and the rail never ship as client code. The client islands are the
  * controls (roll, reroll, role), the live tag, the timer and `joined just now`.
  *
- * One state headline (the h1), one primary block chosen from `lobbies.status` (`tonightState`),
- * then the secondary cards. Below 1024 one column; from 1024 a main column and a 340px rail.
+ * First the stage: ten panels, and the middle screen with the one sentence for this viewer (the h1,
+ * `lib/tonight/saying.ts`), at most two lines and this viewer's one press. Then the sheet over it: one
+ * primary block chosen from `lobbies.status` (`tonightState`) and the secondary cards. Below 1024 one
+ * column; from 1024 a main column and a 340px rail.
  */
 export interface TonightViewProps {
   snapshot: TonightSnapshot;
@@ -308,28 +328,21 @@ export function TonightView(props: TonightViewProps) {
       }
     />
   );
-  const answer = answerBand(state, puuid);
   const rolls = rollerOf(state, isAdmin);
   // 14.8: no Roll for a lobby no Kustom watches any more (the roster may be stale).
-  const action =
+  const press =
     shownTable?.watched === false && (state.kind === 'filling' || state.kind === 'teams')
       ? null
-      : stripAction(props, state, { isAdmin, linked, emptyGroup, several });
-  const ruleJump =
-    answer !== null && answer.kind === 'seated' && answer.role !== null && variant === 'balanced'
-      ? showsFearlessPool(cardView)
-        ? fearlessWhatsOpen(answer.role)
-        : ruleLaneLabel(cardView.shown, answer.role, regionSide ?? answer.side)
-      : null;
-  // M14.41 (gap 3): the ten by side on the first screen, for whoever has no seated answer band.
-  const names =
-    answer?.kind === 'seated'
+      : stagePress(props, state, { isAdmin, several });
+  // The jump link only while the teams are set (8.3): not in game. M15.5: the rule's label
+  // (`Tanks for support`, `Ionia for support`); mirror and Normal have none.
+  const lane = variant === 'balanced' ? (seat?.role ?? null) : null;
+  const jump =
+    seat === null || lane === null
       ? null
-      : state.kind === 'in-game'
-        ? { blue: state.game.blue.map((seat) => seat.name), red: state.game.red.map((seat) => seat.name) }
-        : state.kind === 'teams' && (state.lobby.status === 'balanced' || state.lobby.status === 'in_game')
-          ? { blue: state.teams.blue.map((seat) => seat.name), red: state.teams.red.map((seat) => seat.name) }
-          : null;
+      : showsFearlessPool(cardView)
+        ? fearlessWhatsOpen(lane)
+        : ruleLaneLabel(cardView.shown, lane, regionSide ?? seat.side);
 
   /*
    * The role card: while the lobby fills and while the teams are up (kept for next game); hidden in
@@ -345,18 +358,118 @@ export function TonightView(props: TonightViewProps) {
     viewer.kind === 'unlinked' &&
     (snapshot.lobby?.members ?? []).some((member) => viewer.claimable.includes(member.puuid));
 
+  const { rows, scene } = tonightPanels(state, puuid, group, props.lastGame);
+  const saying = tonightSaying(state, puuid, props.lastGame);
+  // The lobby this viewer is in while it fills: their lane is one tap, on the middle screen.
+  const waiting =
+    state.kind === 'filling' && linked && isActiveLobbyStatus(state.lobby.status)
+      ? state.lobby.members.find((member) => member.puuid === puuid)
+      : undefined;
+  const middle = (
+    <Mid>
+      <Say size={saySize(saying.say)}>
+        {lobbyLabel === null ? null : <span className="sr-only">{`${lobbyLabel}: `}</span>}
+        {saying.say}
+      </Say>
+      <Lines
+        state={state}
+        said={saying.line}
+        sentence={header.sentence}
+        emptyGroup={emptyGroup}
+        waitingOn={rolls === null ? waitingOnRoll(props.admins ?? []) : null}
+        ask={
+          linked
+            ? props.snapshot.hostSeenRecently
+              ? null
+              : noKustomRunningLine(adminNames(props.snapshot.hostNames))
+            : IDLE_SENTENCE
+        }
+        rule={
+          cardView.locked && isRule(cardView.shown)
+            ? ruleChosenNotice(cardView.shown, cardView.rated, 'this')
+            : null
+        }
+        mode={<ModeSaid groupId={storeKey} slice={modeSlice} readFailed={snapshot.modeReadFailed === true} />}
+        renderedAt={props.renderedAt ?? Date.now()}
+      />
+      {saying.move === null ? null : (
+        <p className="st-line" data-strong="">
+          {saying.move}
+        </p>
+      )}
+      {waiting === undefined || state.kind !== 'filling' ? null : (
+        <LaneTonight key={waiting.puuid} lobbyId={state.lobby.id} seat={waiting} />
+      )}
+      {press}
+      {jump === null || lane === null ? null : (
+        <Link
+          prefetch="auto"
+          // Intent on it preloads the panel's sprite sheets (M14.45, `SpriteIntent` in the Mode card).
+          data-warm-sprites=""
+          id={MODE_ANSWER_LINK_ID}
+          href={modePanelHref(group, lane)}
+          scroll={false}
+          className="st-link"
+        >
+          {jump}
+        </Link>
+      )}
+      {claimFirst ? (
+        <a href="#which-one" className="st-link">
+          {PICK_YOURSELF_TITLE}
+        </a>
+      ) : null}
+      {state.kind === 'result' ? <FullScoreboardLink group={group} gameId={state.result.gameId} /> : null}
+    </Mid>
+  );
+
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-(--gutter) pt-4 pb-8 lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail-w)] lg:items-start lg:gap-5 lg:pt-6">
-      <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
-        <Strip
-          dateLine={
-            several
-              ? lobbiesDateLine(snapshot.nightLabel, tables.length)
-              : stripDateLine(snapshot.nightLabel, gameNumber(snapshot, state))
-          }
-          lobbyLabel={lobbyLabel}
-          switcher={
-            snapshot.severalLobbiesTonight === true ? (
+    <>
+      <TonightStage
+        step={stepOf(state)}
+        roll={state.kind === 'teams' ? state.teams.splitId : null}
+        rows={rows}
+        scene={scene}
+        labels={wingLabels(state, props.lastGame != null)}
+        winner={
+          state.kind === 'result' && !isRemake(state.result.durationS)
+            ? state.result.winningSide === 100
+              ? 'blue'
+              : 'red'
+            : null
+        }
+      >
+        {middle}
+      </TonightStage>
+      <AwaySignals
+        tab={tabState(state, header, viewer)}
+        moment={nightMoment(state, header, viewer)}
+        awake={beforeTheGame(state) !== null}
+      />
+      <Sheet
+        className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--rail-w)] lg:items-start lg:gap-5"
+        peek={
+          <div className="flex w-full flex-wrap items-center gap-x-4 font-sans text-sm font-medium">
+            {/* M14.45: the line is the tag's height with or without the tag, so the tag leaving (or
+                changing from `Connecting…` to `Live`) never moves the page under it. */}
+            <p className="flex min-h-(--peek) flex-wrap items-center gap-x-3 text-muted-foreground">
+              {/* M22.6: the Live tag is the night's, not the selected lobby's. */}
+              <LiveTag
+                lobbyLive={several ? tables.some((table) => table.lobby.status !== 'finished') : header.live}
+              />
+              <span>
+                {several
+                  ? lobbiesDateLine(snapshot.nightLabel, tables.length)
+                  : stripDateLine(snapshot.nightLabel, gameNumber(snapshot, state))}
+              </span>
+            </p>
+            <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+              <KeepOnTop phase={beforeTheGame(state)} title={group.name} rolls={isAdmin}>
+                {middle}
+              </KeepOnTop>
+              <PingMe />
+            </div>
+            {snapshot.severalLobbiesTonight === true ? (
               <LobbySwitcher
                 chips={lobbyChips(snapshot, puuid)}
                 selected={snapshot.selectedLobbyId ?? null}
@@ -368,177 +481,168 @@ export function TonightView(props: TonightViewProps) {
                   !tables.some((table) => table.rowIds.includes(props.requestedLobby as string))
                 }
               />
-            ) : null
-          }
-          headline={
-            // A remake has no winner (05-design.md 15.1): the strip says `REMAKE` (`tonightHeader`).
-            state.kind === 'result' && !isRemake(state.result.durationS)
-              ? winsHeadline(state.result.winningSide)
-              : header.headline
-          }
-          count={header.count}
-          sub={
-            emptyGroup ? (
-              EMPTY_GROUP_MEMBER
-            ) : rolls !== null ? (
-              // The viewer holds `Roll teams`: never `Waiting on <admins>…` (M14.41 design round 1).
-              rollerSubLine(lobbyAround(rolls.lobby.members))
-            ) : (
-              <SubLine state={state} header={header} renderedAt={props.renderedAt ?? Date.now()} />
-            )
-          }
-          // M22.6: the Live tag is the night's, not the selected lobby's.
-          lobbyLive={several ? tables.some((table) => table.lobby.status !== 'finished') : header.live}
-          meter={state.kind === 'filling' ? Math.min(lobbyAround(state.lobby.members), 10) : null}
-          names={names}
-          action={action}
-          // M15.5 (design round 2): the rule line lives inside the finished poster, under the headline.
-          ruleLine={state.kind === 'result' ? ruleLineOf(state.result.stamp ?? null) : null}
-          answer={
-            // The jump link only while the teams are set (8.3): not in game. M15.5: the rule's label
-            // (`Tanks for support`, `Ionia for support`); mirror and Normal have none.
-            answer !== null && answer.kind === 'seated' && answer.role !== null && ruleJump !== null
-              ? {
-                  ...answer,
-                  jump: {
-                    href: modePanelHref(group, answer.role),
-                    label: ruleJump,
-                    id: MODE_ANSWER_LINK_ID,
-                  },
-                }
-              : answer
-          }
-        />
-        <Announcer
-          text={announcement(state, header, puuid)}
-          mode={mode}
-          speech={speech}
-          live={{
-            groupId: storeKey,
-            slice: modeSlice,
-            lockedRule: speech.lockedRule,
-            locked: speech.locked,
-            lobbyStatus: speech.lobbyStatus,
-            readFailed: snapshot.modeReadFailed === true,
-          }}
-        />
-
-        {shownTable?.watched === false && state.kind !== 'result' ? (
-          <UnwatchedNote inGame={shownTable.lobby.status === 'in_game'} />
-        ) : null}
-
-        {/* M14.65: an unlinked friend with a claimable row sees `Which one is you?` first. */}
-        {claimFirst ? <RoleTonight lobby={snapshot.lobby} viewer={viewer} /> : null}
-
-        {/* Your night (M14.36): at the top, under the strip, in idle and finished, linked only. */}
-        {/* Idle: under the strip. Finished: inside the result, after the odds and the awards. */}
-        {linked && props.yourNight != null && state.kind === 'idle' ? (
-          <YourNight night={props.yourNight} />
-        ) : null}
-
-        {emptyGroup ? <EmptyGroup isAdmin={isAdmin} group={group} /> : null}
-        {emptyGroup ? modeCard : null}
-        {state.kind === 'idle' && !emptyGroup ? <Idle {...props} /> : null}
-        {/* M22.11: mirror next and no lobby open, so the host makes it Blind Pick. */}
-        {linked && !emptyGroup && (state.kind === 'idle' || state.kind === 'result') ? (
-          <MirrorNext groupId={storeKey} slice={modeSlice} readFailed={snapshot.modeReadFailed === true}>
-            <MirrorMakeBlindLine />
-          </MirrorNext>
-        ) : null}
-        {state.kind === 'filling' ? (
-          <Filling
-            lobby={state.lobby}
-            viewerPuuid={puuid}
-            linked={linked}
-            wouldSitOut={props.wouldSitOut ?? null}
-            rolls={rolls !== null}
-            mirror={{ groupId: storeKey, slice: modeSlice, readFailed: snapshot.modeReadFailed === true }}
+            ) : null}
+          </div>
+        }
+      >
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <Announcer
+            text={announcement(state, header, puuid)}
+            mode={mode}
+            speech={speech}
+            live={{
+              groupId: storeKey,
+              slice: modeSlice,
+              lockedRule: speech.lockedRule,
+              locked: speech.locked,
+              lobbyStatus: speech.lobbyStatus,
+              readFailed: snapshot.modeReadFailed === true,
+            }}
           />
-        ) : null}
-        {state.kind === 'filling' ? modeCard : null}
-        {state.kind === 'teams' ? (
-          <Teams
-            lobby={state.lobby}
-            teams={state.teams}
-            viewerPuuid={puuid}
-            linked={linked}
-            calibration={props.calibration}
-            modeCard={modeCard}
-            sitOutRule={props.sitOutRule ?? null}
-            group={group}
-          />
-        ) : null}
-        {state.kind === 'in-game' ? (
-          <InGame
-            lobby={state.lobby}
-            game={state.game}
-            teams={state.teams}
-            viewerPuuid={puuid}
-            calibration={props.calibration}
-            modeCard={modeCard}
-            sitOutRule={props.sitOutRule ?? null}
-            group={group}
-          />
-        ) : null}
-        {state.kind === 'result' ? (
-          <Result
-            lobby={state.lobby}
-            result={state.result}
-            teams={state.teams}
-            viewerPuuid={puuid}
-            calibration={props.calibration}
-            yourNight={linked && props.yourNight != null ? <YourNight night={props.yourNight} /> : null}
-            group={group}
-            aiRecap={props.aiRecap ?? null}
-            breakdown={props.breakdown?.gameId === state.result.gameId ? props.breakdown : null}
-          />
-        ) : null}
-        {state.kind === 'result' ? modeCard : null}
-        {state.kind === 'result' ? (
-          // M14.35 (Lane B's contract): under the result poster, the personal 1v1 pitch, once a night.
-          <VersusPitch
-            key={snapshot.nightStart}
-            viewer={linked ? 'linked' : 'not-linked'}
-            nightKey={snapshot.nightStart}
-            dismissed={pitchDismissedFor(props.pitchCookie, snapshot.nightStart)}
-            here={groupHome(group)}
-            you={groupHref(group, { page: 'you' }) ?? groupHome(group)}
-          />
-        ) : null}
 
-        {hasNamelessRow(state, snapshot.tape) ? (
-          <p className="text-sm text-muted-foreground">{NAMELESS_HINT}</p>
-        ) : null}
+          {shownTable?.watched === false && state.kind !== 'result' ? (
+            <UnwatchedNote inGame={shownTable.lobby.status === 'in_game'} />
+          ) : null}
 
-        {/* The role card: while the lobby fills and while the teams are up (kept for next game).
+          {/* M14.65: an unlinked friend with a claimable row sees `Which one is you?` first. */}
+          {claimFirst ? (
+            <div id="which-one" className="scroll-mt-4">
+              <RoleTonight lobby={snapshot.lobby} viewer={viewer} />
+            </div>
+          ) : null}
+
+          {/* Your night (M14.36): at the top, under the strip, in idle and finished, linked only. */}
+          {/* Idle: under the strip. Finished: inside the result, after the odds and the awards. */}
+          {linked && props.yourNight != null && state.kind === 'idle' ? (
+            <YourNight night={props.yourNight} />
+          ) : null}
+
+          {emptyGroup ? <EmptyGroup isAdmin={isAdmin} group={group} /> : null}
+          {emptyGroup ? modeCard : null}
+          {state.kind === 'idle' && !emptyGroup ? <Idle {...props} /> : null}
+          {/* M22.11: mirror next and no lobby open, so the host makes it Blind Pick. */}
+          {linked && !emptyGroup && (state.kind === 'idle' || state.kind === 'result') ? (
+            <MirrorNext groupId={storeKey} slice={modeSlice} readFailed={snapshot.modeReadFailed === true}>
+              <MirrorMakeBlindLine />
+            </MirrorNext>
+          ) : null}
+          {state.kind === 'filling' ? (
+            <Filling
+              lobby={state.lobby}
+              viewerPuuid={puuid}
+              linked={linked}
+              wouldSitOut={props.wouldSitOut ?? null}
+              rolls={rolls !== null}
+              mirror={{ groupId: storeKey, slice: modeSlice, readFailed: snapshot.modeReadFailed === true }}
+            />
+          ) : null}
+          {state.kind === 'filling' ? modeCard : null}
+          {state.kind === 'teams' ? (
+            <Teams
+              lobby={state.lobby}
+              teams={state.teams}
+              viewerPuuid={puuid}
+              linked={linked}
+              calibration={props.calibration}
+              modeCard={modeCard}
+              sitOutRule={props.sitOutRule ?? null}
+              group={group}
+            />
+          ) : null}
+          {state.kind === 'in-game' ? (
+            <InGame
+              lobby={state.lobby}
+              game={state.game}
+              teams={state.teams}
+              viewerPuuid={puuid}
+              calibration={props.calibration}
+              modeCard={modeCard}
+              sitOutRule={props.sitOutRule ?? null}
+              group={group}
+            />
+          ) : null}
+          {state.kind === 'result' ? (
+            <Result
+              lobby={state.lobby}
+              result={state.result}
+              teams={state.teams}
+              viewerPuuid={puuid}
+              calibration={props.calibration}
+              yourNight={linked && props.yourNight != null ? <YourNight night={props.yourNight} /> : null}
+              group={group}
+              aiRecap={props.aiRecap ?? null}
+              breakdown={props.breakdown?.gameId === state.result.gameId ? props.breakdown : null}
+            />
+          ) : null}
+          {state.kind === 'result' ? modeCard : null}
+          {state.kind === 'result' ? (
+            // M14.35 (Lane B's contract): under the result poster, the personal 1v1 pitch, once a night.
+            <VersusPitch
+              key={snapshot.nightStart}
+              viewer={linked ? 'linked' : 'not-linked'}
+              nightKey={snapshot.nightStart}
+              dismissed={pitchDismissedFor(props.pitchCookie, snapshot.nightStart)}
+              here={groupHome(group)}
+              you={groupHref(group, { page: 'you' }) ?? groupHome(group)}
+            />
+          ) : null}
+
+          {hasNamelessRow(state, snapshot.tape) ? (
+            <p className="text-sm text-muted-foreground">{NAMELESS_HINT}</p>
+          ) : null}
+
+          {/* The role card: while the lobby fills and while the teams are up (kept for next game).
             Hidden in game and after: no role or sign-in control then (STRATEGY §6(a)). */}
-        {showsRoleCard && !claimFirst ? <RoleTonight lobby={snapshot.lobby} viewer={viewer} /> : null}
-      </div>
+          {/* While the lobby fills, a member's lanes are on the middle screen instead (M24). */}
+          {showsRoleCard && !claimFirst && waiting === undefined ? (
+            <RoleTonight lobby={snapshot.lobby} viewer={viewer} />
+          ) : null}
+        </div>
 
-      <aside aria-label="Around tonight" className="mt-4 flex min-w-0 flex-col gap-4 lg:mt-0 lg:gap-5">
-        {showDaily ? <DailyCard mystery={props.mystery ?? null} group={group} /> : null}
-        <Tape
-          tape={snapshot.tape}
-          group={group}
-          after={state.kind !== 'idle'}
-          labelOf={
-            snapshot.severalLobbiesTonight === true
-              ? (entry) => tileLabel(entry, tables, labels ?? tableLabels(tables))
-              : undefined
-          }
-        />
-        {emptyGroup ? null : (
-          <TopFive
-            rows={props.topPlayers}
+        <aside aria-label="Around tonight" className="mt-4 flex min-w-0 flex-col gap-4 lg:mt-0 lg:gap-5">
+          {showDaily ? <DailyCard mystery={props.mystery ?? null} group={group} /> : null}
+          <Tape
+            tape={snapshot.tape}
             group={group}
-            viewerPuuid={puuid}
-            fallback={props.topFallback ?? null}
+            after={state.kind !== 'idle'}
+            labelOf={
+              snapshot.severalLobbiesTonight === true
+                ? (entry) => tileLabel(entry, tables, labels ?? tableLabels(tables))
+                : undefined
+            }
           />
-        )}
-        {state.kind === 'idle' && !emptyGroup ? modeCard : null}
-      </aside>
-    </div>
+          {emptyGroup ? null : (
+            <TopFive
+              rows={props.topPlayers}
+              group={group}
+              viewerPuuid={puuid}
+              fallback={props.topFallback ?? null}
+            />
+          )}
+          {state.kind === 'idle' && !emptyGroup ? modeCard : null}
+        </aside>
+      </Sheet>
+    </>
   );
+}
+
+/** Which moment of the night this is, for the hall's shows (the roll, the win). */
+function stepOf(state: TonightState): NightStep {
+  if (state.kind === 'teams') {
+    if (state.lobby.status === 'in_game') return 'in-game';
+    return state.lobby.status === 'finished' ? 'over' : 'teams';
+  }
+  if (state.kind === 'result') return isRemake(state.result.durationS) ? 'over' : 'result';
+  return state.kind;
+}
+
+/** What the two wings are called when they are read out. */
+function wingLabels(state: TonightState, played: boolean): { left: string; right: string } {
+  if (state.kind === 'filling' || (state.kind === 'idle' && !played)) {
+    return { left: LEFT_CHAIRS, right: RIGHT_CHAIRS };
+  }
+  if (state.kind === 'idle') return { left: LAST_GAME_BLUE, right: LAST_GAME_RED };
+  return { left: NAME_ROW_BLUE, right: NAME_ROW_RED };
 }
 
 /** 14.8: the selected lobby has no Kustom watching it any more (5.15's dashed note, no icon). */
@@ -559,61 +663,100 @@ function UnwatchedNote({ inGame }: { inGame: boolean }) {
   );
 }
 
-function SubLine({
+/** The one or two lines under the sentence on the middle screen, by state. Never more than two. */
+function Lines({
   state,
-  header,
+  said,
+  sentence,
+  emptyGroup,
+  waitingOn,
+  ask,
+  rule,
+  mode,
   renderedAt,
 }: {
   state: TonightState;
-  header: HeaderView;
+  /** `Against Khokha.`, `Blue took it in 31 minutes.` (`lib/tonight/saying.ts`). */
+  said: string | null;
+  /** The header's sentence for this state. */
+  sentence: string;
+  emptyGroup: boolean;
+  /** `Waiting on Yasser to roll the teams.`, or null for the admin who holds the button. */
+  waitingOn: string | null;
+  /** Idle: who to ask when no host is up, what this page is for a visitor, or null. */
+  ask: string | null;
+  /** The rule this game is locked to, once the teams are up. */
+  rule: string | null;
+  /** The next game's mode, live. */
+  mode: ReactNode;
   renderedAt: number;
 }): ReactNode {
-  if (
-    (state.kind === 'teams' || state.kind === 'in-game') &&
-    state.lobby.status === 'in_game' &&
-    state.lobby.startedAt !== null
-  ) {
+  const small = (text: string | null) =>
+    text === null || text === '' ? null : (
+      <p className="st-line" data-small="">
+        {text}
+      </p>
+    );
+  const line = (text: ReactNode) => (text === null || text === '' ? null : <p className="st-line">{text}</p>);
+
+  if (state.kind === 'idle') {
+    if (emptyGroup) return line(EMPTY_GROUP_MEMBER);
     return (
       <>
-        <Elapsed startedAt={state.lobby.startedAt} renderedAt={renderedAt} />
-        {`. ${header.sentence}`}
+        {line(said)}
+        {ask === null ? mode : small(ask)}
       </>
     );
   }
-  return header.sentence;
-}
-
-function answerBand(state: TonightState, puuid: string | null): AnswerBand {
-  if (puuid === null) return null;
   if (state.kind === 'filling') {
-    const member = state.lobby.members.find((one) => one.puuid === puuid);
-    return member === undefined ? null : { kind: 'lobby', mainRole: tonightRoles(member).main };
-  }
-  if (state.kind === 'teams' && state.lobby.status !== 'finished') {
-    const seat = viewerSeat(state.teams, puuid);
-    if (seat === null) return null;
-    // M21.13: balanced and sitting on the other side: where they are, then where to move.
-    const moveTo = state.lobby.status === 'balanced' ? viewerMoveTo(state.teams, puuid) : null;
-    return moveTo === null
-      ? { kind: 'seated', side: seat.side, role: seat.role }
-      : { kind: 'seated', side: moveTo === 'blue' ? 'red' : 'blue', role: seat.role, moveTo };
-  }
-  // M21.5: `YOU on BLUE` from the teams that started; a changed side has no role to name.
-  if (state.kind === 'in-game') {
-    const seat = viewerKickoffSeat(state.game, puuid);
-    return seat === null ? null : { kind: 'seated', side: seat.side, role: seat.role };
+    return (
+      <>
+        {lobbyAround(state.lobby.members) < PLAYERS_PER_GAME ? null : line(waitingOn)}
+        {mode}
+      </>
+    );
   }
   if (state.kind === 'result') {
-    const row = [...state.result.blue, ...state.result.red].find((one) => one.puuid === puuid);
-    if (row === undefined) return null;
-    return {
-      kind: 'result',
-      side: row.side === 100 ? 'blue' : 'red',
-      won: row.side === state.result.winningSide,
-      delta: row.rBefore === null || row.rAfter === null ? null : displayDelta(row.rBefore, row.rAfter),
-    };
+    // M15.5 (design round 2): who kept the rule, and, with no number in the sentence, why nothing moved.
+    const kept = ruleLineOf(state.result.stamp ?? null);
+    const why = state.result.rated ? null : sentence;
+    const both = (
+      <>
+        {said === null ? null : `${said} `}
+        <span>{why}</span>
+      </>
+    );
+    return (
+      <>
+        {line(kept === null || why === null ? said : both)}
+        {small(kept ?? why)}
+      </>
+    );
   }
-  return null;
+  if (state.lobby.status === 'in_game') {
+    const rest = said ?? sentence;
+    return (
+      <>
+        {line(
+          state.lobby.startedAt === null ? (
+            rest
+          ) : (
+            <>
+              <Elapsed startedAt={state.lobby.startedAt} renderedAt={renderedAt} />
+              {`. ${rest}`}
+            </>
+          ),
+        )}
+        {small(rule ?? (said === null ? null : sentence))}
+      </>
+    );
+  }
+  return (
+    <>
+      {line(said)}
+      {small(state.lobby.status === 'finished' ? sentence : rule)}
+    </>
+  );
 }
 
 function Idle(props: TonightViewProps) {
@@ -623,15 +766,14 @@ function Idle(props: TonightViewProps) {
 }
 
 /**
- * The strip's action row (M14.41, scene-walk gap 2): the night's one deliberate press, where the
- * viewer is already looking. Admins: `Roll teams` once the lobby can be rolled, `Reroll` while the
- * teams are up. Nothing else since M22.11 removed the lobby press (lobbies are the customs hosts
- * open): on idle, a linked player with no host up in ten minutes reads who to ask.
+ * The night's one deliberate press (M14.41, scene-walk gap 2), on the middle screen where the viewer is
+ * already looking. Admins: `Roll teams` once the lobby can be rolled, `Reroll` while the teams are up.
+ * Nothing else since M22.11 removed the lobby press (lobbies are the customs hosts open).
  */
-function stripAction(
+function stagePress(
   props: TonightViewProps,
   state: TonightState,
-  viewer: { isAdmin: boolean; linked: boolean; emptyGroup: boolean; several: boolean },
+  viewer: { isAdmin: boolean; several: boolean },
 ): ReactNode {
   if (state.kind === 'filling') {
     if (rollerOf(state, viewer.isAdmin) === null) return null;
@@ -646,18 +788,8 @@ function stripAction(
       />
     );
   }
-  if (state.kind === 'teams') {
-    return viewer.isAdmin && state.lobby.status === 'balanced' ? (
-      <RerollControl lobbyId={state.lobby.id} splits={state.teams.splits} />
-    ) : null;
-  }
-  // M14.66: on idle with no host seen in ten minutes, who to ask (linked players only).
-  if (state.kind === 'idle' && viewer.linked && !viewer.emptyGroup && !props.snapshot.hostSeenRecently) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        {noKustomRunningLine(adminNames(props.snapshot.hostNames))}
-      </p>
-    );
+  if (state.kind === 'teams' && viewer.isAdmin && state.lobby.status === 'balanced') {
+    return <RerollControl lobbyId={state.lobby.id} splits={state.teams.splits} />;
   }
   return null;
 }
@@ -703,7 +835,7 @@ function Filling({
     <>
       <Roster members={lobby.members} viewerPuuid={viewerPuuid} />
       {sitLine === null ? null : <p className="text-sm">{sitLine}</p>}
-      {/* `Roll teams` is in the strip (M14.41); its hint stays here for whoever waits on it. */}
+      {/* `Roll teams` is on the stage (M14.41, M24); its hint stays here for whoever waits on it. */}
       {stage === 'waiting' ? <p className="text-sm text-muted-foreground">{ROLL_HINT}</p> : null}
       {linked ? (
         <MirrorNext groupId={mirror.groupId} slice={mirror.slice} readFailed={mirror.readFailed}>
@@ -1039,7 +1171,6 @@ function Result({
       {aiRecap}
       {receipt}
       {result.award === null ? null : <AwardLine award={result.award} group={group} />}
-      <FullScoreboardLink group={group} gameId={result.gameId} />
       {yourNight}
       <div className="grid gap-4 md:grid-cols-2 md:gap-5">
         <TeamCard
@@ -1108,11 +1239,7 @@ function FullScoreboardLink({ group, gameId }: { group: PageGroup; gameId: strin
   const href = groupHref(group, { page: 'game', gameId });
   if (href === null) return null;
   return (
-    <Link
-      prefetch={false}
-      href={href}
-      className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-primary-text underline underline-offset-3"
-    >
+    <Link prefetch={false} href={href} className="st-link">
       {FULL_SCOREBOARD}
     </Link>
   );

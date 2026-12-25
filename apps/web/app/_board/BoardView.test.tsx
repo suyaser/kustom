@@ -16,7 +16,9 @@ import { workedPuuid } from '@/lib/testing/workedExample';
 import { BoardView } from './BoardView';
 
 /**
- * The board, 2.0 (M14.15; STRATEGY §5, §6(b)). Role and text queries only.
+ * The board, 2.0 (M14.15; STRATEGY §5, §6(b)), in the hall since M24 (docs/05-design.md 16.2): the
+ * stage first (the sentence, the windows, eighteen rows on the wings), then the full list in the sheet.
+ * Role and text queries only.
  */
 
 const PATH = '/g/customs/leaderboard';
@@ -43,6 +45,27 @@ function rowLinks(list: HTMLElement): HTMLElement[] {
   return within(list).getAllByRole('link');
 }
 
+/** The sheet's ranked section. The wings of the stage list the same people, so a row is asked for here. */
+function rankedSection(): HTMLElement {
+  return screen.getByRole('region', { name: 'Ranked' });
+}
+
+function rankedList(): HTMLElement {
+  return within(rankedSection()).getByRole('list');
+}
+
+/** One wing of the stage, by what it is called when read out. */
+function wing(name: string): HTMLElement {
+  return screen.getByRole('list', { name });
+}
+
+/** A wing's rows as text: `1Lena21W 20L1492`. */
+function wingRows(name: string): (string | null)[] {
+  return within(wing(name))
+    .getAllByRole('listitem')
+    .map((row) => row.textContent);
+}
+
 /** The Rating printed on a row: the number before ` Rating` in its accessible text. */
 function printedRating(link: HTMLElement): number {
   const match = link.textContent?.match(/(\d+) Rating/);
@@ -61,8 +84,9 @@ describe('the page', () => {
   it('has one h1, the window chips as links with the current one marked, and the slot line', () => {
     draw();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    // M14.72: one word, Board, on the tab and the h1.
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Board$/);
+    // M14.72: the tab and the h1 say Board. Since M24 the h1 is the stage's sentence, and Board is read
+    // out before it.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Board: Lena leads\.$/);
     const nav = screen.getByRole('navigation', { name: 'Time window' });
     const links = within(nav).getAllByRole('link');
     // Three windows since M14.48: no month chip.
@@ -94,8 +118,7 @@ describe('the page', () => {
 describe('the ranked list and the settling section', () => {
   it('numbers the ranked rows and prints their Ratings in order (acceptance 7)', () => {
     draw(settlingBoard());
-    const ranked = screen.getAllByRole('list')[1] as HTMLElement;
-    const links = rowLinks(ranked);
+    const links = rowLinks(rankedList());
     expect(links).toHaveLength(8);
     const ratings = links.map(printedRating);
     expect(ratings).toEqual([...ratings].sort((a, b) => b - a));
@@ -164,7 +187,7 @@ describe('the ranked list and the settling section', () => {
     const board = workedWindowBoard('last-week');
     draw(board);
     const row = board.rows.find((candidate) => candidate.points !== null) as (typeof board.rows)[number];
-    const link = screen.getByRole('link', { name: new RegExp(row.name ?? 'Someone') });
+    const link = within(rankedSection()).getByRole('link', { name: new RegExp(row.name ?? 'Someone') });
     const [first, second] = Array.from(link.lastElementChild?.children ?? []);
     expect(first).toHaveTextContent(/^[+−±]\d+/);
     expect(second).toHaveTextContent(`${row.rating} Rating`);
@@ -175,15 +198,16 @@ describe('a row', () => {
   it('is one link to the player page, with no details, summary or nested link (the audit)', () => {
     const { container } = draw();
     expect(container.querySelector('details, summary')).toBeNull();
-    const lena = screen.getByRole('link', { name: /Lena/ });
+    const lena = within(rankedSection()).getByRole('link', { name: /Lena/ });
     expect(lena).toHaveAttribute('href', `/g/customs/p/${workedPuuid('Lena')}`);
     expect(within(lena).queryByRole('link')).toBeNull();
   });
 
   it('prints games and the record, and the window change signed with words for a screen reader', () => {
     draw(workedWindowBoard('last-week'));
-    const lena = screen.getByRole('link', { name: /Lena/ });
-    expect(lena).toHaveTextContent('6 games · 4W 2L');
+    const lena = within(rankedSection()).getByRole('link', { name: /Lena/ });
+    // A comma since M24: the row's line keeps its one middle dot for the settling chip.
+    expect(lena).toHaveTextContent('6 games, 4W 2L');
     expect(within(lena).getByText('58 points last week')).toBeInTheDocument();
     expect(lena).toHaveTextContent('+58');
   });
@@ -191,13 +215,15 @@ describe('a row', () => {
   it("marks the viewer's own row with the YOU sticker, and nobody else's", () => {
     draw(workedBoard(), { viewer: workedPuuid('Hana') });
     expect(screen.getAllByText('You')).toHaveLength(1);
-    expect(within(screen.getByRole('link', { name: /Hana/ })).getByText('You')).toBeInTheDocument();
+    expect(
+      within(within(rankedSection()).getByRole('link', { name: /Hana/ })).getByText('You'),
+    ).toBeInTheDocument();
   });
 
   it("prints a closed window's award titles on the winners' rows", () => {
     draw({ ...workedWindowBoard('last-week'), rows: badgedWindowRows() });
     expect(
-      within(screen.getByRole('link', { name: /Nadia/ })).getByText('Best off-role'),
+      within(within(rankedSection()).getByRole('link', { name: /Nadia/ })).getByText('Best off-role'),
     ).toBeInTheDocument();
   });
 });
@@ -213,7 +239,9 @@ describe('the sort select', () => {
     ).toEqual(['Rating', 'Games', 'Win rate']);
     const form = select.closest('form') as HTMLFormElement;
     expect(form).toHaveAttribute('method', 'get');
-    expect(form).toHaveAttribute('action', PATH);
+    // M24: the board's own path, landing on the list the select sorts (a GET form keeps the `#`).
+    expect(form).toHaveAttribute('action', `${PATH}#board-list`);
+    expect(new FormData(form).get('window')).toBe('all-time');
   });
 
   it('re-orders within each section and keeps the settling section below', () => {
@@ -221,8 +249,7 @@ describe('the sort select', () => {
       row.name === 'Yuki' ? { ...row, games: 500 } : row.name === 'Theo' ? { ...row, games: 400 } : row,
     );
     draw(workedBoard({ rows }), { sort: 'games' });
-    const ranked = screen.getAllByRole('list')[1] as HTMLElement;
-    expect(rowLinks(ranked)[0]).toHaveTextContent('Theo');
+    expect(rowLinks(rankedList())[0]).toHaveTextContent('Theo');
     const settling = screen
       .getByRole('heading', { name: 'Still settling' })
       .closest('section') as HTMLElement;
@@ -236,18 +263,99 @@ describe('same-name labels (M14.69)', () => {
       i === 0 ? { ...row, name: 'Ali', nameSuffix: '#EUW' } : row,
     );
     draw(workedBoard({ rows }));
-    const suffix = screen.getByText('#EUW');
+    const suffix = within(rankedSection()).getByText('#EUW');
     expect(suffix).toHaveClass('font-normal', 'text-muted-foreground');
     expect(suffix.parentElement).toHaveTextContent('Ali #EUW');
+    // The same label on the wing of the stage, after the name.
+    expect(wingRows('Places 1 to 9')[0]).toBe('1Ali #EUW21W 20L2088');
+  });
+});
+
+describe('the stage (M24)', () => {
+  it('says the first row to a visitor, with the first eighteen rows on two wings', () => {
+    draw();
+    expect(screen.getByText('Rating 2088 after 41 games.')).toBeInTheDocument();
+    const left = wingRows('Places 1 to 9');
+    expect(left).toHaveLength(9);
+    // The place, the name, the record and the number the list prints.
+    expect(left[0]).toBe('1Lena21W 20L2088');
+    expect(wingRows('Place 10')).toEqual(['10Yuki12W 12L1134']);
+  });
+
+  it("says the viewer's place and the gap to the row above, and marks their row", () => {
+    draw(workedBoard(), { viewer: workedPuuid('Hana') });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Board: You’re 7th\.$/);
+    // Omar is 6th on 1469, Hana 7th on 1434.
+    expect(screen.getByText('35 points behind Omar.')).toBeInTheDocument();
+    const mine = within(wing('Places 1 to 9'))
+      .getAllByRole('listitem')
+      .filter((row) => row.textContent?.includes('(you)'));
+    expect(mine.map((row) => row.textContent)).toEqual(['7Hana (you)19W 18L1434']);
+  });
+
+  it('prints signed week points on a week, as the list does', () => {
+    draw(workedWindowBoard('this-week'));
+    expect(wingRows('Places 1 to 9')[0]).toBe('1Lena4W 2L+58');
+  });
+
+  it('puts the settling rows after the places with no number, and says how far along they are', () => {
+    draw(settlingBoard());
+    expect(wingRows('Places 1 to 8, then still settling')[8]).toBe('Nadia4 of 101266');
+    expect(wingRows('Still settling')).toEqual(['Yuki9 of 101134']);
+  });
+
+  it('says Still settling to a viewer with no place yet, and how many games are left', () => {
+    draw(settlingBoard(), { viewer: workedPuuid('Nadia') });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Board: Still settling\.$/);
+    expect(screen.getByText('6 more rated games and you get a place.')).toBeInTheDocument();
+  });
+
+  it("brings a viewer from further down onto the right wing's last line, with their real place", () => {
+    draw(bigBoard(150), { viewer: 'puuid-122' });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Board: You’re 123rd\.$/);
+    expect(screen.getByText('3 points behind Player Number 121.')).toBeInTheDocument();
+    const right = wingRows('Places 10 to 17, then you in 123rd');
+    expect(right).toHaveLength(9);
+    expect(right[8]).toMatch(/^123Player Number 122 \(you\)/);
+  });
+
+  it('stays in the order of the board under another sort: the wings print places', () => {
+    const { unmount } = draw(workedBoard());
+    const before = wingRows('Places 1 to 9');
+    unmount();
+    draw(workedBoard(), { sort: 'games', viewer: workedPuuid('Hana') });
+    expect(wingRows('Places 1 to 9').map((row) => row?.replace(' (you)', ''))).toEqual(before);
+    // The list under it is the one that is sorted: Bilal has the most games.
+    expect(rowLinks(rankedList())[0]).toHaveTextContent('Bilal');
+  });
+
+  it('leaves a free right wing to the count of rated games when nine rows or fewer are on the board', () => {
+    draw(workedBoard({ rows: workedBoardRows().slice(0, 4) }));
+    expect(screen.queryByRole('list', { name: /Places? 10/ })).not.toBeInTheDocument();
+    expect(screen.getByText('312')).toBeInTheDocument();
+    expect(screen.getByText('rated games')).toBeInTheDocument();
+  });
+
+  it('is links only: one link a row, the windows as links, no button on a screen', () => {
+    draw(workedWindowBoard('this-week'), { viewer: workedPuuid('Hana') });
+    for (const name of ['Places 1 to 9', 'Place 10']) {
+      for (const row of within(wing(name)).getAllByRole('listitem')) {
+        expect(within(row).getAllByRole('link')).toHaveLength(1);
+        expect(within(row).queryByRole('button')).toBeNull();
+      }
+    }
+    const nav = screen.getByRole('navigation', { name: 'Time window' });
+    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+    expect(within(nav).queryByRole('button')).toBeNull();
   });
 });
 
 describe('the empty states', () => {
   it('says the board fills in after the first game, for a group with no rated game', () => {
     draw({ ...workedBoard(), rows: [], range: null, games: 0, everRated: false, notPlayed: 4 });
-    expect(
-      screen.getByText("No rated games yet. The board fills in after your first Summoner's Rift game."),
-    ).toBeInTheDocument();
+    // The same two sentences as before M24, the first as the stage's h1 and the second under it.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Board: No rated games yet\.$/);
+    expect(screen.getByText("The board fills in after your first Summoner's Rift game.")).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
@@ -307,16 +415,22 @@ function bigBoard(count: number): BoardModel {
 describe('long boards', () => {
   it('pages at 100 rows and numbers on from 101', () => {
     draw(bigBoard(150), { page: 2 });
-    const ranked = screen.getAllByRole('list')[1] as HTMLElement;
-    const links = rowLinks(ranked);
+    const links = rowLinks(rankedList());
     expect(links).toHaveLength(50);
     expect(links[0]).toHaveTextContent(/Rank 101,/);
     const pages = screen.getByRole('navigation', { name: 'Board pages' });
     expect(within(pages).getByText('Page 2 of 2')).toBeInTheDocument();
+    // M24: a page change lands on the list (`#board-list`), not back on the stage.
     expect(within(pages).getByRole('link', { name: 'Previous 100' })).toHaveAttribute(
       'href',
-      `${PATH}?window=all-time`,
+      `${PATH}?window=all-time#board-list`,
     );
+  });
+
+  it('keeps the first eighteen places on the stage whatever the page', () => {
+    draw(bigBoard(150), { page: 2 });
+    expect(wingRows('Places 1 to 9')[0]).toMatch(/^1Player Number 0/);
+    expect(wingRows('Places 10 to 18')[8]).toMatch(/^18Player Number 17/);
   });
 
   it('has no pagination under 100 rows', () => {

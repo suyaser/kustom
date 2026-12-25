@@ -1,6 +1,7 @@
 /*
- * Kustom 2.0, "Floodlit Slate" (docs/05-design.md): tokens, the Tailwind v4 mapping and the base
- * styles for every page (M14.1; global since M14.25, when the 1.0 stylesheets were deleted).
+ * Kustom, "the hall" (docs/05-design.md section 16, M24): tokens, the Tailwind v4 mapping and the base
+ * styles for every page (M14.1; global since M14.25, when the 1.0 stylesheets were deleted). The hall
+ * itself (the 3D stage on the group's tabs) has its own sheet, `_hall/hall.css`, imported below.
  *
  * How it is put together:
  *
@@ -24,11 +25,18 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "tw-animate-css";
+@import "./_hall/hall.css" layer(components);
+@import "./_hall/board.css" layer(components);
+@import "./_hall/games.css" layer(components);
+@import "./_hall/stats.css" layer(components);
+@import "./_hall/you.css" layer(components);
+@import "./_hall/picks.css" layer(components);
 
 @source "../components";
 @source "./(dev)";
 @source "./(group)";
 @source "./_tonight";
+@source "./_hall";
 @source "./_mode";
 @source "./_games";
 @source "./_stats";
@@ -42,6 +50,34 @@
 
 /* Night is the default token set, so components never branch on theme. `day:` exists for rare
    art-direction fixes only (05-design.md 2.4). There is deliberately no `dark:` variant. */
+/* The hall's metre and lens (app/_hall/hall.css): lengths, so a screen's children inherit pixels and not a
+   container unit that would mean something else inside that screen. */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --f {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1000px;
+}
+@property --mon {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --pitch {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --yaw {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
 @custom-variant day (&:where([data-theme="day"], [data-theme="day"] *));
 
 /* The four Radix state variants the kept shadcn components use (shadcn ships them in
@@ -59,37 +95,35 @@
  * Ramp steps: 0 page, 1 card, 2 raised, 3 border, 5 strong border, 7 muted text, 9 text.
  * ------------------------------------------------------------------------------------------- */
 :root {
-  /* Night neutrals: Floodlit 1.0's deep blue-black (the user's pick, 2026-10-04). The name stayed
-     `slate` so nothing that reads a step had to move; the values are 1.0's, with muted and the
-     strong step lifted to clear AA (05-design.md 3.2). */
-  --p-slate-0: #05070c;
-  --p-slate-1: #0c121a;
-  --p-slate-2: #141b28;
-  --p-slate-3: #2a3344;
-  --p-slate-5: #66738a;
-  --p-slate-7: #8b98ad;
+  /* Night: the hall with the lights down. The name stayed `slate` so nothing that reads a step moves. */
+  --p-slate-0: #05080e;
+  --p-slate-1: #0f1622;
+  --p-slate-2: #1a2333;
+  --p-slate-3: #2a3548;
+  --p-slate-5: #6a778e;
+  --p-slate-7: #a9b4c5;
   --p-slate-9: #f4f7fc;
 
-  --p-paper-0: #e9edf2;
-  --p-paper-1: #ffffff;
-  --p-paper-2: #eef1f5;
-  --p-paper-3: #a9b3c1;
-  --p-paper-5: #7d8898;
-  --p-paper-7: #434c5a;
-  --p-paper-9: #0e1116;
+  /* Day: the same hall with the roof open. */
+  --p-paper-0: #e4eaf2;
+  --p-paper-1: #f6f9fd;
+  --p-paper-2: #d5deea;
+  --p-paper-3: #b6c1d1;
+  --p-paper-5: #6d7989;
+  --p-paper-7: #434d5d;
+  --p-paper-9: #0a0e16;
 
-  --p-azure-400: #2e9bff;
-  --p-azure-700: #1563cf;
-  --p-vermilion-400: #ff6b35;
-  --p-vermilion-700: #b5390b;
-
-  --p-amber-400: #ffcf66;
-  --p-amber-800: #7a4f00;
+  /* The two sides, as the LED panels light them: white words sit on both at 5:1 and up. The `ink`
+     steps are the same two as text on the page. */
+  --p-blue-500: #1d54ff;
+  --p-blue-300: #8fb0ff;
+  --p-blue-700: #1847d6;
+  --p-red-500: #dc142a;
+  --p-red-300: #ff8e98;
+  --p-red-700: #ab0d1f;
 
   --p-rose-400: #ff6b8a;
   --p-rose-700: #b4123c;
-
-  --p-ink: #10141b;
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -105,29 +139,26 @@
   --card: var(--p-slate-1);
   --card-foreground: var(--p-slate-9);
   --raised: var(--p-slate-2);
-  --primary: var(--p-amber-400);
-  --primary-foreground: var(--p-ink);
-  --primary-text: var(--p-amber-400);
-  --primary-fill: var(--p-amber-400);
-  --on-primary-fill: var(--p-ink);
+  /* One accent, and it is light itself: white is always you, or what you chose. */
+  --primary: var(--p-slate-9);
+  --primary-foreground: var(--p-paper-9);
+  --primary-text: var(--p-slate-9);
+  --primary-fill: var(--p-slate-9);
+  --on-primary-fill: var(--p-paper-9);
   --muted-foreground: var(--p-slate-7);
   --destructive: var(--p-rose-400);
   --border: var(--p-slate-3);
   --border-strong: var(--p-slate-5);
   --input: var(--p-slate-5);
-  --team-blue: var(--p-azure-400);
-  --team-red: var(--p-vermilion-400);
-  --on-team: var(--p-ink);
-  --stripe: rgb(16 20 27 / 0.16);
-  --you-wash-amount: 9%;
-  --scrim: rgb(0 0 0 / 0.64);
-  /* 7.3's floodlight: 1.0's two corner lamps (azure top-left, amber top-right, so neither side's
-     colour owns the light) and its 48px pitch grid, painted by `bg-page` over --background. */
-  --page-light:
-    radial-gradient(90% 760px at 8% -140px, rgb(46 155 255 / 0.16), transparent 58%) no-repeat,
-    radial-gradient(80% 700px at 96% -120px, rgb(255 207 102 / 0.12), transparent 52%) no-repeat,
-    repeating-linear-gradient(0deg, transparent 0 47px, rgb(244 247 252 / 0.04) 47px 48px),
-    repeating-linear-gradient(90deg, transparent 0 47px, rgb(244 247 252 / 0.04) 47px 48px);
+  --team-blue: var(--p-blue-500);
+  --team-red: var(--p-red-500);
+  --team-blue-ink: var(--p-blue-300);
+  --team-red-ink: var(--p-red-300);
+  --on-team: #ffffff;
+  --stripe: rgb(255 255 255 / 0.07);
+  --you-wash-amount: 13%;
+  --scrim: rgb(1 2 4 / 0.72);
+  --page-light: radial-gradient(110% 560px at 50% -180px, rgb(150 178 226 / 0.1), transparent 64%) no-repeat;
 }
 
 [data-theme="day"] {
@@ -138,24 +169,25 @@
   --card: var(--p-paper-1);
   --card-foreground: var(--p-paper-9);
   --raised: var(--p-paper-2);
-  --primary: var(--p-amber-800);
+  --primary: #0b111d;
   --primary-foreground: var(--p-paper-1);
-  --primary-text: var(--p-amber-800);
-  --primary-fill: var(--p-amber-400);
-  --on-primary-fill: var(--p-ink);
+  --primary-text: var(--p-paper-9);
+  --primary-fill: #0b111d;
+  --on-primary-fill: var(--p-paper-1);
   --muted-foreground: var(--p-paper-7);
   --destructive: var(--p-rose-700);
   --border: var(--p-paper-3);
   --border-strong: var(--p-paper-5);
-  --input: var(--p-paper-5); /* = --border-strong: 3.59 on card, 3.05 on page (6.15, WCAG 1.4.11) */
-  --team-blue: var(--p-azure-700);
-  --team-red: var(--p-vermilion-700);
-  --on-team: var(--p-paper-1);
-  --stripe: rgb(0 0 0 / 0.2);
-  --you-wash-amount: 18%;
+  --input: var(--p-paper-5);
+  --team-blue: var(--p-blue-500);
+  --team-red: var(--p-red-500);
+  --team-blue-ink: var(--p-blue-700);
+  --team-red-ink: var(--p-red-700);
+  --on-team: #ffffff;
+  --stripe: rgb(255 255 255 / 0.1);
+  --you-wash-amount: 12%;
   --scrim: rgb(14 17 22 / 0.48);
-  /* Day keeps its one centred amber glow. */
-  --page-light: radial-gradient(110% 380px at 50% -140px, rgb(122 79 0 / 0.05), transparent 72%) no-repeat;
+  --page-light: linear-gradient(rgb(255 255 255 / 0.55), transparent 420px) no-repeat;
 }
 
 /* Derived and aliased roles. Re-declared at every theme boundary, because a custom property that
@@ -171,8 +203,8 @@
   --accent: var(--raised);
   --accent-foreground: var(--foreground);
   --ring: var(--foreground);
-  --team-blue-tint: color-mix(in srgb, var(--team-blue) 12%, var(--card));
-  --team-red-tint: color-mix(in srgb, var(--team-red) 12%, var(--card));
+  --team-blue-tint: color-mix(in srgb, var(--team-blue) 24%, var(--card));
+  --team-red-tint: color-mix(in srgb, var(--team-red) 24%, var(--card));
   --hatch: repeating-linear-gradient(135deg, var(--stripe) 0 4px, transparent 4px 9px);
   --hatch-strong: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.28) 0 4px, transparent 4px 9px);
   --side-block-shade: rgb(0 0 0 / 0.14);
@@ -202,14 +234,15 @@
   --card-pad: 16px;
   --rail-w: 340px;
 
-  --fs-2xs: 0.8125rem; /* 13, the floor */
-  --fs-xs: 0.9375rem; /* 15 */
-  --fs-sm: 1rem; /* 16 */
-  --fs-base: 1.0625rem; /* 17 */
-  --fs-md: 1.1875rem; /* 19 */
-  --fs-lg: 1.4375rem; /* 23 -> 26 */
-  --fs-xl: 2rem; /* 32 */
-  --fs-display: 2.875rem; /* 46 -> 64 */
+  --fs-2xs: 0.875rem; /* 14, the floor */
+  --fs-xs: 1rem; /* 16 */
+  --fs-sm: 1.0625rem; /* 17 */
+  --fs-base: 1.125rem; /* 18: read at arm's length by people over thirty */
+  --fs-md: 1.3125rem; /* 21 */
+  --fs-lg: 1.625rem; /* 26 -> 30 */
+  --fs-xl: 2.375rem; /* 38 */
+  --fs-display: 3.25rem; /* 52 -> 72 */
+  --fs-tab: 1.375rem; /* 22 -> 26: the five places */
 
   --dur-press: 80ms;
   --dur-fast: 140ms;
@@ -228,128 +261,46 @@
     --winbar-h: 60px;
     --winbar-h-compact: 44px;
     --card-pad: 20px;
-    --fs-lg: 1.625rem; /* 26 */
-    --fs-display: 4rem; /* 64 */
+    --fs-lg: 1.875rem; /* 30 */
+    --fs-display: 4.5rem; /* 72 */
+    --fs-tab: 1.625rem; /* 26 */
   }
 }
 
-/* The fallback faces (05-design.md 4.1 and 7.3), one per face, measured at the instance the app draws
-   rather than at the font's default (next/font's automatic fallback would measure Martian at wdth 112.5
-   and Archivo at wdth 100, far wider than the text on screen), so the swap neither moves the team card
-   nor rewraps a headline. `app/fonts.ts` sets `adjustFontFallback: false` on every face for that reason.
-   Overrides are hhea ascent / descent / gap per upm, divided by size-adjust. Android has no Arial; it
-   falls through to an unmatched system-ui, which is the accepted residue (do not add guessed Roboto). */
-
-/* text: Atkinson at wght 400 against Arial, lower-case letter frequency. */
+/* The fallback faces (05-design.md 4.1), one per face, measured at the weight the app draws rather than
+   at the font's default, so the swap neither moves a row nor rewraps a headline. `app/fonts.ts` sets
+   `adjustFontFallback: false` on both for that reason. Overrides are hhea ascent / descent per upm,
+   divided by size-adjust. Android has no Arial; it falls through to system-ui, the accepted residue. */
 @font-face {
-  font-family: "Atkinson Fallback";
+  font-family: "Sofia Fallback";
   src: local("Arial"), local("ArialMT");
-  size-adjust: 100.07%;
-  ascent-override: 98.33%;
-  descent-override: 31.58%;
-  line-gap-override: 0%;
-}
-
-/* mono: Martian is monospaced, so it is matched against a monospaced local face, Courier New (0.600 em
-   for every glyph; Windows, macOS, iOS), and letters and digits match at once: an Arial fallback matched
-   on digits drew the leaderboard's `settling · 4/10` chip 10% narrower and every settling row rewrapped
-   on swap. Martian's advance moves with its width axis (0.600 em at wdth 75, +0.004 em per step, 0.700
-   at 100), so there is one face per `font-stretch` the app draws; the browser matches the descriptor
-   (nearest narrower first) and never stretches a local face. hhea 1000 / -200 / 0 per 1000. */
-@font-face {
-  font-family: "Martian Fallback";
-  src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 75%;
-  size-adjust: 99.98%;
-  ascent-override: 100.02%;
-  descent-override: 20%;
+  size-adjust: 97.88%;
+  ascent-override: 91.95%;
+  descent-override: 30.65%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Martian Fallback";
-  src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 78%;
-  size-adjust: 101.98%;
-  ascent-override: 98.06%;
-  descent-override: 19.61%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Martian Fallback";
-  src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 82%;
-  size-adjust: 104.65%;
-  ascent-override: 95.56%;
-  descent-override: 19.11%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Martian Fallback";
-  src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 85%;
-  size-adjust: 106.65%;
-  ascent-override: 93.76%;
-  descent-override: 18.75%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Martian Fallback";
-  src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 88%;
-  size-adjust: 108.65%;
-  ascent-override: 92.04%;
-  descent-override: 18.41%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Martian Fallback";
-  src: local("Courier New"), local("CourierNewPSMT");
-  font-stretch: 100%;
-  size-adjust: 116.65%;
-  ascent-override: 85.73%;
-  descent-override: 17.15%;
-  line-gap-override: 0%;
-}
-
-/* display: matched on upper case (the face is upper case only) against Arial Bold's upper case, so the
-   fallback headline wraps where the real one does. wdth 62 (the headline) is section 4.1's value; wdth 70
-   (side tiles, pills, bar labels) scales it by Archivo's own upper-case width ratio at wght 900, 0.5446 /
-   0.4899 em. hhea 878 / -210 / 0 per 1000. */
-@font-face {
-  font-family: "Archivo Fallback";
+  font-family: "Sofia Condensed Fallback";
   src: local("Arial Bold"), local("Arial-BoldMT");
-  font-weight: 800 900;
-  font-stretch: 62%;
-  size-adjust: 70.83%;
-  ascent-override: 123.95%;
-  descent-override: 29.65%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Archivo Fallback";
-  src: local("Arial Bold"), local("Arial-BoldMT");
-  font-weight: 800 900;
-  font-stretch: 70%;
-  size-adjust: 78.74%;
-  ascent-override: 111.51%;
-  descent-override: 26.67%;
+  size-adjust: 64.47%;
+  ascent-override: 139.6%;
+  descent-override: 46.53%;
   line-gap-override: 0%;
 }
 
-/* The three faces, as runtime variables any CSS can read. next/font sets two variables per face on
-   <html> (app/fonts.ts: `--font-{text,mono,display}-core`, preloaded, and `-rest`, fetched only for a
-   glyph outside the core's unicode-range); these stack them under the documented names: core, rest,
-   then the fallback face. Unlayered on purpose: it must win over Tailwind's theme layer, which may emit
-   the same names as self-references. */
+/* The two faces, as runtime variables any CSS can read. next/font sets two variables per face on <html>
+   (app/fonts.ts: `--font-{text,display}-core`, preloaded, and `-rest`, fetched only for a glyph outside
+   the core's unicode-range); these stack them under the documented names: core, rest, then the fallback
+   face. Numbers are the text face with its tabular figures, so `--font-mono` is that face too.
+   Unlayered on purpose: it must win over Tailwind's theme layer, which may emit the same names as
+   self-references. */
 :root {
   --font-text:
-    var(--font-text-core), var(--font-text-rest), "Atkinson Fallback", system-ui, -apple-system, "Segoe UI",
+    var(--font-text-core), var(--font-text-rest), "Sofia Fallback", system-ui, -apple-system, "Segoe UI",
     Roboto, sans-serif;
-  --font-mono:
-    var(--font-mono-core), var(--font-mono-rest), "Martian Fallback", ui-monospace, "SF Mono", Menlo,
-    Consolas, monospace;
+  --font-mono: var(--font-text);
   --font-display:
-    var(--font-display-core), var(--font-display-rest), "Archivo Fallback", "Arial Narrow", system-ui,
+    var(--font-display-core), var(--font-display-rest), "Sofia Condensed Fallback", "Arial Narrow", system-ui,
     sans-serif;
 }
 
@@ -387,6 +338,8 @@
   --color-team-red: var(--team-red);
   --color-team-blue-tint: var(--team-blue-tint);
   --color-team-red-tint: var(--team-red-tint);
+  --color-team-blue-ink: var(--team-blue-ink);
+  --color-team-red-ink: var(--team-red-ink);
   --color-on-team: var(--on-team);
   --color-you-wash: var(--you-wash);
   --color-live: var(--live);
@@ -424,20 +377,21 @@
   --animate-live: live-pulse 2s ease-in-out infinite;
 }
 
-/* Not inline: literal values, so Tailwind emits the variables and the rounded-* utilities. */
+/* Not inline: literal values, so Tailwind emits the variables and the rounded-* utilities. Every corner
+   is square, like the panels in the hall: one shape for the whole site. */
 @theme {
   --radius-*: initial;
-  --radius-card: 8px;
-  --radius-control: 6px;
-  --radius-chip: 4px;
-  /* shadcn's stock classes read these; aliased so they land on our three steps. */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
+  --radius-card: 0px;
+  --radius-control: 0px;
+  --radius-chip: 0px;
+  /* shadcn's stock classes read these; aliased so they land on our one step. */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
 }
 
-/* The page surface with 7.3's light (`--page-light`: Night's lamps and grid, Day's glow). On the
+/* The page surface with its light (`--page-light`). On the
    element that is the page (the shell, the kit), never on every 2.0 root: the bars and dialogs are
    roots too, and carry their own surface. */
 @utility bg-page {
@@ -654,7 +608,7 @@
     }
   }
 
-  :where(.num) {
+  :where(.num, .font-mono) {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
@@ -666,9 +620,7 @@
     outline: none;
   }
 
-  /* 4.1: visually hidden text is still shaped, so it still requests the webfont its glyphs fall in.
-     Inside the display face it would ask for lower case (the team card heading's `Blue team` sits
-     under the visible `BLUE`) and pull display rest, 48 KB, onto every tonight page with teams. It is
+  /* 4.1: visually hidden text is still shaped, so it still requests the webfont its glyphs fall in. It is
      never seen, so it uses a local face and requests nothing. */
   :where(.sr-only) {
     font-family: system-ui, sans-serif;

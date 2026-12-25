@@ -4,10 +4,12 @@ import { winLossLabel } from '@/lib/board/copy';
 import {
   BEST_TOGETHER,
   DUOS_HEADING,
+  lastMeetingWon,
   NO_DUOS,
   noRoleFootnote,
   pairLabel,
   percentLabel,
+  scoreSaid,
   WORST_TOGETHER,
 } from '@/lib/stats/copy';
 import { matchDetail } from '@/lib/stats/funCopy';
@@ -26,7 +28,6 @@ import {
   LANES_INTRO,
   LAST_MEETING,
   LOCKS_HEADING,
-  lastMeetingLine,
   NO_ALLIES,
   NO_ENEMIES,
   NO_FORM,
@@ -54,7 +55,6 @@ import {
   VERSUS_INTRO,
   VERSUS_WORD,
   versusKdaLine,
-  versusScore,
 } from '@/lib/versus/copy';
 import type { HeadToHead, LaneMatchup, VersusView } from '@/lib/versus/types';
 import {
@@ -76,6 +76,9 @@ import {
  * **the one duos block** in the app (best and worst together, and nemesis: it replaces 1.0's
  * Stats → Duos and Fun → Friends and enemies, whose `Best duo` list was the same pairs a second
  * time), lane bully, dead heat and the five lane wars. Rift only, as `/1v1` always was.
+ *
+ * The sheet under the three screens since M24 (docs/05-design.md 16.4): the stage shows the pair in the
+ * URL, and Pick two, first here, is what writes it.
  */
 export function VersusSegment({
   versus,
@@ -94,7 +97,9 @@ export function VersusSegment({
 }) {
   return (
     <>
-      <p className="text-sm text-pretty text-muted-foreground">{VERSUS_INTRO}</p>
+      <p className="pt-1 pb-4 text-sm text-pretty text-muted-foreground lg:[column-span:all]">
+        {VERSUS_INTRO}
+      </p>
       <PickTwo versus={versus} links={links} action={action} />
       <Duos stats={stats} fun={fun} links={links} />
       <Matchups
@@ -152,10 +157,14 @@ function PickTwo({ versus, links, action }: { versus: VersusView; links: StatsLi
     </NativeSelectOption>
   ));
   return (
-    <StatSection roasts={links.roasts} id="pick" title={PICK_HEADING} intro={PICK_INTRO}>
-      <form method="get" action={action} className="flex flex-col gap-3 px-(--card-pad) pb-(--card-pad)">
+    <StatSection roasts={links.roasts} id="pick" title={PICK_HEADING} intro={PICK_INTRO} wide>
+      <form
+        method="get"
+        action={action}
+        className="flex flex-col gap-3 px-(--card-pad) pb-(--card-pad) lg:flex-row lg:items-end"
+      >
         <input type="hidden" name="window" value={versus.window} />
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-end">
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-end lg:flex-1">
           <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="pick-a" className="text-xs font-bold text-muted-foreground">
               {PICK_LEFT}
@@ -196,16 +205,16 @@ function Series({ series, links }: { series: HeadToHead; links: StatsLinks }) {
   const a = renderWebName(series.a.name);
   const b = renderWebName(series.b.name);
   return (
-    <div className="flex flex-col">
-      <div className="flex flex-col gap-2 px-(--card-pad) py-3">
+    <div className="flex flex-col lg:grid lg:grid-cols-2 lg:gap-x-5">
+      <div className="flex flex-col gap-2 px-(--card-pad) py-4 lg:col-span-2">
         <p className="text-lg leading-tight font-bold text-balance">{series.verdict}</p>
         {/* Below 768 the two names and the score stack, full width, so a long Riot ID never breaks mid-word. */}
-        <p className="flex flex-col gap-1 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center md:gap-3">
+        <p className="flex flex-col gap-1 text-base md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center md:gap-4">
           <span className="min-w-0">
             <PlayerName player={series.a} links={links} />
           </span>
           <span className="num text-xl font-bold">
-            <span aria-hidden="true">{versusScore(series.aWins, series.bWins)}</span>
+            <span aria-hidden="true">{scoreSaid(series.aWins, series.bWins)}</span>
             <span className="sr-only">
               {a} {series.aWins}, {b} {series.bWins}
             </span>
@@ -225,9 +234,9 @@ function Series({ series, links }: { series: HeadToHead; links: StatsLinks }) {
               detail={
                 series.lastMeeting === null
                   ? NO_LAST
-                  : lastMeetingLine(
+                  : lastMeetingWon(
                       matchDetail(series.lastMeeting.startedAt, series.lastMeeting.durationS),
-                      series.lastMeeting.winner.name,
+                      renderWebName(series.lastMeeting.winner.name),
                     )
               }
             />

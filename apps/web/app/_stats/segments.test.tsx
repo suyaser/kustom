@@ -282,24 +282,68 @@ describe('StatsFrame', () => {
   };
 
   it('is one h1, three segments as links with aria-current, the window carried', () => {
-    frame('records', { window: 'last-week' }, 'Sunday 30 Aug to Saturday 5 Sep');
+    const { container } = frame('records', { window: 'last-week' }, 'Sunday 30 Aug to Saturday 5 Sep');
+    // The h1 is on the stage (M24). With no stage of its own the frame puts up the tab's name.
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Stats']);
+    expect(screen.getByRole('heading', { level: 1 }).closest('[data-slot="stage"]')).not.toBeNull();
     const segments = screen.getByRole('navigation', { name: 'Section' });
+    // The three segments are the stage's choice (`.st-seg`), and still plain links.
+    expect(segments).toHaveClass('st-seg');
+    expect(segments.closest('[data-slot="stage"]')).not.toBeNull();
     expect(within(segments).getByRole('link', { name: 'Records' })).toHaveAttribute('aria-current', 'page');
+    expect(within(segments).getByRole('link', { name: 'Champions' })).not.toHaveAttribute('aria-current');
     expect(within(segments).getByRole('link', { name: '1v1' })).toHaveAttribute(
       'href',
       '/g/x/stats/1v1?window=last-week',
     );
-    expect(
-      within(screen.getByRole('navigation', { name: 'Window' })).getByRole('link', { name: 'Last week' }),
-    ).toHaveAttribute('aria-current', 'page');
-    // The board's slot line (design round 2): the window bold, then range and count, numbers mono.
+    // The windows are the sheet's first line, so they show above the bar from the start.
+    const windows = screen.getByRole('navigation', { name: 'Window' });
+    expect(windows.closest('.sheet-peek')).not.toBeNull();
+    expect(within(windows).getByRole('link', { name: 'Last week' })).toHaveAttribute('aria-current', 'page');
+    // The board's slot line (design round 2): the range and the count, numbers mono. The window's
+    // own name is the chip that is on (M24: one dot in the line).
     const slot = screen.getByText(
-      (_, el) =>
-        el?.tagName === 'P' && el.textContent === 'Last week · Sunday 30 Aug to Saturday 5 Sep · 12 games',
+      (_, el) => el?.tagName === 'P' && el.textContent === 'Sunday 30 Aug to Saturday 5 Sep · 12 games',
     );
-    expect(within(slot).getByText('Last week').tagName).toBe('SPAN');
     expect(within(slot).getByText('12')).toHaveClass('num');
+    // The body is in the sheet, under the stage.
+    expect(screen.getByText('body').closest('[data-slot="sheet"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="stage"] ~ [data-slot="sheet"]')).not.toBeNull();
+  });
+
+  it('puts the segment’s own stage up in place of the plain one, and still has one h1', () => {
+    const state = parseStatsParams('champions', {});
+    render(
+      <StatsFrame
+        segment="champions"
+        segmentHref={(target) => segmentHref('/g/x/stats', state, target)}
+        window={state.window}
+        windowHref={(window) => windowHref('/g/x/stats', state, window)}
+        mode={{ selected: 'sr', href: (mode) => `/g/x/stats/champions?mode=${mode}` }}
+        range="first game 8 Sep 2025"
+        games={12}
+        capped
+        cap={2_000}
+        stage={
+          <section data-slot="stage">
+            <h1>Shen, picked 12 times in 40 games.</h1>
+          </section>
+        }
+      >
+        <p>body</p>
+      </StatsFrame>,
+    );
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
+      'Shen, picked 12 times in 40 games.',
+    ]);
+    // The map chips and the cap line stay with the windows, in the sheet.
+    const map = screen.getByRole('navigation', { name: 'Map' });
+    expect(map.closest('[data-slot="sheet"]')).not.toBeNull();
+    expect(within(map).getByRole('link', { name: 'ARAM' })).toHaveAttribute(
+      'href',
+      '/g/x/stats/champions?mode=aram',
+    );
+    expect(screen.getByText('Showing the most recent 2000 games.')).toBeInTheDocument();
   });
 
   it.each(['records', 'versus'] as const)(
@@ -318,10 +362,27 @@ describe('StatsFrame', () => {
 
   it("says the window's empty sentence and draws no body on a window with no games", () => {
     frame('versus', {}, null);
-    expect(screen.getByText('No games yet.')).toBeInTheDocument();
+    // Once, as the page's h1 on the stage; the segment's own stage is not drawn.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('No games yet.');
+    expect(screen.getAllByText('No games yet.')).toHaveLength(1);
     expect(screen.queryByText('body')).not.toBeInTheDocument();
     // All time already: no `See all time`.
     expect(screen.queryByRole('link', { name: 'See all time' })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Map' })).not.toBeInTheDocument();
+    // The segments and the windows are still there to leave by.
+    expect(screen.getByRole('navigation', { name: 'Section' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Window' })).toBeInTheDocument();
+  });
+
+  it('offers All time as the one action on an empty week, at the cup on Records', () => {
+    frame('records', { window: 'this-week' }, null);
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1).toHaveTextContent('No games this week yet.');
+    expect(h1.closest('[data-slot="stage"]')).toHaveAttribute('data-place', 'records');
+    expect(h1.closest('.st-plaque')).not.toBeNull();
+    const all = screen.getAllByRole('link', { name: 'See all time' });
+    expect(all).toHaveLength(1);
+    expect(all[0]).toHaveAttribute('href', '/g/x/stats?window=all-time');
+    expect(screen.queryByText('body')).not.toBeInTheDocument();
   });
 });

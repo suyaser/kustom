@@ -17,7 +17,8 @@ import {
 /**
  * Stats → Champions (M14.17): who plays what. `/fun`'s champion half: fear bans, most banned
  * (Rift only, ARAM has no draft), most picked, and who they lock (one-trick, always a new champ).
- * Nothing here appears in Records or 1v1.
+ * Nothing here appears in Records or 1v1. The sheet under the three screens since M24 (docs/05-design.md
+ * 16.4): the wings show the top five of the two champion lists, and the lists are whole here.
  */
 export function ChampionsSegment({ fun, links }: { fun: FunFactsView; links: StatsLinks }) {
   const rift = fun.queue === 'sr';
@@ -31,7 +32,7 @@ export function ChampionsSegment({ fun, links }: { fun: FunFactsView; links: Sta
       {noBans ? (
         <>
           {picked}
-          <p className="rounded-card border border-dashed border-border-strong p-(--card-pad) text-sm text-muted-foreground">
+          <p className="mb-3 break-inside-avoid bg-card p-(--card-pad) text-sm text-muted-foreground">
             {NO_DRAFT_BANS}
           </p>
         </>
@@ -130,9 +131,9 @@ function Pool({ pool, links }: { pool: FunPool; links: StatsLinks }) {
                   >
                     {seeChampsLabel(row.champs.length)}
                   </summary>
-                  <ul className="flex flex-col gap-1 pb-1">
+                  <ul className="flex flex-col gap-1.5 pb-1">
                     {row.champs.map((champ) => (
-                      <li key={champ.championId} className="flex justify-between gap-3 text-sm">
+                      <li key={champ.championId} className="flex justify-between gap-4 text-sm">
                         <span>{champ.champion}</span>
                         <span className="num text-muted-foreground">{champ.valueLabel}</span>
                       </li>

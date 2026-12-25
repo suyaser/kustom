@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { EntityLink } from '@/components/links/EntityLink';
 import { FairnessReceipt, PreGameReceipt } from '@/components/receipt';
 import { Chip } from '@/components/ui/chip';
-import { NumText } from '@/components/ui/num-text';
 import { SideGlyph } from '@/components/ui/side-glyph';
 import { WhyButton, WhyPanel, WhyScope } from '@/components/why/why-scope';
 import { subjectFor, WhyText } from '@/components/why/why-text';
@@ -19,9 +18,9 @@ import {
   COL_GOLD,
   COL_KDA,
   COL_VISION,
+  GAME_SHEET_LABEL,
   GAMES_MODE_LABELS,
-  REMAKE,
-  resultForWinner,
+  NO_VALUE,
   SCOREBOARD_LABEL,
   teamTitle,
   voidedNote,
@@ -29,19 +28,30 @@ import {
   YOU_WORD,
 } from '@/lib/games/copy';
 import type { DetailSeat, DetailTeam, GameDetailView } from '@/lib/games/detail';
+import { gameStage } from '@/lib/games/stage';
 import type { PageGroup } from '@/lib/groups/pageGroup';
 import { groupHref } from '@/lib/nav';
 import { NO_ODDS } from '@/lib/receipt/copy';
 import { SIDE_LABELS } from '@/lib/stats/copy';
 import { renderWebName } from '@/lib/tonight/copy';
+import { NAME_ROW_BLUE, NAME_ROW_RED } from '@/lib/tonight/screenCopy';
+import { LANE_WORD } from '@/lib/tonight/words';
 import { cn } from '@/lib/utils';
+import { Mid, Say, saySize, Wing } from '../_hall/parts';
+import { Sheet } from '../_hall/Sheet';
+import { Stage } from '../_hall/Stage';
 import { Delta } from './Delta';
 
 /**
- * `/g/<slug>/games/<id>` (M14.16; STRATEGY §4.5, §4.10, §6(c)): the result as the page's h1, the
- * full receipt (finished variant, `How the bot decided` closed) and both scoreboards with MVP and
- * ACE, on one page. A 2.0 root, server-rendered. Below 1024 the receipt comes first, then the two
- * teams; from 1024 the scoreboard is the main column and the receipt sits in the rail.
+ * `/g/<slug>/games/<id>` (M14.16; STRATEGY §4.5, §4.10, §6(c)), on the hall's stage since M24
+ * (docs/05-design.md 16). A 2.0 root, server-rendered.
+ *
+ * The first screen is the game itself: its ten players on the two wings, Blue on the left and Red on the
+ * right in lane order, and one sentence in the middle, about the viewer when they played (the h1), with
+ * the day, the length and the kills under it, then the odds going in (`lib/games/stage.ts`). Everything
+ * else the page has slides over it in the sheet: the AI recap, the full receipt (finished variant, `How
+ * the bot decided` closed), both scoreboards with MVP and ACE, and whatever the page puts under them.
+ * Below 1024 the receipt comes first, then the two teams; from 1024 it sits in the rail.
  */
 export function GameDetail({
   game,
@@ -62,45 +72,62 @@ export function GameDetail({
   breakdown?: GameBreakdown | null | undefined;
   backHref: string;
   howHref?: string | undefined;
-  /** M14.41 (gap 5): every scoreboard name links to its player page in this group. */
+  /** M14.41 (gap 5): every name, on a panel and on the scoreboard, links to its player page in this group. */
   group?: Pick<PageGroup, 'id' | 'slug'> | undefined;
   /** Under the scoreboard: `That's me` (M14.34) or the You-vs-them line (M14.35), from the page. */
   afterScoreboard?: ReactNode;
-  /** M16.4: the AI recap (`components/ai/AiRecap`), under the header, above the receipt and scoreboard. */
+  /** M16.4: the AI recap (`components/ai/AiRecap`), first in the sheet, above the receipt and scoreboard. */
   recap?: ReactNode;
-  /** M23.1: an admin's `Void game` / `Restore` (`VoidGame`), at the foot of the header; admins only. */
+  /** M23.1: an admin's `Void game` / `Restore` (`VoidGame`), in the sheet's header; admins only. */
   admin?: ReactNode;
 }) {
+  const stage = gameStage(game, { group, ratingBlueWinProb: breakdown?.odds?.ratingBlueWinProb });
+  const note = voidedNote(game.voidReason);
   return (
-    <div className="flex-1">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-(--gutter) py-6 lg:py-8">
-        <header className="flex flex-col gap-1">
-          <Link
-            prefetch="auto"
-            href={backHref as Route}
-            className="-ms-1 inline-flex min-h-11 w-fit items-center px-1 text-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {BACK_TO_GAMES}
-          </Link>
-          <h1 className="font-display text-display leading-[0.95] font-black tracking-[-0.01em] uppercase font-stretch-62% text-balance">
-            {game.remake ? REMAKE : resultForWinner(game.winningSide)}
-          </h1>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <span>{game.nightLabel}</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              <NumText text={game.durationLabel} />
-            </span>
-            {game.aram ? <Chip>{GAMES_MODE_LABELS.aram}</Chip> : null}
-            {game.voidReason === null ? null : (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{voidedNote(game.voidReason)}</span>
-              </>
+    <>
+      <Stage
+        scene={stage.scene}
+        center={
+          <Mid>
+            <Say size={saySize(stage.say)}>{stage.say}</Say>
+            <p className="st-line">{stage.facts}</p>
+            {stage.note === null ? null : (
+              <p className="st-line" data-small="">
+                {stage.note}
+              </p>
             )}
-          </p>
-          {admin}
-        </header>
+          </Mid>
+        }
+        left={<Wing side="L" rows={stage.rows.slice(0, 5)} label={NAME_ROW_BLUE} />}
+        right={<Wing side="R" rows={stage.rows.slice(5, 10)} label={NAME_ROW_RED} />}
+      />
+      <Sheet
+        className="flex flex-col gap-5"
+        peek={
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4">
+            <p>{stage.oddsKnown ? GAME_SHEET_LABEL : SCOREBOARD_LABEL}</p>
+            <Link
+              prefetch="auto"
+              href={backHref as Route}
+              className="-me-1 inline-flex min-h-11 items-center px-1 font-sans text-base font-medium text-foreground underline underline-offset-4 hover:decoration-2"
+            >
+              {BACK_TO_GAMES}
+            </Link>
+          </div>
+        }
+      >
+        {/* What the stage does not say: the map, why no Rating moved as its row says it, the admin's button. */}
+        {game.aram || note !== null || admin != null ? (
+          <header className="flex flex-col items-start gap-1">
+            {game.aram || note !== null ? (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                {game.aram ? <Chip>{GAMES_MODE_LABELS.aram}</Chip> : null}
+                {note === null ? null : <span>{note}</span>}
+              </p>
+            ) : null}
+            {admin}
+          </header>
+        ) : null}
 
         {recap}
 
@@ -115,7 +142,11 @@ export function GameDetail({
             aria-labelledby="scoreboard-title"
             className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1"
           >
-            <h2 id="scoreboard-title" className="text-lg leading-tight font-bold">
+            {/* With no odds to show, the sheet's first line is already this word. */}
+            <h2
+              id="scoreboard-title"
+              className={stage.oddsKnown ? 'font-display text-lg leading-tight font-extrabold' : 'sr-only'}
+            >
               {SCOREBOARD_LABEL}
             </h2>
             {/* A remake names no winner (05-design.md 15): neither team carries the Won tag. */}
@@ -134,8 +165,8 @@ export function GameDetail({
             {afterScoreboard}
           </section>
         </div>
-      </div>
-    </div>
+      </Sheet>
+    </>
   );
 }
 
@@ -178,11 +209,7 @@ function GameReceipt({
       />
     );
   }
-  return (
-    <p className="rounded-card border border-dashed border-border-strong p-(--card-pad) text-sm text-muted-foreground">
-      {NO_ODDS}
-    </p>
-  );
+  return <p className="bg-card p-(--card-pad) text-sm text-muted-foreground">{NO_ODDS}</p>;
 }
 
 const HEADER_FILL = {
@@ -190,7 +217,10 @@ const HEADER_FILL = {
   200: 'bg-team-red bg-(image:--hatch)',
 } as const;
 
-/** One side's scoreboard (05-design 5.1's header, 5.2's rows): a section, an ordered list in lane order. */
+/**
+ * One side's scoreboard (05-design 5.1's header, 5.2's rows): a section, an ordered list in lane order.
+ * A solid card with no frame; the winner is said by its `Won` tag, never by a white edge (white is you).
+ */
 function TeamCard({
   team,
   aram,
@@ -205,13 +235,7 @@ function TeamCard({
   const titleId = `team-${team.side}`;
   const side = team.side === 100 ? 'blue' : 'red';
   return (
-    <section
-      aria-labelledby={titleId}
-      className={cn(
-        'overflow-hidden rounded-card border border-border bg-card',
-        team.won && 'outline-2 -outline-offset-2 outline-foreground',
-      )}
-    >
+    <section aria-labelledby={titleId} className="overflow-hidden bg-card">
       <header
         className={cn(
           'flex min-h-(--thead-h) items-center gap-3 pe-(--card-pad) text-on-team',
@@ -221,21 +245,16 @@ function TeamCard({
         <span className="flex w-(--side-block-w) shrink-0 items-center justify-center self-stretch bg-(--side-block-shade)">
           <SideGlyph side={side} className="size-4" />
         </span>
-        <h3
-          id={titleId}
-          className="flex-1 font-display text-xl leading-none font-black tracking-[0.04em] uppercase font-stretch-70%"
-        >
+        <h3 id={titleId} className="flex-1 font-display text-xl leading-none font-black">
           <span aria-hidden="true">{SIDE_LABELS[team.side]}</span>
           <span className="sr-only">{teamTitle(team.side)}</span>
         </h3>
-        <span className="num text-sm font-bold">
+        <span className="num text-md font-bold">
           {team.kills}
           <span className="sr-only"> kills</span>
         </span>
         {team.won ? (
-          <span className="rounded-chip border-[1.5px] border-current px-1.5 py-0.5 text-xs font-bold">
-            {WON_TAG}
-          </span>
+          <span className="border-[1.5px] border-current px-2 py-0.5 text-xs font-bold">{WON_TAG}</span>
         ) : null}
       </header>
       <ol>
@@ -289,7 +308,7 @@ function SeatRowBody({
     { label: COL_DAMAGE, value: seat.damageLabel },
     { label: COL_GOLD, value: seat.goldLabel },
     { label: COL_CS, value: String(seat.cs) },
-    { label: COL_VISION, value: seat.vision === null ? '–' : String(seat.vision) },
+    { label: COL_VISION, value: seat.vision === null ? NO_VALUE : String(seat.vision) },
   ];
   return (
     <li
@@ -300,8 +319,8 @@ function SeatRowBody({
       )}
     >
       {aram ? null : (
-        <span className="pt-0.5 font-mono text-2xs text-muted-foreground font-stretch-75%">
-          {seat.role ?? ''}
+        <span className="pt-1 text-2xs text-muted-foreground">
+          {seat.role === null ? '' : LANE_WORD[seat.role]}
         </span>
       )}
       <span className="flex min-w-0 flex-col gap-1">
@@ -324,11 +343,7 @@ function SeatRowBody({
         )}
         {seat.isViewer || seat.award !== null ? (
           <span className="flex flex-wrap gap-1.5">
-            {seat.isViewer ? (
-              <Chip variant="you" className="-rotate-2">
-                {YOU_WORD}
-              </Chip>
-            ) : null}
+            {seat.isViewer ? <Chip variant="you">{YOU_WORD}</Chip> : null}
             {seat.award === null ? null : (
               <Chip className="border-foreground bg-foreground font-bold text-card">
                 {seat.award === 'mvp' ? MVP_LABEL : ACE_LABEL}
@@ -365,7 +380,7 @@ function SeatRowBody({
         {stats.map((stat) => (
           <div key={stat.label} className="flex min-w-0 flex-col">
             <dt className="text-2xs text-muted-foreground">{stat.label}</dt>
-            <dd className="num text-xs whitespace-nowrap tabular-nums font-stretch-85%">{stat.value}</dd>
+            <dd className="num text-xs whitespace-nowrap tabular-nums">{stat.value}</dd>
           </div>
         ))}
       </dl>

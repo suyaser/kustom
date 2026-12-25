@@ -11,7 +11,7 @@ import { BoardView } from './BoardView';
 /**
  * M16.5: the weekly storyline on the board, under the window header and above the list, on
  * `Last week` only; the admin's `Hide` beside it for admins and the owner, never for a member.
- * Role and text queries only.
+ * In the hall (M24) that header is the sheet's, under its first line. Role and text queries only.
  */
 
 const PATH = '/g/customs/leaderboard';
@@ -58,10 +58,13 @@ describe('the storyline on the board', () => {
     const slot = screen.getByText('Sunday 6 Sep to Saturday 12 Sep · 6 rated games');
     const precedes = (a: Node, b: Node) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    // Title, tabs, slot line, AI recap, Sort by, list (design round 1).
+    // The stage (the sentence, the windows), then the sheet: Sort by in its first line, the slot
+    // line, the AI recap, the list (design round 1's order, with the sort moved up by M24).
+    const windows = screen.getByRole('navigation', { name: 'Time window' });
+    expect(precedes(windows, sort)).toBe(true);
+    expect(precedes(sort, slot)).toBe(true);
     expect(precedes(slot, section)).toBe(true);
-    expect(precedes(section, sort)).toBe(true);
-    expect(precedes(sort, list)).toBe(true);
+    expect(precedes(section, list)).toBe(true);
     expect(section.closest('header')).not.toBeNull();
   });
 

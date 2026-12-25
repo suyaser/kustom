@@ -134,7 +134,7 @@ function BannedNext({
   return (
     <div className="border-b border-border px-(--card-pad) pt-4 pb-3">
       <p className="flex items-baseline justify-between gap-3">
-        <span className="text-md font-bold">{FEARLESS_BANNED_NEXT}</span>
+        <span className="font-display text-lg leading-tight font-extrabold">{FEARLESS_BANNED_NEXT}</span>
         {gameNumber === null ? null : (
           <span className="text-xs text-muted-foreground">{fearlessFromGame(gameNumber)}</span>
         )}

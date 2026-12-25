@@ -1,4 +1,4 @@
-"""Cuts the app's three webfonts into trimmed, split woff2 files (docs/05-design.md section 4.1, M19).
+"""Cuts the app's two webfonts into trimmed, split woff2 files (docs/05-design.md section 4.1, M19; M24 faces).
 
     pnpm --filter web font-subsets            # writes app/fonts/*.woff2, app/fonts/OFL.txt, app/fonts.ts
     pnpm --filter web font-subsets --check    # regenerates in memory; exit 1 on any byte difference
@@ -8,17 +8,16 @@ brotli (`pip install fonttools brotli`, or a venv). `--check` is byte-exact only
 and brotli versions (woff2 is brotli output); the versions that wrote the committed files are pinned
 below and a mismatch is reported before the comparison.
 
-Inputs: the three variable TTFs from github.com/google/fonts at a pinned commit, downloaded once into
+Inputs: the two variable TTFs from github.com/google/fonts at a pinned commit, downloaded once into
 apps/web/node_modules/.cache/font-subsets/ and checked against their sha256.
 
-For each face (text Atkinson Hyperlegible Next, mono Martian Mono, display Archivo):
+For each face (text Sofia Sans, display Sofia Sans Extra Condensed):
   1. instance the variable font to the axis ranges the app draws (instancer clamps the default into the
      range; the default is deliberately not moved, see 4.1), and reload the result from bytes;
   2. subset it twice by code point: a small **core** file (printable ASCII and the app's punctuation,
      preloaded on every page) and a **rest** file (the rest of Google's latin + latin-ext coverage,
      fetched only when a glyph in its unicode-range is on screen).
-The display face is upper case only, so its core leaves out a-z (the browser matches unicode-range after
-text-transform), and its rest carries a-z.
+The display face sets whole sentences (`You're Red mid.`), so its core carries a-z like the text face's.
 
 app/fonts.ts is generated too: next/font/local only accepts literal arguments, so the unicode-range of
 each file (read back from the file's own cmap) is written into it here.
@@ -45,13 +44,13 @@ FONTS_TS = ROOT / "app" / "fonts.ts"
 CACHE = ROOT / "node_modules" / ".cache" / "font-subsets"
 
 GOOGLE_FONTS_COMMIT = "9710da1eacb3be272583c3224dcb70f9da6eadbb"  # google/fonts main, 2026-09-30
-FONTTOOLS_VERSION = "4.60.2"
-BROTLI_VERSION = "1.2.0"
+FONTTOOLS_VERSION = "4.53.1"
+BROTLI_VERSION = "1.1.0"
 
 
 @dataclass(frozen=True)
 class Face:
-    key: str  # text | mono | display: file prefix and CSS variable stem
+    key: str  # text | display: file prefix and CSS variable stem
     family: str
     path: str  # under google/fonts at the pinned commit
     sha256: str
@@ -64,38 +63,27 @@ class Face:
 FACES = [
     Face(
         key="text",
-        family="Atkinson Hyperlegible Next",
-        path="ofl/atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext[wght].ttf",
-        sha256="5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745",
+        family="Sofia Sans",
+        path="ofl/sofiasans/SofiaSans[wght].ttf",
+        sha256="a3e1019b8867e21b75d26a7b59d4eb2c81d1acf6b69b9ae6cedca269fb68e291",
         axes={"wght": (400, 700)},
         weight="400 700",
         stretch=None,
-        copyright="Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors "
-        "(https://github.com/googlefonts/atkinson-hyperlegible-next)",
-    ),
-    Face(
-        key="mono",
-        family="Martian Mono",
-        path="ofl/martianmono/MartianMono[wdth,wght].ttf",
-        sha256="c3467843ec1c2574b05fbcfd7147c7bfbcf63ddca8fc2bcb9d117f1bfb1b22e7",
-        axes={"wght": (400, 700), "wdth": (75, 100)},
-        weight="400 700",
-        stretch="75% 100%",
-        copyright="Copyright 2021 The Martian Mono Project Authors (https://github.com/evilmartians/mono)",
+        copyright="Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)",
     ),
     Face(
         key="display",
-        family="Archivo",
-        path="ofl/archivo/Archivo[wdth,wght].ttf",
-        sha256="0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053",
-        axes={"wght": (800, 900), "wdth": (62, 70)},
-        weight="800 900",
-        stretch="62% 70%",
-        copyright="Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)",
+        family="Sofia Sans Extra Condensed",
+        path="ofl/sofiasansextracondensed/SofiaSansExtraCondensed[wght].ttf",
+        sha256="69b42c883ad334def49b044fffa5391358f6b1a668259f18fdcdc0bfe854fc45",
+        axes={"wght": (500, 900)},
+        weight="500 900",
+        stretch=None,
+        copyright="Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)",
     ),
 ]
-OFL_SOURCE = "ofl/archivo/OFL.txt"  # the license body; identical in all three families
-OFL_SHA256 = "108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b"
+OFL_SOURCE = "ofl/sofiasans/OFL.txt"  # the license body; identical in both families
+OFL_SHA256 = "3e824d5099202de2c98cbd8e5ecba54da7d220c1ad851330726e65f3e60842d1"
 
 
 def ranges(spec: str) -> set[int]:
@@ -115,7 +103,6 @@ CORE = ranges(
     "0020-007E, 00A0, 00B1, 00B7, 00D7, 2013, 2014, 2019, 201C, 201D, 2022, 2026, 2039, 203A, 2191, 2193,"
     "2212"
 )
-LOWER = ranges("0061-007A")
 
 # Google Fonts' latin and latin-ext unicode-ranges, as served by fonts.googleapis.com.
 GOOGLE_LATIN = ranges(
@@ -205,12 +192,11 @@ def ofl(body: str) -> str:
     header = [
         "The app's webfonts (docs/05-design.md section 4.1, M19), cut by apps/web/scripts/font-subsets.py from",
         f"the google/fonts variable files at commit {GOOGLE_FONTS_COMMIT}:",
-        "text-{core,rest}.woff2 (Atkinson Hyperlegible Next, wght 400-700),",
-        "mono-{core,rest}.woff2 (Martian Mono, wght 400-700, wdth 75-100),",
-        "display-{core,rest}.woff2 (Archivo, wght 800-900, wdth 62-70).",
+        "text-{core,rest}.woff2 (Sofia Sans, wght 400-700),",
+        "display-{core,rest}.woff2 (Sofia Sans Extra Condensed, wght 500-900).",
         "Instanced to those axis ranges and subset by code point; outlines otherwise unmodified.",
         "",
-        *sorted(f.copyright for f in FACES),
+        *sorted({f.copyright for f in FACES}),
         "",
         "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
         "This license is copied below, and is also available with a FAQ at:",
@@ -228,18 +214,18 @@ import localFont from 'next/font/local';
 
 /**
  * Every webfont the app loads, as CSS variables on <html> (the root layout). `docs/05-design.md`
- * section 4 and 4.1: Atkinson Hyperlegible Next for text, Martian Mono for numbers and role words, and
- * Archivo (its condensed `wdth` end) for the display face, each self-hosted, trimmed to the axis ranges
- * the app draws, and split by `unicode-range` into two files:
+ * section 4 and 4.1: Sofia Sans for text and numbers (its tabular figures), Sofia Sans Extra Condensed
+ * for everything the hall says out loud, each self-hosted, trimmed to the axis ranges the app draws,
+ * and split by `unicode-range` into two files:
  *
- * - **core** (printable ASCII and the app's punctuation; display: upper case only), preloaded on every
- *   page: about 40 KB for all three, the only font bytes before LCP;
+ * - **core** (printable ASCII and the app's punctuation), preloaded on every page: under 45 KB for
+ *   both, the only font bytes before LCP;
  * - **rest** (the rest of Google's latin + latin-ext: `Menaçe`, `Ramzyinhović`), never preloaded and
  *   fetched only when a glyph in its range is on screen.
  *
  * Each call is its own family, so `globals.css` lists core then rest in each stack, then a hand-measured
  * fallback face (`adjustFontFallback: false` here: next/font measures a face at its default instance,
- * not at the condensed widths the app draws). `display: 'swap'` everywhere: a friend opening the
+ * not at the weights the app draws). `display: 'swap'` everywhere: a friend opening the
  * WhatsApp link reads the teams in the fallback face rather than wait for a webfont.
  */
 """
@@ -275,14 +261,14 @@ def generate() -> dict[Path, bytes]:
     calls: list[str] = []
     for face in FACES:
         instanced = instance(face, fetch(face.path, face.sha256))
-        core_set = CORE - LOWER if face.key == "display" else CORE
+        core_set = CORE
         rest_set = COVERAGE - core_set
         core, core_map = cut(instanced, core_set)
         rest, rest_map = cut(instanced, rest_set)
         # A rest file must never claim a core code point, or an ASCII page would fetch it.
         assert not set(rest_map) & core_set, face.key
         # .notdef and the cmap's own housekeeping aside, the core must be complete for ASCII.
-        missing = sorted(ranges("0020-007E") - (LOWER if face.key == "display" else set()) - set(core_map))
+        missing = sorted(ranges("0020-007E") - set(core_map))
         assert not missing, f"{face.key} core lacks {unicode_range(missing)}"
         files[OUT / f"{face.key}-core.woff2"] = core
         files[OUT / f"{face.key}-rest.woff2"] = rest
@@ -296,10 +282,8 @@ def generate() -> dict[Path, bytes]:
     names = [f"{f.key}{p}" for f in FACES for p in ("Core", "Rest")]
     tail = [
         "",
-        "/** The class list for <html>: defines the six variables and nothing else. */",
-        f"export const fontVariables = [{', '.join(names)}]",
-        "  .map((font) => font.variable)",
-        "  .join(' ');",
+        "/** The class list for <html>: defines the four variables and nothing else. */",
+        f"export const fontVariables = [{', '.join(names)}].map((font) => font.variable).join(' ');",
         "",
     ]
     files[FONTS_TS] = (FONTS_TS_HEAD + "\n\n".join(calls) + "\n" + "\n".join(tail)).encode()

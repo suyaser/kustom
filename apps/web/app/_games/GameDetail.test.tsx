@@ -76,10 +76,15 @@ function game(overrides: Partial<GameDetailView> = {}): GameDetailView {
 
 const draw = (view: GameDetailView) => render(<GameDetail game={view} backHref="/g/customs/games" />);
 
+const stage = () => document.querySelector('[data-slot="stage"]') as HTMLElement;
+/** The ten panels as `[fill, text]`, Blue's five from the top, then Red's. */
+const panels = () =>
+  [...stage().querySelectorAll('.st-row')].map((row) => [row.getAttribute('data-fill'), row.textContent]);
+
 describe('GameDetail', () => {
   it('is one page: the result as the only h1, the finished receipt, both scoreboards', () => {
     draw(game());
-    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Red won']);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Red won.']);
     expect(screen.getByRole('region', { name: 'The odds were' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Scoreboard' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Blue team' })).toBeInTheDocument();
@@ -89,8 +94,10 @@ describe('GameDetail', () => {
   });
 
   it('a voided game says so under the result, and the admin slot sits in the header (M23.1)', () => {
-    draw(game());
+    const plain = draw(game());
     expect(screen.queryByText('Not rated · voided')).not.toBeInTheDocument();
+    expect(screen.queryByText('Voided, so no Rating change.')).not.toBeInTheDocument();
+    plain.unmount();
     render(
       <GameDetail
         game={game({ voidReason: 'admin', ratedStamp: false })}
@@ -98,13 +105,16 @@ describe('GameDetail', () => {
         admin={<button type="button">Restore</button>}
       />,
     );
-    expect(screen.getByText('Not rated · voided')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Restore' }).closest('header')).not.toBeNull();
+    // On the stage as a sentence under the result, in the sheet as the row note beside the button.
+    expect(stage().querySelector('.st-mid')).toHaveTextContent('Voided, so no Rating change.');
+    const note = screen.getByText('Not rated · voided');
+    expect(note.closest('header')).toBe(screen.getByRole('button', { name: 'Restore' }).closest('header'));
+    expect(note.closest('[data-slot="sheet"]')).not.toBeNull();
   });
 
   it('a remake: h1 Remake, no receipt, the teams and scoreboard stay (05-design.md 15.4)', () => {
     draw(game({ remake: true, rated: false, ratedStamp: false, durationLabel: '4 min' }));
-    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Remake']);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Remake.']);
     expect(screen.queryByRole('region', { name: 'The odds were' })).toBeNull();
     expect(screen.queryByText('How the bot decided')).toBeNull();
     expect(screen.getByRole('region', { name: 'Scoreboard' })).toBeInTheDocument();
@@ -115,14 +125,13 @@ describe('GameDetail', () => {
   it('a game that ended early says so (M23.1)', () => {
     draw(game({ voidReason: 'early-end', ratedStamp: false, rated: false }));
     expect(screen.getByText('Not rated · ended early')).toBeInTheDocument();
+    expect(screen.getByText('Ended early, so no Rating change.')).toBeInTheDocument();
     expect(screen.queryByText('Not rated · voided')).not.toBeInTheDocument();
   });
 
   it('prints the duration as minutes', () => {
     draw(game());
-    expect(
-      screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === '31 min'),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Tuesday 22 September, 31 minutes\./)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b\d{1,2}:\d\d\b/);
   });
 
@@ -243,6 +252,106 @@ describe('GameDetail', () => {
     expect(screen.getByText('ARAM')).toBeInTheDocument();
     expect(screen.getByText('No odds for this game.')).toBeInTheDocument();
     expect(screen.queryByText(/gained|lost/)).not.toBeInTheDocument();
+  });
+});
+
+describe('GameDetail on the stage (M24)', () => {
+  it('the ten players are the ten panels, Blue left and Red right in lane order, the winners lit', () => {
+    draw(game());
+    expect(stage()).toHaveAttribute('data-place', 'games');
+    expect(within(stage()).getByRole('list', { name: 'Blue side' })).toHaveAttribute('data-side', 'L');
+    expect(within(stage()).getByRole('list', { name: 'Red side' })).toHaveAttribute('data-side', 'R');
+    expect(panels()).toEqual([
+      ['blueoff', 'FoxHoundAhri5 / 3 / 7'],
+      ['blueoff', 'XETAAhri5 / 3 / 7'],
+      ['blueoff', 'RamzyinhovićAhri5 / 3 / 7'],
+      ['blueoff', 'SugarPapyAhri5 / 3 / 7'],
+      ['blueoff', 'Used2BeATahmMainAhri5 / 3 / 7'],
+      ['red', 'H4RDC0R33Ahri5 / 3 / 7'],
+      ['red', 'Syndrome AxesAhri5 / 3 / 7'],
+      ['red', 'knifiyAhri5 / 3 / 7'],
+      ['red', 'PRT KhokhaAhri5 / 3 / 7'],
+      ['red', 'TheSHADOWREAPERAhri5 / 3 / 7'],
+    ]);
+  });
+
+  it('says who won, then the day, the length and the kills, then the odds the receipt has', () => {
+    draw(game());
+    const mid = stage().querySelector('.st-mid') as HTMLElement;
+    expect([...mid.children].map((line) => line.textContent)).toEqual([
+      'Red won.',
+      'Tuesday 22 September, 31 minutes. Kills: Blue 31, Red 22.',
+      'Red was 51% before it.',
+    ]);
+    // The same number the receipt in the sheet prints.
+    expect(screen.getByRole('region', { name: 'The odds were' })).toHaveTextContent('Red was 51%.');
+  });
+
+  it('is about the viewer when they played: their own change as the page prints it, their panel white', () => {
+    const blue = team(
+      100,
+      false,
+      PUUIDS.slice(0, 5).map((id, i) =>
+        seat(id, i, i === 2 ? { delta: -8, isViewer: true, award: 'ace' } : {}),
+      ),
+    );
+    draw(game({ blue }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('You lost. −8');
+    expect(panels()[2]).toEqual(['white', 'Ramzyinhović (you)Ahri, ACE5 / 3 / 7']);
+    expect(panels().filter(([fill]) => fill === 'white')).toHaveLength(1);
+  });
+
+  it('a game that moved no Rating says so, and puts no number beside You won', () => {
+    const red = team(
+      200,
+      true,
+      PUUIDS.slice(5, 10).map((id, i) => seat(id, i, { delta: null, isViewer: i === 0 })),
+    );
+    const blue = team(
+      100,
+      false,
+      PUUIDS.slice(0, 5).map((id, i) => seat(id, i, { delta: null })),
+    );
+    draw(game({ blue, red, rated: false, ratedStamp: false, receipt: { kind: 'none' } }));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('You won.');
+    expect(stage()).toHaveTextContent('Not rated, so no Rating change.');
+  });
+
+  it('a remake names no winner: every panel dark, and why under it (05-design.md 15.4)', () => {
+    draw(game({ remake: true, rated: false, ratedStamp: false, durationLabel: '4 min' }));
+    expect(new Set(panels().map(([fill]) => fill))).toEqual(new Set(['dark']));
+    expect(stage()).toHaveTextContent('A game of 5 minutes or less has no result, so no Rating change.');
+    expect(stage().textContent).not.toMatch(/won|lost|was \d+%|upset/i);
+  });
+
+  it('the sheet opens with what is in it and the way back to the list', () => {
+    draw(game());
+    const peek = document.querySelector('.sheet-peek') as HTMLElement;
+    expect(peek).toHaveTextContent('Scoreboard and odds');
+    expect(within(peek).getByRole('link', { name: 'All games' })).toHaveAttribute('href', '/g/customs/games');
+  });
+
+  it('with no odds to show the sheet is the scoreboard, named once', () => {
+    draw(game({ receipt: { kind: 'none' } }));
+    expect(document.querySelector('.sheet-peek')).toHaveTextContent('Scoreboard');
+    expect(document.querySelector('.sheet-peek')).not.toHaveTextContent('odds');
+    // Still the region's name, read out and not drawn a second time.
+    expect(screen.getByRole('heading', { level: 2, name: 'Scoreboard' })).toHaveClass('sr-only');
+    expect(screen.getByText('No odds for this game.')).toBeInTheDocument();
+  });
+
+  it('names on the panels link to their player pages, like the scoreboard', () => {
+    render(<GameDetail game={game()} backHref="/g/customs/games" group={{ id: 'g', slug: 'customs' }} />);
+    expect(
+      within(stage())
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(PUUIDS.map((id) => `/g/customs/p/${id}`));
+  });
+
+  it('no dash and no exclamation mark on the stage', () => {
+    draw(game());
+    expect(stage().textContent).not.toMatch(/[–—!]/);
   });
 });
 

@@ -1,0 +1,243 @@
+/* Your desk, and a player's: the monitor. Loaded after hall.css (docs/05-design.md section 16). */
+
+/*
+ * What is on it (`PlayerMonitor`, `YouPage`): the sentence and its line, the Rating line with one caption,
+ * then on the right the two sides, who they win with and the last games, and the quiet links under it all.
+ *
+ * Nothing ever runs off the screen. The games list and the chart are size containers, so each knows the
+ * room it was given: a small monitor shows fewer games (never half of one), then no caption, then no
+ * line, then nobody they win with. The sentence, its line and the links always stay.
+ */
+.st-monitor {
+  overflow: clip;
+}
+.st-monitor .st-link {
+  font-size: 17px;
+}
+
+/* ------------------------------------------------ the sentence */
+.mon-head {
+  display: grid;
+  grid-row: 1;
+  grid-column: 1;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.mon-head .st-say {
+  overflow-wrap: anywhere;
+}
+/* A name is set as big as its half of the screen lets it be (`--a` is its width in ems, `width.ts`),
+   down to two thirds of the full size; past that it wraps. A sentence wraps at the full size. */
+.st-monitor .mon-head[data-name] .st-say {
+  font-size: max(min(6.3cqw, 58px), min(9.4cqw, 86px, calc((51.9cqw - 58px) / var(--a) / 1.08)));
+}
+.st-monitor[data-empty] .mon-head[data-name] .st-say {
+  font-size: max(min(6.3cqw, 58px), min(9.4cqw, 86px, calc((100cqw - 70px) / var(--a) / 1.08)));
+}
+
+/* ------------------------------------------------ the Rating line */
+.mon-chart {
+  display: flex;
+  flex-direction: column;
+  grid-row: 2 / 4;
+  grid-column: 1;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  container: mon-chart / size;
+}
+.mon-chart svg {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  overflow: visible;
+  color: var(--st-say);
+}
+.mon-chart figcaption,
+.mon-with dt {
+  font: 500 16px / 1.35 var(--font-text);
+  color: var(--st-soft);
+}
+@container mon-chart (max-height: 87.9px) {
+  .mon-chart figcaption {
+    display: none;
+  }
+}
+@container mon-chart (max-height: 39.9px) {
+  .mon-chart svg {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------ the right half */
+.mon-side {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / 4;
+  grid-column: 2;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.mon-side > * {
+  flex: none;
+}
+.mon-with {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+}
+.mon-with dd {
+  font: 700 21px / 1.15 var(--font-display);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* The last games: a row is a link and a 44px target. Whole rows only (`@container mon-games` below). */
+.mon-side > .mon-games {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  container: mon-games / size;
+}
+.mon-games li {
+  display: flex;
+  flex: 1 1 44px;
+  min-height: 44px;
+  max-height: 54px;
+}
+.mon-games li > * {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  font: 500 17px / 1.2 var(--font-text);
+  color: var(--st-body);
+  white-space: nowrap;
+}
+.mon-games a:hover {
+  background-color: var(--st-plate);
+}
+.mon-games b {
+  flex: none;
+  min-width: 2.3em;
+  font: 800 20px / 1 var(--font-display);
+  color: var(--st-say);
+}
+.mon-games b + span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mon-change {
+  flex: none;
+  margin-inline-start: auto;
+  font: 800 20px / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--st-say);
+}
+@container mon-games (max-height: 263.9px) {
+  .mon-games li:nth-child(n + 6) {
+    display: none;
+  }
+}
+@container mon-games (max-height: 219.9px) {
+  .mon-games li:nth-child(n + 5) {
+    display: none;
+  }
+}
+@container mon-games (max-height: 175.9px) {
+  .mon-games li:nth-child(n + 4) {
+    display: none;
+  }
+}
+@container mon-games (max-height: 131.9px) {
+  .mon-games li:nth-child(n + 3) {
+    display: none;
+  }
+}
+@container mon-games (max-height: 87.9px) {
+  .mon-games li:nth-child(n + 2) {
+    display: none;
+  }
+}
+@container mon-games (max-height: 43.9px) {
+  .mon-games li {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------ the quiet links */
+.mon-foot {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 4;
+  grid-column: 1 / -1;
+  gap: 0 26px;
+  align-items: center;
+}
+
+/* A small laptop (hall.css tightens the monitor at the same height). */
+@container (max-height: 470px) {
+  .st-monitor .mon-head[data-name] .st-say {
+    font-size: max(42px, min(62px, calc((51.9cqw - 52px) / var(--a) / 1.08)));
+  }
+  .st-monitor[data-empty] .mon-head[data-name] .st-say {
+    font-size: max(42px, min(62px, calc((100cqw - 62px) / var(--a) / 1.08)));
+  }
+  .mon-side {
+    gap: 8px;
+  }
+  .mon-with dd {
+    font-size: 20px;
+  }
+}
+/* A window lying on its side: who they win with gives its room to the games. */
+@container (max-height: 300px) {
+  .mon-with {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------ a phone: one column, top to bottom */
+@container stage (max-aspect-ratio: 82 / 100) {
+  .st-monitor .mon-head[data-name] .st-say,
+  .st-monitor[data-empty] .mon-head[data-name] .st-say {
+    font-size: max(30px, min(44px, calc((100cqw - 32px) / var(--a) / 1.08)));
+  }
+  .mon-head {
+    flex: none;
+    gap: 5px;
+  }
+  /* The line takes the room that is left, up to a fifth of the screen: the games get the rest. */
+  .mon-chart {
+    flex: 1000 1 0;
+    max-height: 18cqh;
+  }
+  .mon-side {
+    display: contents;
+  }
+  .mon-foot {
+    flex: none;
+    column-gap: 18px;
+  }
+  .mon-with dd {
+    font-size: 18px;
+  }
+  .mon-side > .mon-games {
+    flex: 1 1 132px;
+  }
+  .mon-games li > * {
+    font-size: 16px;
+  }
+  /* A small phone: who they win with gives its room to the games. */
+  @container (max-height: 430px) {
+    .mon-with {
+      display: none;
+    }
+  }
+}

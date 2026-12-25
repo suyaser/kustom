@@ -39,7 +39,7 @@ export function AdminFrame({
     <div className="flex-1">
       <div
         className={cn(
-          'mx-auto flex w-full max-w-7xl flex-col gap-4 px-(--gutter) py-6 lg:py-8',
+          'mx-auto flex w-full max-w-[1180px] flex-col gap-4 px-(--gutter) py-6 lg:py-8',
           wide ? '*:max-w-5xl' : '*:max-w-3xl',
         )}
       >

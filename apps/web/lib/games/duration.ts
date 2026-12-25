@@ -7,8 +7,13 @@
  * Games table and the Discord result title onto it).
  */
 export function formatMinutes(durationS: number): string {
+  return `${gameMinutes(durationS)} min`;
+}
+
+/** The number in it. Tonight's middle screen says it in a sentence (`Red took it in 34 minutes.`). */
+export function gameMinutes(durationS: number): number {
   const seconds = Number.isFinite(durationS) ? Math.max(0, durationS) : 0;
-  return `${Math.max(1, Math.floor(seconds / 60))} min`;
+  return Math.max(1, Math.floor(seconds / 60));
 }
 
 /**

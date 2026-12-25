@@ -39,7 +39,7 @@ export function Checklist({
   if (checklist.ready) {
     return (
       <Card>
-        <h2 className="flex min-h-11 items-center gap-3 p-(--card-pad) text-md font-bold">
+        <h2 className="flex min-h-11 items-center gap-3 p-(--card-pad) font-display text-lg leading-tight font-extrabold">
           <StateIcon state="done" />
           {CHECKLIST_READY}
         </h2>

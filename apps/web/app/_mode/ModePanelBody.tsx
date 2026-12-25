@@ -44,9 +44,10 @@ import { preloadChampionSprites } from './sprites';
 
 /**
  * The mode panel's body (M14.30, M15.5; 05-design.md 8.5, 8.7, 8.10): the same content in the
- * overlay over Tonight (heading h2, Tonight keeps its h1) and on the direct page (h1). Reading and
- * filtering only: no picker, no Spin, no switch, no Reset (8.6 rule 6); an admin gets one line
- * pointing at the card.
+ * overlay over Tonight (heading h2, Tonight keeps its h1) and in the sheet of the direct page (M24,
+ * 05-design.md 16.4: the stage has that page's h1 and the sheet's first line has the mode's name, so
+ * the page passes `head={false}`). Reading and filtering only: no picker, no Spin, no switch, no
+ * Reset (8.6 rule 6); an admin gets one line pointing at the card.
  *
  * Per mode: Fearless's pool tool; Normal's sentence and the rule list; Class wars' rule, sentence,
  * counts and the class pool (minus the bans under standing Fearless); Region wars' two pools (or,
@@ -71,6 +72,8 @@ export interface ModePanelBodyProps {
   cardHref: string;
   heading: 'h1' | 'h2';
   headingId: string;
+  /** False where the caller already printed the mode's name and its Rated chip (the page's sheet). */
+  head?: boolean | undefined;
 }
 
 export function ModePanelBody(props: ModePanelBodyProps) {
@@ -81,12 +84,18 @@ export function ModePanelBody(props: ModePanelBodyProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Heading id={headingId} tabIndex={-1} className="text-xl font-bold focus:outline-none">
-          {modeName(shown)}
-        </Heading>
-        <RatedChip rated={rated} />
-      </div>
+      {props.head === false ? null : (
+        <div className="flex flex-wrap items-center gap-3">
+          <Heading
+            id={headingId}
+            tabIndex={-1}
+            className="font-display text-xl leading-none font-extrabold focus:outline-none"
+          >
+            {modeName(shown)}
+          </Heading>
+          <RatedChip rated={rated} />
+        </div>
+      )}
 
       {shown.id === 'fearless' ? (
         <FearlessBody {...props} counts={counts} />
@@ -100,7 +109,7 @@ export function ModePanelBody(props: ModePanelBodyProps) {
         />
       ) : shown.id === 'mirror' ? (
         <>
-          <p className="text-base">{mirrorSentence(rated)}</p>
+          <p className="max-w-[70ch] text-base">{mirrorSentence(rated)}</p>
           {/* M15.14: on a Fearless night the bans still stand, so the pool follows, folded as Fearless. */}
           {(props.view?.standing ?? mode) === 'fearless' ? <FearlessBody {...props} counts={counts} /> : null}
         </>
@@ -110,7 +119,7 @@ export function ModePanelBody(props: ModePanelBodyProps) {
           {counts.banned === 0 ? null : (
             <p className="text-sm text-muted-foreground">{panelNormalPaused(counts.banned)}</p>
           )}
-          <ul className="mt-2 flex flex-col gap-1.5 text-sm">
+          <ul className="mt-2 flex flex-col gap-2 text-sm">
             {NORMAL_RULE_LIST.map((line) => {
               // `Class wars:` in 700, the sentence in 400 (round 1). `Spin lets…` has no name.
               const cut = line.indexOf(':');
@@ -165,23 +174,15 @@ function ClassBody(props: ModePanelBodyProps & { tag: ClassTag; rated: boolean }
   >;
   return (
     <>
-      <p className="text-lg font-bold">{ruleLabel({ id: 'class', tag })}</p>
-      <p className="text-sm text-muted-foreground">{classSentence(tag, rated)}</p>
-      <p className="text-[1.0625rem] font-bold">{classCounts(tag, within.length, listChampions().length)}</p>
+      <p className="font-display text-lg leading-none font-extrabold">{ruleLabel({ id: 'class', tag })}</p>
+      <p className="max-w-[70ch] text-sm text-muted-foreground">{classSentence(tag, rated)}</p>
+      <p className="text-sm font-bold">{classCounts(tag, within.length, listChampions().length)}</p>
       {bans.length === 0 ? null : (
         // Under standing Fearless, the card's `Tanks only · 40 open` as Fearless's count line (round 1).
-        <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <span>
-            <span className="num text-xl font-semibold font-stretch-85%">{within.length - bannedHere}</span>{' '}
-            <span className="text-[1.0625rem] font-bold">{FEARLESS_OPEN_WORD}</span>
-          </span>
-          <span className="text-muted-foreground">
-            <span className="num text-md font-semibold">{bannedHere}</span>{' '}
-            <span className="text-[0.9375rem]">{FEARLESS_BANNED_WORD}</span>
-          </span>
-        </p>
+        <OpenAndBanned open={within.length - bannedHere} banned={bannedHere} />
       )}
       <FearlessPool
+        key={props.lane}
         banned={bans}
         within={within}
         emptyLane={emptyLane}
@@ -215,8 +216,11 @@ function RegionBody(
   const red = pool('red');
   return (
     <>
-      <p className="text-sm text-muted-foreground">{regionSentence(regions.blue, regions.red, rated)}</p>
+      <p className="max-w-[70ch] text-sm text-muted-foreground">
+        {regionSentence(regions.blue, regions.red, rated)}
+      </p>
       <FearlessPool
+        key={props.lane}
         banned={bansFor(props)}
         // Always blue then red (blue left at ≥1024); the viewer's pool moves first below 1024 only.
         sides={[blue, red]}
@@ -247,16 +251,7 @@ function FearlessBody({
     <>
       <p className="text-sm text-muted-foreground">{fearlessPoolSince(poolSince, fearless.games ?? 0)}</p>
       {liveTables >= 2 ? <p className="text-sm text-muted-foreground">{panelHeadLine(liveTables)}</p> : null}
-      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span>
-          <span className="num text-xl font-semibold font-stretch-85%">{counts.open}</span>{' '}
-          <span className="text-[1.0625rem] font-bold">{FEARLESS_OPEN_WORD}</span>
-        </span>
-        <span className="text-muted-foreground">
-          <span className="num text-md font-semibold">{counts.banned}</span>{' '}
-          <span className="text-[0.9375rem]">{FEARLESS_BANNED_WORD}</span>
-        </span>
-      </p>
+      <OpenAndBanned open={counts.open} banned={counts.banned} />
       <p className="text-sm text-muted-foreground">
         {notRated
           ? fearlessNotRatedSentence(counts.banned === 0, view.locked)
@@ -265,6 +260,8 @@ function FearlessBody({
             : FEARLESS_CARD_SENTENCE}
       </p>
       <FearlessPool
+        // A new `?lane=` is a new pool: the lane control starts from the address again.
+        key={lane}
         banned={fearless.champions}
         regions={rosterRegions(fearless)}
         initialLane={lane}
@@ -272,6 +269,22 @@ function FearlessBody({
         laneHeading={heading === 'h1' ? 'h2' : 'h3'}
       />
     </>
+  );
+}
+
+/** `138 open 35 banned`, open first (8.7.5): each number in the display face, then its word. */
+function OpenAndBanned({ open, banned }: { open: number; banned: number }) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+      <span>
+        <span className="num font-display text-xl leading-none font-extrabold">{open}</span>{' '}
+        <span className="text-sm font-bold">{FEARLESS_OPEN_WORD}</span>
+      </span>
+      <span className="text-muted-foreground">
+        <span className="num font-display text-lg leading-none font-extrabold">{banned}</span>{' '}
+        <span className="text-sm">{FEARLESS_BANNED_WORD}</span>
+      </span>
+    </p>
   );
 }
 

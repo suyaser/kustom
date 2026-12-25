@@ -175,7 +175,7 @@ function Card({
       {title === undefined ? null : (
         <header className="flex flex-col gap-0.5">
           {number === undefined ? null : <p className="num text-xs text-muted-foreground">#{number}</p>}
-          <h2 id="daily-title" className="text-lg leading-tight font-bold text-balance">
+          <h2 id="daily-title" className="font-display text-lg leading-tight font-extrabold text-balance">
             {title}
           </h2>
         </header>
@@ -239,7 +239,7 @@ function Facts({ rows }: { rows: readonly { label: string; value: ReactNode; mon
 }
 
 function SubTitle({ children }: { children: ReactNode }) {
-  return <h3 className="text-md leading-tight font-bold">{children}</h3>;
+  return <h3 className="font-display text-lg leading-tight font-extrabold">{children}</h3>;
 }
 
 function PlayCase({

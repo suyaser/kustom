@@ -80,6 +80,16 @@
           "tailwindDirectives": true
         }
       }
+    },
+    {
+      "includes": ["apps/web/app/_hall/engine/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
+          }
+        }
+      }
     }
   ]
 }

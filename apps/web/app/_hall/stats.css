@@ -1,0 +1,42 @@
+/* The Stats tab on the stage: the cup, champions, 1v1. Loaded after hall.css (docs/05-design.md section 16). */
+
+/* The holder and the night are links on the plaque: as wide as their words, a full finger tall. */
+.st-engrave > a {
+  justify-self: start;
+}
+.st-engrave > a.st-line {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.st-engrave > a.st-by:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+}
+.st-engrave > a.st-line:hover {
+  color: var(--st-say);
+}
+/* The night hangs under the name, so the two read as one credit. */
+.st-engrave > .st-by + .st-line {
+  margin-top: -8px;
+}
+
+/* `3 of 14`: the same width at every step, so the arrow stays under the finger. */
+.st-count {
+  min-width: 4.4em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+@container stage (max-aspect-ratio: 82 / 100) {
+  .st-engrave > a {
+    justify-self: center;
+  }
+  .st-engrave > .st-by + .st-line {
+    margin-top: -5px;
+  }
+}

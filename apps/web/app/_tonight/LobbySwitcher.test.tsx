@@ -83,12 +83,20 @@ describe('two lobbies (14.3, 14.4)', () => {
     expect(links[1]).not.toHaveAttribute('aria-current');
     expect(links[1]).toHaveAttribute('href', '/g/customs?lobby=lobby-chaos');
     expect(screen.getByText('Tue 8 Sep, 2 lobbies')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Bilal's lobby: 6 IN THE LOBBY$/);
+    // The selected lobby's label is read before the sentence, and only read: the eye has the chips.
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1).toHaveTextContent(/^Bilal's lobby: 6 in\. 4 to go\.$/);
+    expect(h1.querySelector('.sr-only')).toHaveTextContent("Bilal's lobby:");
+    // The switcher and the night's line are the sheet's first line (M24), not on the stage.
+    const peek = document.querySelector('[data-slot="sheet"] .sheet-peek') as HTMLElement;
+    expect(peek).toContainElement(nav);
+    expect(peek).toContainElement(screen.getByText('Tue 8 Sep, 2 lobbies'));
+    expect(document.querySelector('[data-slot="stage"]')).not.toContainElement(nav);
   });
 
-  it('the page is the selected lobby: its headline, its own card', () => {
+  it('the page is the selected lobby: its sentence, its own card', () => {
     draw({ ...two('filling', 1), viewer: MEMBER_VIEWER });
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("Chaos's lobby: 6 IN THE LOBBY");
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("Chaos's lobby: 6 in. 4 to go.");
     const card = document.querySelector('[data-slot="mode-card"]') as HTMLElement;
     expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent('Class wars');
   });
@@ -244,7 +252,7 @@ describe('opening Tonight (14.12 item 3)', () => {
     draw({ ...props, snapshot: withSelection(props.snapshot, { viewerPuuid: chaos.puuid }), viewer: chaos });
     expect(chips()[1]).toHaveAttribute('aria-current', 'page');
     expect(chips()[1]).toHaveTextContent("you're in this lobby");
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("Chaos's lobby: 6 IN THE LOBBY");
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent("Chaos's lobby: 6 in. 4 to go.");
   });
 
   it("a Discord link to the other lobby lands on that one, with YOU on the viewer's chip", () => {

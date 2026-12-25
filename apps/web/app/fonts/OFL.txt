@@ -1,13 +1,10 @@
 The app's webfonts (docs/05-design.md section 4.1, M19), cut by apps/web/scripts/font-subsets.py from
 the google/fonts variable files at commit 9710da1eacb3be272583c3224dcb70f9da6eadbb:
-text-{core,rest}.woff2 (Atkinson Hyperlegible Next, wght 400-700),
-mono-{core,rest}.woff2 (Martian Mono, wght 400-700, wdth 75-100),
-display-{core,rest}.woff2 (Archivo, wght 800-900, wdth 62-70).
+text-{core,rest}.woff2 (Sofia Sans, wght 400-700),
+display-{core,rest}.woff2 (Sofia Sans Extra Condensed, wght 500-900).
 Instanced to those axis ranges and subset by code point; outlines otherwise unmodified.
 
-Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
-Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
-Copyright 2021 The Martian Mono Project Authors (https://github.com/evilmartians/mono)
+Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

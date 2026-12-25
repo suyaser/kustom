@@ -3,68 +3,113 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { Stage } from '@/app/_hall/Stage';
+import type { Place } from '@/app/_hall/types';
 import type { MainTabKey } from '@/lib/nav';
 import { TabFrame } from './TabFrame';
 
 /**
- * The five pending frames (05-design.md 5.9a, M19.14 sketches). jsdom has no layout, so the
- * "heights" are the token classes each block carries; one class list covers 375 and 1280 (the
- * `md:` / `lg:` variants are in it), and the snapshot pins both.
+ * The five pending frames (05-design.md 5.9a, M19.14; the hall since M24, 16.5). Each is the stage of the
+ * tab the tap is going to, with its screens dark: the same element the page's own stage is, so landing
+ * moves nothing. jsdom has no layout, so the proof is the structure: which place, which screens, and
+ * that there is nothing on them.
  */
 
 const TABS: MainTabKey[] = ['tonight', 'board', 'games', 'stats', 'you'];
 
-/** Height, visibility-by-width and grid classes: what decides the frame's shape at 375 and 1280. */
-const SHAPE = /^(?:(?:first|md|lg):)*(?:h-|max-h-|hidden$|flex$|grid-cols-|w-)/;
+/** Where each tab is in the hall (`app/_hall/types.ts`). */
+const PLACE: Record<MainTabKey, Place> = {
+  tonight: 'tonight',
+  board: 'table',
+  games: 'games',
+  stats: 'records',
+  you: 'you',
+};
 
-function shape(tab: MainTabKey) {
+function draw(tab: MainTabKey) {
   const { container } = render(<TabFrame tab={tab} />);
-  const blocks = [...container.querySelectorAll('[data-slot="frame"]')].map((el) => {
-    const rows = [...el.children].map((row) =>
-      row.className
-        .split(' ')
-        .filter((c) => SHAPE.test(c))
-        .join(' '),
-    );
-    return {
-      frame: el.getAttribute('data-frame'),
-      shape: el.className.split(' ').filter((c) => SHAPE.test(c)),
-      // Every row carries the same classes; a `first:` height is the first row's (a team header).
-      rows: rows.length === 0 ? undefined : `${rows.length} × ${rows[0]}`,
-    };
-  });
-  return { container, blocks };
+  const root = container.firstElementChild as HTMLElement;
+  const stage = root.querySelector('[data-slot="stage"]') as HTMLElement;
+  const screens = [...root.querySelectorAll('[data-screen]')] as HTMLElement[];
+  return { container, root, stage, screens };
 }
 
 describe('TabFrame', () => {
-  it.each(TABS)('draws the %s frame from Frame blocks at token heights (375 and 1280)', (tab) => {
-    const { blocks } = shape(tab);
-    expect(blocks.length).toBeGreaterThan(0);
-    expect(blocks).toMatchSnapshot();
+  it.each(TABS)("draws the %s frame as that tab's stage, with its screens dark", (tab) => {
+    const { root, stage, screens } = draw(tab);
+    expect(root.children).toHaveLength(1);
+    expect(root.firstElementChild).toBe(stage);
+    expect(stage.tagName).toBe('SECTION');
+    expect(stage).toHaveClass('stage');
+    expect(stage).toHaveAttribute('data-place', PLACE[tab]);
+    expect({
+      place: stage.getAttribute('data-place'),
+      screens: screens.map((screen) => ({
+        screen: screen.getAttribute('data-screen'),
+        // What is on it: a dark slab (`div.st-slab[dark]`), the desk monitor, or an empty box.
+        holds: [...screen.children].map((child) => {
+          const fill = child.getAttribute('data-fill');
+          const name = child.className === '' ? '' : `.${child.className.split(/\s+/).join('.')}`;
+          return `${child.tagName.toLowerCase()}${name}${fill === null ? '' : `[${fill}]`}`;
+        }),
+      })),
+    }).toMatchSnapshot();
   });
 
-  it.each(TABS)('%s: shapes only — no words, no motion, no amber, no side colour, all aria-hidden', (tab) => {
-    const { container } = render(<TabFrame tab={tab} />);
-    const root = container.firstElementChild as HTMLElement;
-    expect(root).toHaveAttribute('aria-hidden', 'true');
-    expect(root).toHaveAttribute('data-tab', tab);
-    expect(root.textContent).toBe('');
-    const classes = [...container.querySelectorAll('*')]
-      .map((el) => el.getAttribute('class') ?? '')
-      .join(' ');
-    expect(classes).not.toMatch(/animate-|transition|primary|blue|red|side-|live/);
-    expect(classes).toMatch(/max-h-\[calc\(100svh/); // first screen only
-    for (const block of container.querySelectorAll('[data-slot="frame"]')) {
-      expect(block.className).toContain('bg-card');
-      expect(block.className).toContain('border-border');
-    }
+  it.each(TABS)(
+    '%s: shapes only: no words, no motion, no side colour, nothing to press, all aria-hidden',
+    (tab) => {
+      const { container, root } = draw(tab);
+      expect(root).toHaveAttribute('aria-hidden', 'true');
+      expect(root).toHaveAttribute('data-slot', 'tab-frame');
+      expect(root).toHaveAttribute('data-tab', tab);
+      expect(root.textContent).toBe('');
+      // A hidden tree must hold nothing a keyboard can land on, and no second h1 while the page waits.
+      expect(
+        container.querySelectorAll('a, button, input, select, textarea, [tabindex], h1, h2, h3'),
+      ).toHaveLength(0);
+      const classes = [...container.querySelectorAll('*')]
+        .map((el) => el.getAttribute('class') ?? '')
+        .join(' ');
+      expect(classes).not.toMatch(/animate-|transition|primary|blue|red|side-|live/);
+      // The only light a frame may ask for is none.
+      const fills = [...container.querySelectorAll('[data-fill]')].map((el) => el.getAttribute('data-fill'));
+      expect(fills.every((fill) => fill === 'dark')).toBe(true);
+      expect(container.querySelectorAll('img, svg, canvas')).toHaveLength(0);
+    },
+  );
+
+  it.each(['tonight', 'board', 'games'] as const)(
+    '%s: three screens, the middle one first, both wings dark',
+    (tab) => {
+      const { screens } = draw(tab);
+      expect(screens.map((screen) => screen.getAttribute('data-screen'))).toEqual(['C', 'L', 'R']);
+      for (const wing of screens.slice(1)) {
+        expect(wing.children).toHaveLength(1);
+        expect(wing.firstElementChild).toHaveAttribute('data-fill', 'dark');
+      }
+    },
+  );
+
+  it('stats: the cup stands alone, no screen at all; you: the monitor on your desk and nothing else', () => {
+    expect(draw('stats').screens).toHaveLength(0);
+    const { screens } = draw('you');
+    expect(screens.map((screen) => screen.getAttribute('data-screen'))).toEqual(['monitor']);
+    expect(screens[0]?.firstElementChild).toHaveClass('st-monitor');
   });
 
-  it('draws Tonight in the balanced shape: the strip, two team cards of 54 + 5 × 64, the rail from 1024', () => {
-    const { blocks } = shape('tonight');
-    expect(blocks.map((b) => b.frame)).toEqual(['strip', 'team-card', 'team-card', 'rail']);
-    expect(blocks[1]?.rows).toBe('6 × first:h-(--thead-h) h-(--seat-min-h)');
-    expect(blocks[3]?.shape).toEqual(['hidden', 'lg:flex']);
+  it("is the element a page's own stage is, so landing moves nothing", () => {
+    const frame = draw('tonight').stage;
+    const { container } = render(<Stage scene={{ place: 'tonight' }} center={<div />} />);
+    const page = container.querySelector('[data-slot="stage"]') as HTMLElement;
+    expect(frame.tagName).toBe(page.tagName);
+    expect(frame.className).toBe(page.className);
+    // The same two boxes inside: the view and the camera's plane.
+    const boxes = (stage: HTMLElement) => [
+      stage.firstElementChild,
+      stage.firstElementChild?.firstElementChild,
+    ];
+    expect(boxes(frame).map((box) => box?.className)).toEqual(boxes(page).map((box) => box?.className));
   });
 });
 

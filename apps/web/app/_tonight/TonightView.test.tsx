@@ -27,7 +27,7 @@ import {
   workedResult,
   workedTeams,
 } from '@/lib/testing/tonightFixtures';
-import { visibleText, withoutSrOnly } from '@/lib/testing/visibleText';
+import { visibleText } from '@/lib/testing/visibleText';
 import {
   IN_GAME_SENTENCE,
   MISSED_INVITE_LEAD,
@@ -41,8 +41,14 @@ import {
   EMPTY_GROUP_ADMIN_TITLE,
   EMPTY_GROUP_MEMBER,
   FINISH_SETUP,
+  LAST_GAME_BLUE,
+  LAST_GAME_RED,
   LAST_GAME_TITLE,
+  LEFT_CHAIRS,
+  NAME_ROW_BLUE,
+  NAME_ROW_RED,
   NEW_TAG,
+  RIGHT_CHAIRS,
   showEarlierGames,
   TAPE_TITLE,
   TOP_TITLE,
@@ -53,6 +59,7 @@ import {
   ADMIN_VIEWER,
   ANON_VIEWER,
   MEMBER_VIEWER,
+  TONIGHT_STATES,
   type TonightStateKey,
   tonightStateFixture,
   VIEWER_PUUID,
@@ -64,9 +71,12 @@ import { yourNightFirstLine } from './YourNight';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 /**
- * The 2.0 tonight page, one fixture per state (M14.9 acceptance 1 to 3), asserted by role and
- * text only (acceptance 7). The fixtures are `./fixtures.ts`, the same objects `/kit/tonight/<state>`
- * renders for the screenshots.
+ * The tonight page, one fixture per state (M14.9 acceptance 1 to 3; the hall since M24, 05-design.md
+ * 16.2), asserted by role and text (acceptance 7). The fixtures are `./fixtures.ts`, the same objects
+ * `/kit/tonight/<state>` renders for the screenshots.
+ *
+ * The first screen is the stage: the middle screen has the page's h1 (`lib/tonight/saying.ts`), its lines
+ * and this viewer's one press; the two wings are the ten, five a side. Everything else is in the sheet.
  */
 
 const NOW = Date.parse('2026-09-08T20:30:00.000Z');
@@ -78,12 +88,33 @@ function draw(key: TonightStateKey, overrides: Partial<TonightViewProps> = {}, r
 
 const h1 = () => screen.getByRole('heading', { level: 1 }).textContent;
 
-describe('every state leads with its headline and its primary action', () => {
-  it('empty group, a member: the one sentence, no poster, no board', () => {
+/** The first screen: the hall's stage. */
+const stage = () => document.querySelector('[data-slot="stage"]') as HTMLElement;
+/** The middle screen: the one sentence, at most two lines under it, and this viewer's one press. */
+const middle = () => stage().querySelector('[data-screen="C"]') as HTMLElement;
+/** Everything else the page has, over the stage. */
+const sheet = () => document.querySelector('[data-slot="sheet"]') as HTMLElement;
+/** One wing, by what it is called when it is read out (`Blue side`, `Left chairs`). */
+const wing = (name: string) => within(stage()).getByRole('list', { name });
+const panels = (name: string) => within(wing(name)).getAllByRole('listitem');
+/** The viewer's own panel: the one read out as `(you)`. */
+const myPanel = () => within(stage()).getByText('(you)').closest('li') as HTMLElement;
+/** True when `a` comes before `b` in the page. */
+const comesBefore = (a: Element, b: Element) =>
+  Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('every state leads with its sentence and its primary action', () => {
+  it('empty group, a member: the one sentence, ten open chairs, no poster, no board', () => {
     draw('empty');
-    expect(h1()).toBe('NOBODY IN YET');
-    expect(screen.getByText(EMPTY_GROUP_MEMBER)).toBeInTheDocument();
+    expect(h1()).toBe('No lobby yet.');
+    // Said once, on the middle screen (designer round 1).
+    expect(within(middle()).getByText(EMPTY_GROUP_MEMBER)).toBeInTheDocument();
+    expect(screen.getAllByText(EMPTY_GROUP_MEMBER)).toHaveLength(1);
+    for (const chairs of [LEFT_CHAIRS, RIGHT_CHAIRS]) {
+      expect(panels(chairs).map((panel) => panel.textContent)).toEqual(Array(5).fill('Open'));
+    }
     expect(screen.queryByRole('heading', { name: LAST_GAME_TITLE })).toBeNull();
+    expect(screen.queryByRole('heading', { name: TOP_TITLE })).toBeNull();
   });
 
   it('empty group, an admin: Get your group ready and Finish setup', () => {
@@ -95,9 +126,14 @@ describe('every state leads with its headline and its primary action', () => {
     );
   });
 
-  it('idle: the last game as a poster, the top five and the Daily card; no lobby press (M22.11)', () => {
+  it('idle: the last game on the screens and as a poster, the top five and the Daily card; no lobby press (M22.11)', () => {
     draw('idle');
-    expect(h1()).toBe('NOBODY IN YET');
+    expect(h1()).toBe('No lobby yet.');
+    expect(within(middle()).getByText('Last game: Red won in 34 minutes.')).toBeInTheDocument();
+    // Nobody is in a lobby: the wings are last game's two sides, and they say so.
+    expect(panels(LAST_GAME_BLUE)).toHaveLength(5);
+    expect(panels(LAST_GAME_RED)).toHaveLength(5);
+    expect(within(stage()).queryByRole('list', { name: NAME_ROW_BLUE })).toBeNull();
     const last = screen.getByRole('region', { name: LAST_GAME_TITLE });
     expect(within(last).getByText(/Red won\./)).toBeInTheDocument();
     expect(within(last).getByRole('link', { name: 'See the game' })).toBeInTheDocument();
@@ -112,10 +148,13 @@ describe('every state leads with its headline and its primary action', () => {
     expect(screen.queryByText(/to start a lobby/i)).toBeNull();
   });
 
-  it('filling: the count in the headline, one roster, the open seats as one line, still needed', () => {
+  it('filling: the count in the sentence, one roster, the open seats as one line, still needed', () => {
     draw('filling');
-    expect(h1()).toBe('6 IN THE LOBBY');
-    expect(screen.getAllByText('Four more to go.').length).toBeGreaterThan(0);
+    expect(h1()).toBe('6 in. 4 to go.');
+    // The same count on the ten chairs: six friends, four still open.
+    const chairs = [...panels(LEFT_CHAIRS), ...panels(RIGHT_CHAIRS)];
+    expect(chairs).toHaveLength(10);
+    expect(chairs.filter((chair) => chair.textContent === 'Open')).toHaveLength(4);
     const roster = screen.getByRole('region', { name: 'In the lobby' });
     expect(within(roster).getAllByRole('listitem')).toHaveLength(6);
     expect(
@@ -123,14 +162,16 @@ describe('every state leads with its headline and its primary action', () => {
     ).toBeInTheDocument();
     expect(within(roster).getByText('Still needed:')).toBeInTheDocument();
     expect(screen.getByText(ROLL_HINT)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: new RegExp(ROLE_CONTROL_HEADING) })).toBeInTheDocument();
+    // The viewer is in this lobby: their lane is one tap, on the middle screen.
+    const lanes = within(middle()).getByRole('form', { name: 'Your lane tonight' });
+    expect(
+      within(lanes)
+        .getAllByRole('button')
+        .map((lane) => lane.getAttribute('aria-label')),
+    ).toEqual(['Top', 'Jungle', 'Mid', 'ADC', 'Support']);
   });
 
-  /** True when `a` comes before `b` in the page. */
-  const comesBefore = (a: Element, b: Element) =>
-    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-
-  it('M14.65: an unlinked friend with a claimable row sees Which one is you? straight under the strip', () => {
+  it('M14.65: an unlinked friend with a claimable row sees Which one is you? first, one tap from the stage', () => {
     const { connection: _c, ...fixture } = tonightStateFixture('filling', { now: NOW });
     const members = fixture.snapshot.lobby?.members ?? [];
     render(
@@ -143,9 +184,15 @@ describe('every state leads with its headline and its primary action', () => {
     const claim = screen.getByRole('heading', { level: 2, name: 'Which one is you?' });
     const roster = screen.getByRole('region', { name: 'In the lobby' });
     expect(comesBefore(claim, roster)).toBe(true);
-    // Nothing between the strip's h1 and the card but the strip itself.
     expect(comesBefore(screen.getByRole('heading', { level: 1 }), claim)).toBe(true);
     expect(screen.getAllByRole('heading', { name: 'Which one is you?' })).toHaveLength(1);
+    // The middle screen points at it with a plain link, so it works with no JavaScript.
+    const jump = within(middle()).getByRole('link', { name: 'Which one is you?' });
+    expect(jump).toHaveAttribute('href', '#which-one');
+    expect(document.getElementById('which-one')).toContainElement(claim);
+    // The first card of the sheet: no other card comes before it.
+    const firstCard = sheet().querySelector('section, details');
+    expect(firstCard).toBe(claim.closest('section, details'));
   });
 
   it('M14.65: once balanced, the claim card stays first, folded to one line', () => {
@@ -182,16 +229,33 @@ describe('every state leads with its headline and its primary action', () => {
     expect(within(blue).getByText('(2)')).toHaveClass('font-normal', 'text-muted-foreground');
   });
 
-  it('M14.65: linked and anonymous keep the role card where it was, after the roster', () => {
+  it('M14.65, M24: a member of the filling lobby has the lanes once, on the middle screen; signed out, the role card stays after the roster', () => {
     const linked = draw('filling');
     const roster = () => screen.getByRole('region', { name: 'In the lobby' });
-    expect(
-      comesBefore(roster(), screen.getByRole('heading', { name: new RegExp(ROLE_CONTROL_HEADING) })),
-    ).toBe(true);
+    // One control, never two: the lanes are on the stage, so the sheet has no role card for them.
+    expect(screen.getAllByRole('form', { name: 'Your lane tonight' })).toHaveLength(1);
+    expect(middle()).toContainElement(screen.getByRole('form', { name: 'Your lane tonight' }));
+    expect(screen.queryByRole('heading', { name: new RegExp(ROLE_CONTROL_HEADING) })).toBeNull();
     linked.unmount();
     draw('filling', { viewer: ANON_VIEWER });
     expect(comesBefore(roster(), screen.getByRole('heading', { name: ROLE_CONTROL_HEADING }))).toBe(true);
+    expect(screen.queryByRole('form', { name: 'Your lane tonight' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Which one is you?' })).toBeNull();
+  });
+
+  it('M24: a member who is not in the filling lobby gets no lanes and no role card', () => {
+    draw('filling', { viewer: { kind: 'linked', puuid: 'puuid-nobody', isAdmin: false, isMember: true } });
+    expect(screen.queryByRole('form', { name: 'Your lane tonight' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: new RegExp(ROLE_CONTROL_HEADING) })).toBeNull();
+    expect(within(stage()).queryByText('(you)')).toBeNull();
+  });
+
+  it('M24: once the teams are up the role card is back in the sheet (a tap is for next game), after the teams', () => {
+    draw('balanced');
+    expect(screen.queryByRole('form', { name: 'Your lane tonight' })).toBeNull();
+    const card = screen.getByRole('heading', { name: new RegExp(ROLE_CONTROL_HEADING) });
+    expect(sheet()).toContainElement(card);
+    expect(comesBefore(screen.getByRole('region', { name: 'Red team' }), card)).toBe(true);
   });
 
   it('M14.65: an unlinked friend with nobody to claim keeps the old place and words', () => {
@@ -206,11 +270,12 @@ describe('every state leads with its headline and its primary action', () => {
       return { snapshot: { ...base, hostNames, hostSeenRecently } };
     };
 
-    it('idle, no host seen in ten minutes: the strip line names the hosts', () => {
+    it('idle, no host seen in ten minutes: the middle screen names the hosts, once', () => {
       draw('idle', { viewer: MEMBER_VIEWER, ...away(['Yasser', 'Omar']) });
       expect(
-        screen.getByText("Nobody's Kustom is running right now. Ask Yasser or Omar to open it."),
+        within(middle()).getByText("Nobody's Kustom is running right now. Ask Yasser or Omar to open it."),
       ).toBeInTheDocument();
+      expect(screen.getAllByText(/Nobody's Kustom is running/)).toHaveLength(1);
     });
 
     it('more than three hosts, or none named: whoever hosts', () => {
@@ -243,42 +308,71 @@ describe('every state leads with its headline and its primary action', () => {
 
   it('more than ten: who would sit out, in order, before the roll; and the roll for an admin', () => {
     draw('over-ten');
-    expect(h1()).toBe('12 IN THE LOBBY');
+    expect(h1()).toBe('12 in. Ten play.');
     expect(screen.getByText('If the teams rolled now, Deniz and then Mo would sit out.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: ROLL_LABEL })).toBeInTheDocument();
+    // Twelve are in the roster; the stage has ten chairs, and all ten are taken.
+    expect(
+      within(screen.getByRole('region', { name: 'In the lobby' })).getAllByRole('listitem'),
+    ).toHaveLength(12);
+    const chairs = [...panels(LEFT_CHAIRS), ...panels(RIGHT_CHAIRS)];
+    expect(chairs).toHaveLength(10);
+    expect(chairs.some((chair) => chair.textContent === 'Open')).toBe(false);
   });
 
-  it('balanced: TEAMS ARE SET, the answer band, the full receipt, two team cards', () => {
+  it('balanced: your side and lane as the sentence, the ten by side, the full receipt, two team cards', () => {
     draw('balanced');
-    expect(h1()).toBe('TEAMS ARE SET');
+    expect(h1()).toBe('You’re Blue support.');
+    expect(within(middle()).getByText('Against Yuki.')).toBeInTheDocument();
+    expect(panels(NAME_ROW_BLUE)).toHaveLength(5);
+    expect(panels(NAME_ROW_RED)).toHaveLength(5);
     expect(screen.getByRole('region', { name: TITLE_BALANCED })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Blue team' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Red team' })).toBeInTheDocument();
-    expect(screen.getByText(/, playing support/)).toBeInTheDocument();
+  });
+
+  it('balanced, for whoever has no seat: Teams are in, and which wing is which side, in words', () => {
+    const visitor = draw('balanced', { viewer: ANON_VIEWER });
+    expect(h1()).toBe('Teams are in.');
+    expect(within(middle()).getByText('Blue is on the left, Red on the right.')).toBeInTheDocument();
+    visitor.unmount();
+    // Deniz sits this one out: the sentence says so, and no panel is theirs.
+    draw('balanced', { viewer: { kind: 'linked', puuid: 'puuid-deniz', isAdmin: false } });
+    expect(h1()).toBe('You sit this one out.');
+    expect(within(middle()).getByText('Blue is on the left, Red on the right.')).toBeInTheDocument();
+    expect(within(stage()).queryByText('(you)')).toBeNull();
   });
 
   it('in game: the timer from the start, Odds at kickoff, no role or sign-in control', () => {
     const { connection: _c, ...live } = tonightStateFixture('in-game', { now: Date.now() });
     const first = render(<TonightView {...live} group={ORIGINAL_GROUP} />);
-    expect(h1()).toBe('IN GAME');
-    expect(screen.getByText('23 min in')).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(IN_GAME_SENTENCE))).toBeInTheDocument();
+    expect(h1()).toBe('Game on.');
+    expect(within(middle()).getByText('23 min in')).toBeInTheDocument();
+    expect(within(middle()).getByText(new RegExp(IN_GAME_SENTENCE))).toBeInTheDocument();
     expect(screen.getByRole('region', { name: TITLE_IN_GAME })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: new RegExp(ROLE_CONTROL_HEADING) })).toBeNull();
+    // Nothing to press on the first screen while the game is on: no lanes, no roll, no reroll.
+    expect(screen.queryByRole('form', { name: 'Your lane tonight' })).toBeNull();
+    expect(within(stage()).queryAllByRole('button')).toHaveLength(0);
     first.unmount();
     draw('in-game', { viewer: ANON_VIEWER });
     expect(screen.queryAllByRole('button', { name: 'Sign in with Discord' })).toHaveLength(0);
   });
 
-  it('finished: RED WINS, the odds were, the result line, deltas, MVP and ACE, no lobby press (M22.11)', () => {
+  it('finished: who won, the odds were, the result line, deltas, MVP and ACE, no lobby press (M22.11)', () => {
     draw('finished');
-    expect(h1()).toBe('RED WINS');
+    // The viewer lost on Blue: the sentence is theirs, and the line under it names the winner.
+    expect(h1()).toMatch(/^You lost\. −\d+$/);
+    expect(within(middle()).getByText('Red took it in 34 minutes.')).toBeInTheDocument();
     const receipt = screen.getByRole('region', { name: TITLE_FINISHED });
-    // M14.45: the headline names the winner once; the poster says the odds only.
+    // M14.45: the stage names the winner once; the poster says the odds only.
     expect(within(receipt).getByText(/^(Red was \d+%\.( Upset!)?|50–50\.)$/)).toBeInTheDocument();
     expect(within(receipt).queryByText(/Red won\./)).toBeNull();
-    expect(screen.getAllByText('MVP').length).toBeGreaterThan(0);
-    expect(screen.getByText('ACE')).toBeInTheDocument();
+    // MVP and ACE: on their two panels, and as the award line in the sheet.
+    expect(within(wing(NAME_ROW_RED)).getByText('MVP').closest('li')).toHaveTextContent('Lena');
+    expect(within(wing(NAME_ROW_BLUE)).getByText('ACE').closest('li')).toHaveTextContent('Iris');
+    expect(within(sheet()).getAllByText('MVP').length).toBeGreaterThan(0);
+    expect(within(sheet()).getByText('ACE')).toBeInTheDocument();
     const deltas = ['Blue team', 'Red team'].flatMap((side) =>
       within(screen.getByRole('region', { name: side })).queryAllByText(/^(gained|lost) \d+$/),
     );
@@ -287,10 +381,31 @@ describe('every state leads with its headline and its primary action', () => {
     expect(screen.getByText('Won')).toBeInTheDocument();
   });
 
-  it('finished: the viewer strip says their side, won or lost, and their change', () => {
+  it('finished, signed out: the winner in a word as the sentence, and nothing about the reader', () => {
+    draw('finished', { viewer: ANON_VIEWER });
+    expect(h1()).toBe('Red won.');
+    expect(within(middle()).getByText('In 34 minutes.')).toBeInTheDocument();
+    expect(within(stage()).queryByText('(you)')).toBeNull();
+    expect(middle().textContent).not.toMatch(/\bYou\b/);
+  });
+
+  it('finished: the sentence says won or lost and your change; your panel is on your side with the same change', () => {
     draw('finished');
-    const band = screen.getByText(/ · (won|lost)/);
-    expect(band.textContent).toMatch(/on (BLUE|RED) · (won|lost) · (\+|−)\d+/);
+    const said = h1() ?? '';
+    expect(said).toMatch(/^You (won|lost)\. (\+|−)\d+$/);
+    const change = said.replace(/^You (won|lost)\. /, '');
+    const side = workedTeams().blue.some((one) => one.puuid === VIEWER_PUUID) ? 'Blue' : 'Red';
+    // Their panel: on their side's wing, white, read out as `(you)`.
+    expect(wing(`${side} side`)).toContainElement(myPanel());
+    expect(myPanel()).toHaveAttribute('data-fill', 'white');
+    // One change per person: the sentence, the panel and the team card print the same number.
+    expect(within(myPanel()).getByText(change)).toBeInTheDocument();
+    const seat = screen.getAllByRole('listitem').find((item) => item.hasAttribute('data-you')) as HTMLElement;
+    expect(screen.getByRole('region', { name: `${side} team` })).toContainElement(seat);
+    expect(within(seat).getByText(change)).toBeInTheDocument();
+    // Won or lost agrees with who took it.
+    const winner = within(middle()).getByText(/^(Blue|Red) took it in \d+ minutes?\.$/).textContent ?? '';
+    expect(said.startsWith('You won')).toBe(winner.startsWith(side));
   });
 
   it('long nights: three games on the tape, the rest behind Show 4 earlier games', () => {
@@ -432,7 +547,21 @@ describe('controls', () => {
     anon.unmount();
     draw('balanced', { viewer: MEMBER_VIEWER });
     expect(document.body.textContent).toContain(`${MISSED_INVITE_LEAD}Customs 08 Sep #1, password 4821.`);
+    // In the sheet, never on the first screen (which is what the small window shows).
+    expect(stage().textContent).not.toContain('4821');
   });
+
+  it.each(['filling', 'over-ten', 'balanced', 'in-game', 'finished'] as const)(
+    '%s: the lobby name and password are nowhere in the page of a viewer with no player row, in text or in markup',
+    (key) => {
+      for (const viewer of [ANON_VIEWER, { kind: 'unlinked', claimable: [] } as const]) {
+        const { unmount } = draw(key, { viewer });
+        expect(document.body.innerHTML).not.toContain('4821');
+        expect(document.body.innerHTML).not.toContain('Customs 08 Sep #1');
+        unmount();
+      }
+    },
+  );
 });
 
 describe('Your night (M14.36)', () => {
@@ -448,21 +577,21 @@ describe('Your night (M14.36)', () => {
     );
   });
 
-  it('idle: under the strip, above Last game; finished: after the odds and the awards, before the teams', () => {
+  it('idle: first in the sheet, above Last game; finished: after the odds and the awards, before the teams', () => {
     const follows = (a: Element, b: Element) =>
       (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     const idle = draw('idle');
-    expect(
-      follows(
-        screen.getByRole('region', { name: 'Your night' }),
-        screen.getByRole('region', { name: 'Last game' }),
-      ),
-    ).toBe(true);
+    const first = screen.getByRole('region', { name: 'Your night' });
+    expect(sheet()).toContainElement(first);
+    expect(follows(first, screen.getByRole('region', { name: 'Last game' }))).toBe(true);
+    // No card of the sheet comes before it.
+    expect(sheet().querySelector('section, details')).toBe(first);
     idle.unmount();
     draw('finished');
     const night = screen.getByRole('region', { name: 'Your night' });
     expect(follows(screen.getByRole('region', { name: TITLE_FINISHED }), night)).toBe(true);
-    expect(follows(screen.getByText('ACE'), night)).toBe(true);
+    // The award line (the stage's panels say MVP and ACE too; this is the sheet's).
+    expect(follows(within(sheet()).getByText('ACE'), night)).toBe(true);
     expect(follows(night, screen.getByRole('region', { name: 'Blue team' }))).toBe(true);
   });
 
@@ -533,11 +662,16 @@ describe('the Mode card (M14.30)', () => {
     expect(link.textContent).toMatch(/Your lane\s*support/);
   });
 
-  it("gives the seated viewer one tap from the answer band: What's open for <role>", () => {
+  it("gives the seated viewer one tap from the middle screen: What's open for <role>", () => {
     draw('balanced');
-    expect(screen.getByRole('link', { name: "What's open for support" }).getAttribute('href')).toMatch(
-      /\/mode\?lane=support$/,
-    );
+    const jump = within(middle()).getByRole('link', { name: "What's open for support" });
+    expect(jump.getAttribute('href')).toMatch(/\/mode\?lane=support$/);
+    expect(screen.getAllByRole('link', { name: "What's open for support" })).toHaveLength(1);
+  });
+
+  it('the jump link is only while the teams are set: gone in game, for the same seat', () => {
+    draw('in-game-rolled');
+    expect(screen.queryByRole('link', { name: /What's open for/ })).toBeNull();
   });
 
   it('gives a visitor All: no lane on the link and no jump link', () => {
@@ -669,6 +803,47 @@ describe('edges', () => {
       unmount();
     }
   });
+
+  const VIEWERS = [
+    ['a member', MEMBER_VIEWER],
+    ['an admin', ADMIN_VIEWER],
+    ['signed out', ANON_VIEWER],
+    ['signed in with no player row', { kind: 'unlinked', claimable: [] }],
+  ] as const;
+
+  it.each(TONIGHT_STATES)(
+    '%s: one h1 for every viewer, on the middle screen, and the stage before the sheet',
+    (key) => {
+      for (const [who, viewer] of VIEWERS) {
+        const { unmount } = draw(key, { viewer });
+        const headings = screen.getAllByRole('heading', { level: 1 });
+        expect(headings, who).toHaveLength(1);
+        expect(middle(), who).toContainElement(headings[0] as HTMLElement);
+        expect((headings[0]?.textContent ?? '').trim(), who).not.toBe('');
+        expect(comesBefore(stage(), sheet()), who).toBe(true);
+        // Ten panels, five a wing, in every state.
+        expect(within(stage()).getAllByRole('list'), who).toHaveLength(2);
+        expect(within(stage()).getAllByRole('listitem'), who).toHaveLength(10);
+        unmount();
+      }
+    },
+  );
+
+  it.each(['idle', 'filling', 'over-ten', 'balanced', 'in-game', 'finished'] as const)(
+    '%s: the first screen is words, with no picture or crest, and nothing to press on a wing but a name',
+    (key) => {
+      draw(key, { viewer: ADMIN_VIEWER });
+      expect(stage().querySelectorAll('img, picture, svg, canvas, video, audio')).toHaveLength(0);
+      for (const list of within(stage()).getAllByRole('list')) {
+        expect(within(list).queryAllByRole('button')).toHaveLength(0);
+        expect(list.querySelectorAll('input, select, textarea, form')).toHaveLength(0);
+        // A name leads to that player's page in this group, and nowhere else.
+        for (const link of within(list).queryAllByRole('link')) {
+          expect(link.getAttribute('href')).toMatch(/^\/g\/customs\/p\/puuid-[a-z]+$/);
+        }
+      }
+    },
+  );
 });
 
 /* ---------------------------------------------------------------------------
@@ -726,83 +901,172 @@ describe('M14.41 gap 1: one Rating per person', () => {
     expect(beside.size).toBe(10);
     for (const [name, numbers] of beside) expect({ name, n: numbers.size }).toEqual({ name, n: 1 });
   });
+
+  it("filling: the Rating on a friend's panel is the Rating on their roster row", () => {
+    for (const key of ['filling', 'over-ten'] as const) {
+      const { container, unmount } = draw(key);
+      const onChairs = [...panels(LEFT_CHAIRS), ...panels(RIGHT_CHAIRS)].filter(
+        (panel) => panel.textContent !== 'Open',
+      );
+      const names = onChairs.map((panel) => within(panel).getByRole('link').textContent ?? '');
+      // Every panel has its own number, and the page has no second one for that name.
+      for (const panel of onChairs) expect(fourDigits(visibleText(panel)).size, key).toBe(1);
+      const beside = numbersBesideNames(container, names);
+      expect(beside.size, key).toBe(names.length);
+      for (const [name, numbers] of beside) expect({ name, n: numbers.size }, key).toEqual({ name, n: 1 });
+      unmount();
+    }
+  });
 });
 
-describe('M14.41 gap 2: the admin press is in the strip', () => {
-  const strip = () => {
-    const header = screen.getByRole('heading', { level: 1 }).closest('header');
-    if (header === null) throw new Error('no strip');
-    return header;
-  };
-
-  it('Roll teams (over ten), Reroll (balanced) sit inside the strip; finished has no press (M22.11)', () => {
+describe('M14.41 gap 2: the admin press is on the first screen', () => {
+  it('Roll teams (over ten), Reroll (balanced) sit on the middle screen, once; finished has no press (M22.11)', () => {
     const over = draw('over-ten', { viewer: ADMIN_VIEWER });
-    expect(within(strip()).getByRole('button', { name: ROLL_LABEL })).toBeInTheDocument();
+    expect(within(middle()).getByRole('button', { name: ROLL_LABEL })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: ROLL_LABEL })).toHaveLength(1);
     over.unmount();
     const balanced = draw('balanced', { viewer: ADMIN_VIEWER });
-    expect(within(strip()).getByRole('button', { name: REROLL_LABEL })).toBeInTheDocument();
+    expect(within(middle()).getByRole('button', { name: REROLL_LABEL })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: REROLL_LABEL })).toHaveLength(1);
     balanced.unmount();
-    draw('finished');
-    expect(within(strip()).queryByRole('button')).toBeNull();
+    draw('finished', { viewer: ADMIN_VIEWER });
+    expect(within(stage()).queryByRole('button')).toBeNull();
+  });
+
+  it('Roll teams is a real form to the roll route, and Reroll to the reroll route: they work with no JavaScript', () => {
+    const over = draw('over-ten', { viewer: ADMIN_VIEWER });
+    const roll = screen.getByRole('button', { name: ROLL_LABEL });
+    expect(roll).toHaveAttribute('type', 'submit');
+    expect(roll.closest('form')).toHaveAttribute('action', '/api/admin/lobbies/lobby-1/roll');
+    expect(roll.closest('form')).toHaveAttribute('method', 'post');
+    over.unmount();
+    draw('balanced', { viewer: ADMIN_VIEWER });
+    const reroll = screen.getByRole('button', { name: REROLL_LABEL });
+    expect(reroll).toHaveAttribute('type', 'submit');
+    expect(reroll.closest('form')).toHaveAttribute('action', '/api/admin/lobbies/lobby-1/reroll');
+    expect(reroll.closest('form')).toHaveAttribute('method', 'post');
+  });
+
+  it('an admin under ten has no Roll yet, and none in game', () => {
+    for (const key of ['filling', 'in-game', 'in-game-unrolled'] as const) {
+      const { unmount } = draw(key, { viewer: ADMIN_VIEWER });
+      expect(screen.queryByRole('button', { name: ROLL_LABEL }), key).toBeNull();
+      expect(screen.queryByRole('button', { name: REROLL_LABEL }), key).toBeNull();
+      unmount();
+    }
   });
 
   it('members and visitors get no new element: no roll, no reroll, anywhere', () => {
-    for (const viewer of [MEMBER_VIEWER, ANON_VIEWER]) {
+    const viewers = [MEMBER_VIEWER, ANON_VIEWER, { kind: 'unlinked', claimable: [] } as const];
+    for (const viewer of viewers) {
       for (const key of ['over-ten', 'balanced'] as const) {
         const { unmount } = draw(key, { viewer });
         expect(screen.queryByRole('button', { name: ROLL_LABEL })).toBeNull();
         expect(screen.queryByRole('button', { name: REROLL_LABEL })).toBeNull();
+        expect(document.querySelector('form[action*="/api/admin/"]')).toBeNull();
         unmount();
       }
     }
   });
 });
 
-describe('M14.41 gap 3: the ten by side, in the strip, for whoever is not seated', () => {
-  it('signed out, balanced and in game: two lists of five names, under BLUE and RED', () => {
+describe('M14.41 gap 3: the ten by side, on the first screen, for everyone', () => {
+  const LANES = ['Top', 'Jungle', 'Mid', 'ADC', 'Support'];
+
+  it('signed out, balanced and in game: two lists of five names, Blue on the left and Red on the right', () => {
     for (const key of ['balanced', 'in-game'] as const) {
       const { unmount } = draw(key, { viewer: ANON_VIEWER }, true);
-      const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
-      const blue = within(header).getByRole('list', { name: 'Blue side' });
-      const red = within(header).getByRole('list', { name: 'Red side' });
+      const blue = wing(NAME_ROW_BLUE);
+      const red = wing(NAME_ROW_RED);
       expect(within(blue).getAllByRole('listitem')).toHaveLength(5);
       expect(within(red).getAllByRole('listitem')).toHaveLength(5);
-      expect(within(header).getByText('BLUE')).toBeInTheDocument();
-      expect(within(header).getByText('RED')).toBeInTheDocument();
+      // Blue is the left wing and comes first; Red is the right one.
+      expect(blue).toHaveAttribute('data-side', 'L');
+      expect(red).toHaveAttribute('data-side', 'R');
+      expect(comesBefore(blue, red)).toBe(true);
+      // Each panel carries its own side's light, never the other's.
+      for (const panel of within(blue).getAllByRole('listitem'))
+        expect(panel).toHaveAttribute('data-fill', 'blue');
+      for (const panel of within(red).getAllByRole('listitem'))
+        expect(panel).toHaveAttribute('data-fill', 'red');
+      // Lane order, top to support, on both wings.
+      for (const side of [blue, red]) {
+        expect(
+          within(side)
+            .getAllByRole('listitem')
+            .map((panel) => LANES.find((lane) => within(panel).queryByText(lane) !== null)),
+        ).toEqual(LANES);
+      }
       // 6.14's long names whole.
-      expect(within(header).getByText('Jinxed Lad Who Wanders')).toBeInTheDocument();
+      expect(within(stage()).getByText('Jinxed Lad Who Wanders')).toBeInTheDocument();
+      // The side as a word for the eye too: on the two team cards, under the stage.
+      expect(within(screen.getByRole('region', { name: 'Blue team' })).getByText('BLUE')).toBeInTheDocument();
+      expect(within(screen.getByRole('region', { name: 'Red team' })).getByText('RED')).toBeInTheDocument();
       unmount();
     }
   });
 
-  it('a seated linked viewer keeps the answer band, and the strip does not repeat the ten', () => {
+  it('a seated linked viewer reads their side and lane in the sentence, and their own panel is the white one', () => {
     draw('balanced');
-    const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
-    expect(within(header).queryByRole('list', { name: 'Blue side' })).toBeNull();
-    expect(within(header).getByText(/, playing support/)).toBeInTheDocument();
+    expect(h1()).toBe('You’re Blue support.');
+    expect(wing(NAME_ROW_BLUE)).toContainElement(myPanel());
+    expect(myPanel()).toHaveAttribute('data-fill', 'white');
+    expect(within(myPanel()).getByText('Support')).toBeInTheDocument();
+    // Exactly one panel is theirs, and the other nine keep their side's light.
+    expect(within(stage()).getAllByText('(you)')).toHaveLength(1);
+    expect(stage().querySelectorAll('[data-fill="white"]')).toHaveLength(1);
+    expect(stage().querySelectorAll('[data-fill="blue"]')).toHaveLength(4);
+    expect(stage().querySelectorAll('[data-fill="red"]')).toHaveLength(5);
   });
 
-  it('not in the other states', () => {
-    for (const key of ['filling', 'finished', 'idle'] as const) {
-      const { unmount } = draw(key, { viewer: ANON_VIEWER });
-      expect(screen.queryByRole('list', { name: 'Blue side' })).toBeNull();
-      unmount();
+  it('before the roll nobody has a side: the wings are chairs, with no side word and no side light', () => {
+    for (const key of ['filling', 'over-ten'] as const) {
+      for (const viewer of [ANON_VIEWER, MEMBER_VIEWER, ADMIN_VIEWER]) {
+        const { unmount } = draw(key, { viewer });
+        expect(screen.queryByRole('list', { name: NAME_ROW_BLUE }), key).toBeNull();
+        expect(screen.queryByRole('list', { name: NAME_ROW_RED }), key).toBeNull();
+        expect(wing(LEFT_CHAIRS)).toBeInTheDocument();
+        expect(wing(RIGHT_CHAIRS)).toBeInTheDocument();
+        expect(stage().querySelectorAll('[data-fill^="blue"], [data-fill^="red"]'), key).toHaveLength(0);
+        expect(stage().textContent, key).not.toMatch(/\b(Blue|Red)\b/);
+        unmount();
+      }
     }
+  });
+
+  it("idle: the wings are last game's sides and say so, with the light down", () => {
+    draw('idle', { viewer: ANON_VIEWER });
+    expect(screen.queryByRole('list', { name: NAME_ROW_BLUE })).toBeNull();
+    expect(panels(LAST_GAME_BLUE)).toHaveLength(5);
+    expect(panels(LAST_GAME_RED)).toHaveLength(5);
+    // Red won it: its panels rest lit, Blue's are off. Nobody's is at full light.
+    for (const panel of panels(LAST_GAME_RED)) expect(panel).toHaveAttribute('data-fill', 'redmid');
+    for (const panel of panels(LAST_GAME_BLUE)) expect(panel).toHaveAttribute('data-fill', 'blueoff');
+  });
+
+  it('finished: the two sides that played, the winners lit and the losers off', () => {
+    draw('finished', { viewer: ANON_VIEWER });
+    for (const panel of panels(NAME_ROW_RED)) expect(panel).toHaveAttribute('data-fill', 'red');
+    for (const panel of panels(NAME_ROW_BLUE)) expect(panel).toHaveAttribute('data-fill', 'blueoff');
   });
 });
 
 describe('M14.41 gap 4: the sit-out card first, with the reason Discord gives', () => {
-  it('is the first card after the strip, for everyone, naming the rule that decided', () => {
+  it('is the first card of the sheet, for everyone, naming the rule that decided', () => {
     for (const viewer of [ANON_VIEWER, MEMBER_VIEWER]) {
       const { unmount } = draw('balanced', { viewer });
-      const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
       const card = screen.getByText(/sits this one out\./);
       expect(card.textContent).toBe(
         "Deniz sits this one out. They've gone longest without sitting out, and everyone's played 1 game tonight.",
       );
       const receipt = screen.getByRole('region', { name: TITLE_BALANCED });
-      expect(header.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(card.compareDocumentPosition(receipt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(sheet()).toContainElement(card);
+      expect(comesBefore(stage(), card)).toBe(true);
+      expect(comesBefore(card, receipt)).toBe(true);
+      // No card of the sheet comes before it: not the receipt, a team card or the Mode card.
+      for (const other of sheet().querySelectorAll('section, details')) {
+        expect(comesBefore(card, other)).toBe(true);
+      }
       unmount();
     }
   });
@@ -920,16 +1184,15 @@ describe('M14.41 gap 12: the tape count', () => {
 
 /* M14.41 design round 1. */
 describe('M14.41 design round 1', () => {
-  const stripOf = () => screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
-
   it('over ten, the admin who holds Roll teams never reads Waiting on; the hint is the rotation preview', () => {
     draw('over-ten', { viewer: ADMIN_VIEWER });
-    const strip = stripOf();
-    expect(strip.textContent).not.toMatch(/Waiting on/);
-    expect(within(strip).getByText('Ten play, the rest sit out.')).toBeInTheDocument();
-    expect(
-      within(strip).getByText('If the teams rolled now, Deniz and then Mo would sit out.'),
-    ).toBeInTheDocument();
+    expect(stage().textContent).not.toMatch(/Waiting on/);
+    // Ten play: the sentence says it, and the hint over the button says who would sit.
+    expect(h1()).toBe('12 in. Ten play.');
+    const preview = within(middle()).getByText('If the teams rolled now, Deniz and then Mo would sit out.');
+    const roll = within(middle()).getByRole('button', { name: ROLL_LABEL });
+    expect(roll.closest('form')).toContainElement(preview);
+    expect(comesBefore(preview, roll)).toBe(true);
     // Said once: the roster no longer repeats it for the admin.
     expect(screen.getAllByText('If the teams rolled now, Deniz and then Mo would sit out.')).toHaveLength(1);
     expect(document.body.textContent).not.toMatch(/Check everyone/);
@@ -937,9 +1200,19 @@ describe('M14.41 design round 1', () => {
 
   it('over ten, a member keeps Waiting on and the preview under the roster', () => {
     draw('over-ten', { viewer: MEMBER_VIEWER });
-    expect(stripOf().textContent).toMatch(/Waiting on/);
+    expect(within(middle()).getByText('Waiting on Lena or Bilal to roll the teams.')).toBeInTheDocument();
     const preview = screen.getByText('If the teams rolled now, Deniz and then Mo would sit out.');
-    expect(stripOf().contains(preview)).toBe(false);
+    expect(middle()).not.toContainElement(preview);
+    expect(comesBefore(screen.getByRole('region', { name: 'In the lobby' }), preview)).toBe(true);
+  });
+
+  it('under ten nobody is waited on yet: the sentence is the count, and no admin is named', () => {
+    for (const viewer of [MEMBER_VIEWER, ADMIN_VIEWER, ANON_VIEWER]) {
+      const { unmount } = draw('filling', { viewer });
+      expect(h1()).toBe('6 in. 4 to go.');
+      expect(middle().textContent).not.toMatch(/Waiting on/);
+      unmount();
+    }
   });
 
   it('at exactly ten, the admin reads All ten are in. and the at-ten hint', () => {
@@ -956,10 +1229,12 @@ describe('M14.41 design round 1', () => {
         group={ORIGINAL_GROUP}
       />,
     );
-    const strip = stripOf();
-    expect(within(strip).getByText('All ten are in.')).toBeInTheDocument();
-    expect(within(strip).getByText("Roll once everyone who's staying is in the lobby.")).toBeInTheDocument();
-    expect(strip.textContent).not.toMatch(/Waiting on/);
+    expect(h1()).toBe('All ten are in.');
+    expect(
+      within(middle()).getByText("Roll once everyone who's staying is in the lobby."),
+    ).toBeInTheDocument();
+    expect(within(middle()).getByRole('button', { name: ROLL_LABEL })).toBeInTheDocument();
+    expect(stage().textContent).not.toMatch(/Waiting on/);
   });
 
   it('finished: the sit-out card is past tense and after the team cards, on the lobby path too', () => {
@@ -1063,10 +1338,14 @@ describe('M14.58 / M14.59 on the finished poster', () => {
 
 /**
  * M21.5: in game with a kickoff record, the page draws the teams that started (rolled, rolled on
- * swapped sides, custom, unrolled), `YOU on` from them, and `Odds at kickoff` for them.
+ * swapped sides, custom, unrolled), `You’re on Blue.` from them, and `Odds at kickoff` for them.
  */
 describe('in game: the teams that started (M21.5)', () => {
-  const answerBandText = () => document.querySelector('[data-slot="answer-band"]')?.textContent?.trim() ?? '';
+  /** The roles a team card prints, in seat order. */
+  const rolesOn = (side: string) =>
+    ['top', 'jungle', 'mid', 'adc', 'support'].filter(
+      (role) => within(screen.getByRole('region', { name: side })).queryByText(role) !== null,
+    );
   const sideOf = (puuid: string) =>
     ['Blue team', 'Red team'].find((side) =>
       within(screen.getByRole('region', { name: side }))
@@ -1081,12 +1360,17 @@ describe('in game: the teams that started (M21.5)', () => {
   it('rolled: the split receipt in game as before, roles on both cards', () => {
     const fixture = fixtureOf('in-game-rolled');
     render(<TonightView {...fixture} group={ORIGINAL_GROUP} />);
-    expect(h1()).toBe('IN GAME');
+    expect(h1()).toBe('Game on.');
     const receipt = screen.getByRole('region', { name: TITLE_IN_GAME });
     const chosen = fixture.snapshot.lobby?.teams?.blueWinProb ?? Number.NaN;
     expect(within(receipt).getByText(barSentence(chosen))).toBeInTheDocument();
     expect(screen.queryByText(KICKOFF_TEAMS_CHANGED)).toBeNull();
-    expect(screen.getByText(/, playing support/)).toBeInTheDocument();
+    // The viewer: their side in words on the middle screen, their lane on their own panel.
+    expect(within(middle()).getByText(/You’re on Blue\./)).toBeInTheDocument();
+    expect(wing(NAME_ROW_BLUE)).toContainElement(myPanel());
+    expect(within(myPanel()).getByText('Support')).toBeInTheDocument();
+    expect(rolesOn('Blue team')).toHaveLength(5);
+    expect(rolesOn('Red team')).toHaveLength(5);
     expect(sideOf(VIEWER_PUUID)).toBe('Blue team');
   });
 
@@ -1097,8 +1381,12 @@ describe('in game: the teams that started (M21.5)', () => {
     const chosen = fixture.snapshot.lobby?.teams?.blueWinProb ?? Number.NaN;
     expect(within(receipt).getByText(barSentence(1 - chosen))).toBeInTheDocument();
     expect(sideOf(VIEWER_PUUID)).toBe('Red team');
-    expect(answerBandText()).toMatch(/on\s*RED, playing support/);
-    expect(screen.getByText(/, playing support/)).toBeInTheDocument();
+    // The side the game started on, not the split's: said in words, and their panel is on that wing.
+    expect(within(middle()).getByText(/You’re on Red\./)).toBeInTheDocument();
+    expect(middle().textContent).not.toMatch(/on Blue/);
+    expect(wing(NAME_ROW_RED)).toContainElement(myPanel());
+    expect(within(myPanel()).getByText('Support')).toBeInTheDocument();
+    expect(rolesOn('Red team')).toHaveLength(5);
   });
 
   it('custom: the swapped pair on their real sides, the kickoff odds, the new line, no roles', () => {
@@ -1111,7 +1399,7 @@ describe('in game: the teams that started (M21.5)', () => {
         viewer={{ kind: 'linked', puuid: yuki, isAdmin: false, isMember: true }}
       />,
     );
-    expect(h1()).toBe('IN GAME');
+    expect(h1()).toBe('Game on.');
     const receipt = screen.getByRole('region', { name: TITLE_IN_GAME });
     const odds = fixture.snapshot.lobby?.kickoff?.blueWinProb ?? Number.NaN;
     expect(within(receipt).getByText(barSentence(odds))).toBeInTheDocument();
@@ -1123,22 +1411,25 @@ describe('in game: the teams that started (M21.5)', () => {
     expect(within(receipt).queryByText(BAR_CAPTION)).toBeNull();
     expect(within(receipt).queryByText(HOW_SUMMARY)).toBeNull();
     expect(screen.queryByText(HOW_SUMMARY)).toBeNull();
-    // The one who moved: on blue, with no lane to name.
+    // The one who moved: on blue, with no lane to name, on the stage or on the cards.
     expect(sideOf(yuki)).toBe('Blue team');
     expect(sideOf(VIEWER_PUUID)).toBe('Red team');
-    expect(answerBandText()).toMatch(/on\s*BLUE$/);
-    for (const side of ['Blue team', 'Red team']) {
-      const card = within(screen.getByRole('region', { name: side }));
-      for (const role of ['top', 'jungle', 'mid', 'adc', 'support'])
-        expect(card.queryByText(role)).toBeNull();
+    expect(within(middle()).getByText(/You’re on Blue\./)).toBeInTheDocument();
+    expect(wing(NAME_ROW_BLUE)).toContainElement(myPanel());
+    expect(myPanel().textContent).toBe('Yuki (you)');
+    for (const panel of within(stage()).getAllByRole('listitem')) {
+      expect(within(panel).queryByText(/^(Top|Jungle|Mid|ADC|Support)$/)).toBeNull();
     }
+    expect(rolesOn('Blue team')).toEqual([]);
+    expect(rolesOn('Red team')).toEqual([]);
   });
 
-  it('unrolled: IN GAME (never IN THE LOBBY), no Roll prompt, the existing no-split line', () => {
+  it('unrolled: Game on (never a count of who is in), no Roll prompt, the existing no-split line', () => {
     const fixture = fixtureOf('in-game-unrolled');
     render(<TonightView {...fixture} group={ORIGINAL_GROUP} viewer={ADMIN_VIEWER} admins={['Lena']} />);
-    expect(h1()).toBe('IN GAME');
-    expect(screen.queryByText(/IN THE LOBBY/)).toBeNull();
+    expect(h1()).toBe('Game on.');
+    expect(middle().textContent).not.toMatch(/\d+ in\.|to go|All ten are in|Ten play/);
+    expect(screen.queryByRole('list', { name: LEFT_CHAIRS })).toBeNull();
     expect(screen.queryByRole('button', { name: ROLL_LABEL })).toBeNull();
     expect(screen.queryByText(ROLL_HINT)).toBeNull();
     expect(screen.queryByText(/Waiting on/)).toBeNull();
@@ -1169,8 +1460,16 @@ describe('in game: the teams that started (M21.5)', () => {
     const fixture = fixtureOf('in-game');
     expect(fixture.snapshot.lobby?.kickoff ?? null).toBeNull();
     render(<TonightView {...fixture} group={ORIGINAL_GROUP} />);
+    expect(h1()).toBe('Game on.');
     expect(screen.getByRole('region', { name: TITLE_IN_GAME })).toBeInTheDocument();
-    expect(screen.getByText(/, playing support/)).toBeInTheDocument();
+    // The split's teams: the viewer's panel on the Blue wing with their lane, `Your side` on that card.
+    expect(wing(NAME_ROW_BLUE)).toContainElement(myPanel());
+    expect(within(myPanel()).getByText('Support')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Blue team' })).getByText(YOUR_SIDE_TAG),
+    ).toBeInTheDocument();
+    expect(rolesOn('Blue team')).toHaveLength(5);
+    expect(rolesOn('Red team')).toHaveLength(5);
   });
 
   it('a clearly favored custom or unrolled side: no fairest-split clause (the bot did not pick these)', () => {
@@ -1336,10 +1635,13 @@ describe('finished: the odds of the teams that played (M21.7)', () => {
       red: result.red.map((seat) => ({ ...seat, rBefore: null, rAfter: null })),
     });
 
-    it('teams block: REMAKE, the teams that played, no winner and no receipt', () => {
+    it('teams block: Remake, the teams that played, no winner and no receipt', () => {
       drawWith(short(swapped(workedResult({ oddsKind: 'rolled' }))));
-      expect(h1()).toBe('REMAKE');
-      expect(screen.getAllByText('No result, so no Rating change.').length).toBeGreaterThan(0);
+      expect(h1()).toBe('Remake.');
+      expect(within(middle()).getByText('No result, so no Rating change.')).toBeInTheDocument();
+      // No winner on the stage either: no side is lit as the winner, and no panel has a change.
+      expect(stage().querySelectorAll('[data-fill="blue"], [data-fill="red"]')).toHaveLength(0);
+      expect(stage().textContent).not.toMatch(/[+−]\d/);
       expect(sideOf(VIEWER_PUUID)).toBe(
         teams.blue.some((seat) => seat.puuid === VIEWER_PUUID) ? 'Red team' : 'Blue team',
       );
@@ -1356,8 +1658,11 @@ describe('finished: the odds of the teams that played (M21.7)', () => {
       render(
         <TonightView {...fixture} snapshot={{ ...fixture.snapshot, lobby: view }} group={ORIGINAL_GROUP} />,
       );
-      expect(h1()).toBe('REMAKE');
+      expect(h1()).toBe('Remake.');
+      expect(within(middle()).getByText('No result, so no Rating change.')).toBeInTheDocument();
       expect(screen.queryByText('Won')).toBeNull();
+      expect(stage().textContent).not.toMatch(/\b(won|lost|took it)\b/i);
+      expect(stage().querySelectorAll('[data-fill="blue"], [data-fill="red"]')).toHaveLength(0);
       expect(screen.queryByRole('region', { name: TITLE_FINISHED })).toBeNull();
       expect(screen.queryByText(NO_ODDS)).toBeNull();
     });
@@ -1365,19 +1670,12 @@ describe('finished: the odds of the teams that played (M21.7)', () => {
 });
 
 /**
- * M21.13: while balanced, a viewer the client has on the other side from the split reads where they
- * are and where to move (`YOU on RED. Move to BLUE to play support.`); the region link follows the
- * side they sit on (M21.9). Theo (the viewer) is the split's Blue support.
+ * M21.13: while balanced, a viewer the client has on the other side from the split reads where to move
+ * (`Move to Blue in the client lobby.`), set strong under the sentence that names their seat; the region
+ * link follows the side they sit on (M21.9). Theo (the viewer) is the split's Blue support.
  */
 describe('balanced on the wrong side: the line says where to move (M21.13)', () => {
-  /** The band's words after the YOU sticker (the sticker sits on its own, a margin away). */
-  const band = () => {
-    const element = withoutSrOnly(document.querySelector('[data-slot="answer-band"]'));
-    const sticker = element.querySelector('[data-variant="you"]');
-    if (sticker === null) throw new Error('no YOU sticker');
-    sticker.remove();
-    return (element.textContent ?? '').replace(/\s+/g, ' ').trim();
-  };
+  const MOVE = /^Move to (Blue|Red) in the client lobby\.$/;
   const sitting = (key: TonightStateKey, theo: 100 | 200 | null) => {
     const { connection: _c, ...fixture } = tonightStateFixture(key, { now: NOW, rule: 'region' });
     const lobby = fixture.snapshot.lobby;
@@ -1387,26 +1685,38 @@ describe('balanced on the wrong side: the line says where to move (M21.13)', () 
     return { ...fixture, snapshot: { ...fixture.snapshot, lobby: { ...lobby, teams } } };
   };
 
-  it('on the wrong side: where they are, where to move, and the region of the side they sit on', () => {
+  it('on the wrong side: their seat, where to move, and the region of the side they sit on', () => {
     render(<TonightView {...sitting('balanced', 200)} group={ORIGINAL_GROUP} />);
-    expect(band()).toBe('on RED. Move to BLUE to play support. Noxus for support');
-    expect(screen.getByRole('link', { name: 'Noxus for support' })).toBeInTheDocument();
-    expect(screen.queryByText(/, playing support/)).toBeNull();
+    // The seat is the split's, and so is the wing their panel is on.
+    expect(h1()).toBe('You’re Blue support.');
+    expect(wing(NAME_ROW_BLUE)).toContainElement(myPanel());
+    // The one thing they have to do, set strong, on the middle screen and nowhere else.
+    const move = within(middle()).getByText('Move to Blue in the client lobby.');
+    expect(move).toHaveAttribute('data-strong');
+    expect(screen.getAllByText(MOVE)).toHaveLength(1);
+    // Sitting on Red, Red's pool is theirs to look at (M21.9).
+    expect(within(middle()).getByRole('link', { name: 'Noxus for support' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ionia for support' })).toBeNull();
   });
 
-  it('on the right side, or with no side known: the line as before', () => {
+  it('on the right side, or with no side known: no instruction', () => {
     const right = render(<TonightView {...sitting('balanced', 100)} group={ORIGINAL_GROUP} />);
-    expect(band()).toBe('on BLUE, playing support Ionia for support');
+    expect(h1()).toBe('You’re Blue support.');
+    expect(screen.queryByText(MOVE)).toBeNull();
+    expect(within(middle()).getByRole('link', { name: 'Ionia for support' })).toBeInTheDocument();
     right.unmount();
     render(<TonightView {...sitting('balanced', null)} group={ORIGINAL_GROUP} />);
-    expect(band()).toBe('on BLUE, playing support Ionia for support');
+    expect(h1()).toBe('You’re Blue support.');
+    expect(screen.queryByText(MOVE)).toBeNull();
+    expect(within(middle()).getByRole('link', { name: 'Ionia for support' })).toBeInTheDocument();
   });
 
-  it('the next lobby post that moves them brings back the line as before, with no refresh', () => {
+  it('the next lobby post that moves them takes the instruction away, with no refresh', () => {
     const view = render(<TonightView {...sitting('balanced', 200)} group={ORIGINAL_GROUP} />);
-    expect(band()).toMatch(/^on RED\. Move to BLUE/);
+    expect(within(middle()).getByText(MOVE)).toBeInTheDocument();
     view.rerender(<TonightView {...sitting('balanced', 100)} group={ORIGINAL_GROUP} />);
-    expect(band()).toBe('on BLUE, playing support Ionia for support');
+    expect(screen.queryByText(MOVE)).toBeNull();
+    expect(within(middle()).getByRole('link', { name: 'Ionia for support' })).toBeInTheDocument();
   });
 
   it('members not in the split and visitors see no change wherever Theo sits', () => {
@@ -1418,7 +1728,8 @@ describe('balanced on the wrong side: the line says where to move (M21.13)', () 
       const view = render(
         <TonightView {...sitting('balanced', 200)} viewer={viewer} group={ORIGINAL_GROUP} />,
       );
-      expect(document.querySelector('[data-slot="answer-band"]')).toBeNull();
+      expect(h1()).toBe('Teams are in.');
+      expect(within(stage()).queryByText('(you)')).toBeNull();
       expect(view.container.textContent).not.toMatch(/Move to/);
       // The general side line under the cards is unchanged, and it is the only instruction.
       expect(screen.getByText(SIDE_LINE_AUTO)).toBeInTheDocument();
@@ -1428,6 +1739,7 @@ describe('balanced on the wrong side: the line says where to move (M21.13)', () 
 
   it('in game: no instruction (the kickoff side, M21.5)', () => {
     render(<TonightView {...sitting('in-game', 200)} group={ORIGINAL_GROUP} />);
-    expect(band()).not.toMatch(/Move to/);
+    expect(h1()).toBe('Game on.');
+    expect(document.body.textContent).not.toMatch(/Move to/);
   });
 });

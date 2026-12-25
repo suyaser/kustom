@@ -141,6 +141,47 @@ describe('the everyone list on /you', () => {
   });
 });
 
+describe('the monitor over them (M24): the same reads, nothing new', () => {
+  it("on /you is about the viewer, and says who they win with out of the list's own rows", async () => {
+    viewerState.mockResolvedValue({ kind: 'linked', puuid: HANA, isAdmin: false });
+    loadPlayerBoard.mockResolvedValue(workedPlayer('Hana'));
+    const { container } = await youPage();
+    const monitor = container.querySelector('.st-monitor') as HTMLElement;
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(within(monitor).getByRole('heading', { level: 1 })).toHaveTextContent('You’re 4th.');
+    expect(within(monitor).getByText('You win with').nextElementSibling).toHaveTextContent('Iris, 9W 3L');
+    // One read each, as before the monitor: it is drawn from what the sheet already loads.
+    expect(loadYouVersus).toHaveBeenCalledTimes(1);
+    expect(loadPlayerBoard).toHaveBeenCalledTimes(1);
+  });
+
+  it("on a player's page is their name, with the way back to the board and no sides without records", async () => {
+    viewer.mockResolvedValue(null);
+    loadPlayerBoard.mockResolvedValue(workedPlayer('Iris'));
+    const { container } = await playerPage(IRIS);
+    const monitor = container.querySelector('.st-monitor') as HTMLElement;
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(within(monitor).getByRole('heading', { level: 1 })).toHaveTextContent('Iris');
+    expect(monitor.querySelector('.st-halves')).toBeNull();
+    expect(within(monitor).getByRole('link', { name: 'Back to the board' })).toHaveAttribute(
+      'href',
+      '/g/customs/leaderboard?window=all-time',
+    );
+    // The window choices are the sheet's first line.
+    expect(container.querySelector('.sheet-peek')).toContainElement(
+      screen.getByRole('navigation', { name: 'Time window' }),
+    );
+  });
+
+  it('signed out on /you: the empty seat, and no read at all', async () => {
+    viewerState.mockResolvedValue({ kind: 'anonymous' });
+    await youPage();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your seat is empty.');
+    expect(loadPlayerBoard).not.toHaveBeenCalled();
+    expect(loadYouVersus).not.toHaveBeenCalled();
+  });
+});
+
 describe('the pitch line under a finished game', () => {
   afterEach(() => {
     // biome-ignore lint/suspicious/noDocumentCookie: the test clears the pitch's own cookie.

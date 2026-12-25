@@ -64,9 +64,9 @@ function draw(body: ReactNode = <p>page body</p>, { isAdmin = false } = {}) {
   );
 }
 
-const bottomBar = () => screen.getAllByRole('navigation', { name: 'Main' })[0] as HTMLElement;
-const topNav = () => screen.getAllByRole('navigation', { name: 'Main' })[1] as HTMLElement;
-const tab = (name: string, nav = bottomBar()) => within(nav).getByRole('link', { name });
+/** The one `Main` nav: the bar at the bottom, at every width (M24). */
+const bar = () => screen.getByRole('navigation', { name: 'Main' });
+const tab = (name: string) => within(bar()).getByRole('link', { name });
 const frame = () => document.querySelector('[data-slot="tab-frame"]');
 const pageBox = () => document.querySelector('[data-slot="page"]') as HTMLElement;
 
@@ -90,19 +90,22 @@ describe('the pressed tab (5.9a)', () => {
   it('marks the tapped tab pending in the same commit, and leaves aria-current on the page still shown', () => {
     draw();
     setPending('/g/customs/leaderboard');
-    for (const nav of [bottomBar(), topNav()]) {
-      expect(tab('Board', nav)).toHaveAttribute('data-pending');
-      expect(tab('Board', nav)).not.toHaveAttribute('aria-current');
-      expect(tab('Tonight', nav)).toHaveAttribute('aria-current', 'page');
-      expect(tab('Tonight', nav)).not.toHaveAttribute('data-pending');
-    }
-    // The bottom bar's pending tab draws the neutral bar, the current one keeps the amber bar.
-    expect(tab('Board').className).toContain('before:bg-border-strong');
-    expect(tab('Board').className).not.toContain('before:bg-primary-text');
-    expect(tab('Tonight').className).toContain('before:bg-primary-text');
-    // Desktop: the neutral underline on the pending link, amber on the current.
-    expect(tab('Board', topNav()).className).toContain('border-border-strong');
-    expect(tab('Tonight', topNav()).className).toContain('border-primary-text');
+    expect(tab('Board')).toHaveAttribute('data-pending');
+    expect(tab('Board')).not.toHaveAttribute('aria-current');
+    expect(tab('Tonight')).toHaveAttribute('aria-current', 'page');
+    expect(tab('Tonight')).not.toHaveAttribute('data-pending');
+    // Exactly one of each: the tab waited on, and the page still shown.
+    expect(bar().querySelectorAll('[data-pending]')).toHaveLength(1);
+    expect(within(bar()).getAllByRole('link', { current: 'page' })).toHaveLength(1);
+    // The pending tab is a raised block; the white light stays on the current one until the page lands.
+    const classes = (name: string) => tab(name).className.split(/\s+/);
+    expect(classes('Board')).toEqual(expect.arrayContaining(['bg-raised', 'text-foreground']));
+    expect(classes('Board')).not.toContain('bg-primary-fill');
+    expect(classes('Tonight')).toEqual(expect.arrayContaining(['bg-primary-fill', 'text-on-primary-fill']));
+    expect(classes('Tonight')).not.toContain('bg-raised');
+    // A tab nobody touched is neither.
+    expect(classes('Games')).not.toContain('bg-raised');
+    expect(classes('Games')).not.toContain('bg-primary-fill');
   });
 
   it('says nothing new: no live region, no text change on the tab', () => {
@@ -126,6 +129,8 @@ describe('the pressed tab (5.9a)', () => {
     draw(<p>page body</p>, { isAdmin: true });
     setPending('/g/customs/admin');
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('data-pending');
+    // No tab lifts for it: Admin is not one of the five.
+    expect(bar().querySelector('[data-pending]')).toBeNull();
     advance(FRAME_DELAY_MS * 3);
     expect(frame()).toBeNull();
     expect(pageBox()).not.toHaveAttribute('hidden');
@@ -159,7 +164,7 @@ describe('the pending frame (5.9a)', () => {
     );
   });
 
-  it('goes on landing: the new page is shown, aria-busy removed, the amber bar on the new tab', () => {
+  it('goes on landing: the new page is shown, aria-busy removed, the light on the new tab', () => {
     const view = draw();
     setPending('/g/customs/leaderboard');
     advance(FRAME_DELAY_MS);
@@ -180,6 +185,8 @@ describe('the pending frame (5.9a)', () => {
     expect(screen.getByText('the board')).toBeVisible();
     expect(tab('Board')).toHaveAttribute('aria-current', 'page');
     expect(tab('Board')).not.toHaveAttribute('data-pending');
+    expect(tab('Board').className.split(/\s+/)).toContain('bg-primary-fill');
+    expect(tab('Tonight')).not.toHaveAttribute('aria-current');
   });
 
   it('shows the old page again, unchanged, when the navigation is abandoned', () => {

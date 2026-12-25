@@ -3,20 +3,61 @@ import type { Route } from 'next';
 import { describe, expect, it } from 'vitest';
 import { AiRecap } from '@/components/ai/AiRecap';
 import { AI_SCOUTING_LABEL, AI_SCOUTING_TAP } from '@/lib/ai/recapCopy';
+import { type PlayerStageInput, playerStage } from '@/lib/board/playerStage';
 import type { PlayerBoardView, RecentGame } from '@/lib/board/types';
 import type { KustomReason } from '@/lib/breakdown/read';
 import { ORIGINAL_GROUP } from '@/lib/groups/pageGroup';
-import { workedPlayer, workedRecentGame } from '@/lib/testing/boardFixtures';
+import { workedPlayer, workedPlayerStats, workedRecentGame } from '@/lib/testing/boardFixtures';
 import { visibleText, withoutSrOnly } from '@/lib/testing/visibleText';
 import { workedPuuid } from '@/lib/testing/workedExample';
-import { PlayerView, type PlayerViewProps } from './PlayerView';
+import {
+  PlayerMonitor,
+  PlayerPage,
+  type PlayerPageProps,
+  PlayerView,
+  type PlayerViewProps,
+} from './PlayerView';
 
 /**
- * The player page in its two lenses (M14.15; STRATEGY §5, §6(b), §6(b3)). Role and text queries
- * only.
+ * The player page (M14.15; STRATEGY §5, §6(b), §6(b3); the hall since M24): the monitor on the stage,
+ * the two lenses in the sheet, and the public page whole. Role and text queries only.
  */
 
 const HANA = workedPuuid('Hana');
+const gameHref = (gameId: string) => `/g/customs/games/${gameId}` as Route;
+
+/** The public page whole: the monitor on the stage, the sheet under it. */
+function page(player: PlayerBoardView = workedPlayer(), overrides: Partial<PlayerPageProps> = {}) {
+  const view = render(
+    <PlayerPage
+      player={player}
+      group={ORIGINAL_GROUP}
+      viewerPuuid={null}
+      board={'/g/customs/leaderboard?window=all-time' as Route}
+      path={`/g/customs/p/${player.puuid}`}
+      gameHref={gameHref}
+      allGamesHref={`/g/customs/games?player=${player.puuid}` as Route}
+      timeZone="Africa/Cairo"
+      {...overrides}
+    />,
+  );
+  return {
+    ...view,
+    monitor: view.container.querySelector('.st-monitor') as HTMLElement,
+    sheet: view.container.querySelector('[data-slot="sheet"]') as HTMLElement,
+  };
+}
+
+/** The monitor alone, as a page builds it. */
+function monitor(player: PlayerBoardView = workedPlayer(), input: Partial<PlayerStageInput> = {}) {
+  const view = render(
+    <PlayerMonitor
+      stage={playerStage({ player, you: false, gameHref, timeZone: 'Africa/Cairo', ...input })}
+      foot={<a href="/out">A way out</a>}
+    />,
+  );
+  return view.container.querySelector('.st-monitor') as HTMLElement;
+}
 
 function draw(player: PlayerBoardView = workedPlayer(), overrides: Partial<PlayerViewProps> = {}) {
   return render(
@@ -34,23 +75,192 @@ function draw(player: PlayerBoardView = workedPlayer(), overrides: Partial<Playe
   );
 }
 
-describe('the public lens', () => {
-  it('is the name as the one h1, the window chips with All time current, and one big Rating', () => {
+describe('the monitor', () => {
+  it('says the sentence as the h1 and one line, then the Rating line as an image with words and one caption', () => {
     const player = workedPlayer();
-    draw(player);
+    const screenOn = monitor(player);
+    expect(within(screenOn).getByRole('heading', { level: 1 })).toHaveTextContent('Hana');
+    expect(within(screenOn).getByText(`All time, Rating ${player.rating}. 19W 18L.`)).toBeInTheDocument();
+    // The same words as the sheet's chart, so a screen reader hears one trend, not a drawing.
+    expect(within(screenOn).getByRole('img')).toHaveAccessibleName(
+      `Rating went from ${player.history[0]} to ${player.history.at(-1)} over 3 rated games.`,
+    );
+    expect(within(screenOn).getByText('Started at 1200, 37 rated games since.').tagName).toBe('FIGCAPTION');
+    // A clean line: no reference line and no label on the screen.
+    expect(screenOn.querySelector('svg line')).toBeNull();
+    expect(within(screenOn).queryByText('Start 1200')).toBeNull();
+    expect(within(screenOn).getByRole('link', { name: 'A way out' })).toBeInTheDocument();
+  });
+
+  it('with the records: Blue on the left and Red on the right, each by word, and who they win and lose with', () => {
+    const screenOn = monitor(workedPlayer(), { stats: workedPlayerStats() });
+    const [blue, red] = Array.from(screenOn.querySelectorAll('.st-halves > *'));
+    expect(blue).toHaveAttribute('data-side', 'blue');
+    expect(blue).toHaveTextContent('48%wins on Blue, 16W 17L');
+    expect(red).toHaveAttribute('data-side', 'red');
+    expect(red).toHaveTextContent('3W 1Lon Red');
+    expect(within(screenOn).getByText('Wins with').nextElementSibling).toHaveTextContent('Iris, 9W 3L');
+    expect(within(screenOn).getByText('Loses with').nextElementSibling).toHaveTextContent('Bilal, 2W 9L');
+  });
+
+  it('leaves the sides and the partners out where the page loaded none', () => {
+    const screenOn = monitor();
+    expect(screenOn.querySelector('.st-halves')).toBeNull();
+    expect(within(screenOn).queryByText(/with$/)).toBeNull();
+  });
+
+  it('lists the last games, each a link to its page that reads as a sentence', () => {
+    const screenOn = monitor(
+      workedPlayer('Hana', {
+        recent: [
+          workedRecentGame({ gameId: 'g2', won: true, role: 'mid', rBefore: 1392, rAfter: 1434 }),
+          workedRecentGame({ gameId: 'g1' }),
+        ],
+      }),
+    );
+    const rows = within(within(screenOn).getByRole('list', { name: 'Last games' })).getAllByRole('link');
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+      '/g/customs/games/g2',
+      '/g/customs/games/g1',
+    ]);
+    expect(rows[0]).toHaveAccessibleName('Won Mid, 8 Sep gained 42');
+    expect(visibleText(rows[1] as HTMLElement)).toBe('Lost Top, 8 Sep −42');
+  });
+
+  it('a group with no game page yet: the games are rows, not links', () => {
+    const screenOn = monitor(workedPlayer(), { gameHref: () => null });
+    const list = within(screenOn).getByRole('list', { name: 'Last games' });
+    expect(within(list).queryByRole('link')).toBeNull();
+    expect(within(list).getByText('Lost')).toBeInTheDocument();
+  });
+
+  it('a remake names no winner', () => {
+    const screenOn = monitor(
+      workedPlayer('Hana', { recent: [workedRecentGame({ durationS: 240, rBefore: null, rAfter: null })] }),
+    );
+    const list = within(screenOn).getByRole('list', { name: 'Last games' });
+    expect(list).toHaveTextContent('Remake');
+    expect(list).not.toHaveTextContent(/Won|Lost/);
+  });
+
+  it('about the viewer on their own desk: the place, their name in the line, tonight', () => {
+    const player = workedPlayer();
+    const screenOn = monitor(player, { you: true, tonightDelta: 38 });
+    expect(within(screenOn).getByRole('heading', { level: 1 })).toHaveTextContent('You’re 4th.');
+    expect(
+      within(screenOn).getByText(`Hana. All time, Rating ${player.rating}. 19W 18L. Tonight +38.`),
+    ).toBeInTheDocument();
+  });
+
+  it('a new player has only the sentence on it, in the middle', () => {
+    const screenOn = monitor(
+      workedPlayer('Hana', {
+        rating: 1200,
+        games: 0,
+        wins: 0,
+        losses: 0,
+        ratedGames: 0,
+        settling: true,
+        rank: null,
+        history: [],
+        recent: [],
+      }),
+    );
+    expect(screenOn).toHaveAttribute('data-empty');
+    expect(within(screenOn).getByText('Rating 1200, 0 of 10 games before a place.')).toBeInTheDocument();
+    expect(within(screenOn).queryByRole('img')).toBeNull();
+    expect(within(screenOn).queryByRole('list')).toBeNull();
+  });
+});
+
+describe('the public page', () => {
+  it('is the name as the one h1 on the monitor, the window choices with All time current in the sheet, and one big Rating', () => {
+    const player = workedPlayer();
+    const { monitor: screenOn, sheet, container } = page(player);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hana');
+    expect(within(screenOn).getByRole('heading', { level: 1 })).toHaveTextContent('Hana');
     const nav = screen.getByRole('navigation', { name: 'Time window' });
+    // The sheet's first line, so the choices show over the bottom bar from the start.
+    expect(container.querySelector('.sheet-peek')).toContainElement(nav);
     expect(within(nav).getByRole('link', { name: 'All time' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'This week' })).toHaveAttribute(
       'href',
       `/g/customs/p/${HANA}?window=this-week`,
     );
-    expect(screen.getByText(String(player.rating))).toBeInTheDocument();
+    expect(within(sheet).getByText(String(player.rating))).toBeInTheDocument();
     expect(
-      screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '19W 18L · 37 games'),
+      within(sheet).getByText((_, el) => el?.tagName === 'P' && el.textContent === '19W 18L · 37 games'),
     ).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/proven|ordinal/i);
+  });
+
+  it('the monitor reads the records the page loaded, and has the way back to the board', () => {
+    const { monitor: screenOn } = page(workedPlayer(), { records: workedPlayerStats() });
+    expect(screenOn.querySelector('.st-halves')).toHaveTextContent('wins on Blue, 16W 17L');
+    expect(within(screenOn).getByRole('link', { name: 'Back to the board' })).toHaveAttribute(
+      'href',
+      '/g/customs/leaderboard?window=all-time',
+    );
+  });
+
+  it("speaks to the viewer on their own public page, and names the player on anybody else's", () => {
+    const own = page(workedPlayer(), { viewerPuuid: HANA });
+    expect(within(own.monitor).getByRole('heading', { level: 1 })).toHaveTextContent('You’re 4th.');
+    expect(within(own.monitor).getByText(/^Hana\. All time, Rating/)).toBeInTheDocument();
+    own.unmount();
+    const other = page(workedPlayer(), { viewerPuuid: workedPuuid('Iris') });
+    expect(within(other.monitor).getByRole('heading', { level: 1 })).toHaveTextContent('Hana');
+  });
+
+  it('a week keeps its window current, and the monitor says the week', () => {
+    const player = workedPlayer('Hana', {
+      window: 'this-week',
+      track: 'week',
+      points: 86,
+      games: 7,
+      wins: 5,
+      losses: 2,
+      settling: false,
+      rank: null,
+      reference: 0,
+      history: [0, 19, 3, 86],
+    });
+    const { monitor: screenOn } = page(player);
+    expect(
+      within(screen.getByRole('navigation', { name: 'Time window' })).getByRole('link', {
+        name: 'This week',
+      }),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(within(screenOn).getByText(`This week +86. 5W 2L. Rating ${player.rating}.`)).toBeInTheDocument();
+    expect(within(screenOn).getByText('Points this week').tagName).toBe('FIGCAPTION');
+  });
+});
+
+describe('the public lens', () => {
+  it('has no h1 of its own (the monitor has it), and says the window it is read through', () => {
+    const { container } = draw(workedPlayer('Hana', { range: 'first game 8 Sep 2025' }));
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(visibleText(container.querySelector('[data-slot="window-slot"]'))).toBe(
+      'All time, first game 8 Sep 2025',
+    );
+  });
+
+  it('an empty week says so in the window line', () => {
+    const { container } = draw(
+      workedPlayer('Hana', {
+        window: 'this-week',
+        track: 'week',
+        points: 0,
+        games: 0,
+        wins: 0,
+        losses: 0,
+        settling: false,
+        range: null,
+        history: [],
+        recent: [],
+      }),
+    );
+    expect(visibleText(container.querySelector('[data-slot="window-slot"]'))).toBe('No games this week yet.');
   });
 
   it('says where the rating started and draws the trend as an image with words', () => {
@@ -92,11 +302,6 @@ describe('the public lens', () => {
     expect(screen.getByText('settling · 0/10')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Recent games' })).not.toBeInTheDocument();
-  });
-
-  it("puts the YOU sticker on the viewer's own public page", () => {
-    draw(workedPlayer(), { viewerPuuid: HANA });
-    expect(screen.getByText('You')).toBeInTheDocument();
   });
 
   it('M18.7: a week tab leads with Points this week, the all-time Rating in the meta line (11.5)', () => {
@@ -276,15 +481,29 @@ describe('the games list', () => {
       `/g/customs/games?player=${HANA}`,
     );
   });
+
+  it('a remake names no winner: `Remake`, no side glyph, no odds line, no award (05-design 15)', () => {
+    draw(
+      workedPlayer('Hana', {
+        recent: [workedRecentGame({ durationS: 240, won: true, rBefore: null, rAfter: null, award: 'mvp' })],
+      }),
+    );
+    const row = screen.getByRole('link', { name: /Remake/ });
+    const item = row.closest('li') as HTMLElement;
+    expect(item).not.toHaveTextContent(/Won|Lost|won\.|MVP|ACE|%/);
+    expect(item.querySelector('[data-slot="side-glyph"]')).toBeNull();
+    expect(within(item).getByText('not rated')).toBeInTheDocument();
+    // It still happened: the date, the minutes, and its page.
+    expect(row).toHaveAttribute('href', '/g/customs/games/game-1');
+    expect(row).toHaveTextContent('8 Sep · 4 min');
+  });
 });
 
 describe('the self lens', () => {
-  it("is STRATEGY §6(b3)'s header: the name, YOU, and three tiles, then the trend and the games", () => {
+  it("is STRATEGY §6(b3)'s three tiles, then the trend and the games; the h1 is the monitor's", () => {
     const player = workedPlayer();
     draw(player, { lens: 'self', viewerPuuid: HANA, tonightDelta: 38 });
-    expect(screen.getByText('You in Customs Night')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hana');
-    expect(screen.getByText('You')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     const tiles = screen.getByText('Rating, #4').closest('dl') as HTMLElement;
     expect(within(tiles).getByText('Rating, #4')).toBeInTheDocument();
     expect(within(tiles).getByText(String(player.rating))).toBeInTheDocument();
@@ -319,6 +538,13 @@ describe('the self lens', () => {
     }
     expect(pub).toContain('19W 18L');
     expect(self).toContain('19W 18L');
+    // And the monitor over either lens says the same Rating and record.
+    document.body.innerHTML = '';
+    for (const you of [true, false]) {
+      const said = monitor(player, { you }).textContent ?? '';
+      expect(said).toContain(`Rating ${player.rating}`);
+      expect(said).toContain('19W 18L');
+    }
   });
 
   it('says no games yet for a linked player with none in the group', () => {

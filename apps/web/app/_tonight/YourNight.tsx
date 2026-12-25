@@ -28,7 +28,7 @@ export function YourNight({ night }: { night: YourNightData }) {
     <section
       aria-labelledby="your-night-title"
       data-slot="your-night"
-      className="flex flex-col gap-1 rounded-card border border-border bg-card p-(--card-pad)"
+      className="flex flex-col gap-1 rounded-card bg-card p-(--card-pad)"
     >
       <h2 id="your-night-title" className="sr-only">
         {YOUR_NIGHT_TITLE}

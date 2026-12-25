@@ -8,9 +8,12 @@ import { cn } from '@/lib/utils';
 /**
  * The Records segment's parts (M14.17 design round 1, the Records ruling): every section is a
  * native `<details>` showing its name and how many lines it holds (One game is open by default),
- * every record is **one row link of at most two lines** (title and the mono value, then holder ·
- * date · duration), and each section explains its rules once, in a `How these count` disclosure,
+ * every record is **one row link of at most two lines** (title and the mono value, then the holder
+ * and the night), and each section explains its rules once, in a `How these count` disclosure,
  * instead of under every row. No cap and no per-record disclosure.
+ *
+ * In the sheet since M24 (docs/05-design.md 16.4): a section is a solid card with no outer line, its
+ * name in the display face, and a row's type is the page's body size.
  */
 
 export interface RecordRule {
@@ -42,36 +45,32 @@ export function RecordSection({
   const roast = roasts ? funRoast(title) : null;
   const explain = rules?.filter((rule) => rule.rule.trim() !== '') ?? [];
   return (
-    <details
-      id={id}
-      open={open}
-      className="group/section mb-4 scroll-mt-20 break-inside-avoid overflow-hidden rounded-card border border-border bg-card lg:mb-5"
-    >
+    <details id={id} open={open} className="group/section mb-3 scroll-mt-20 break-inside-avoid bg-card">
       <summary
         className={cn(
-          'flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-(--card-pad) py-2 [&::-webkit-details-marker]:hidden',
+          'flex min-h-16 cursor-pointer list-none items-center gap-3 px-(--card-pad) py-2 [&::-webkit-details-marker]:hidden',
           'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
         )}
       >
         <span className="flex min-w-0 flex-1 flex-col">
-          <h2 className="text-md leading-tight font-bold text-balance">{title}</h2>
+          <h2 className="font-display text-lg leading-none font-extrabold text-balance">{title}</h2>
           {roast === null ? null : (
-            <span lang="ar" dir="rtl" className="text-xs text-muted-foreground">
+            <span lang="ar" dir="rtl" className="pt-1 text-xs text-muted-foreground">
               {roast}
             </span>
           )}
         </span>
-        <span className="num text-sm text-muted-foreground">{count}</span>
+        <span className="num text-base text-muted-foreground">{count}</span>
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          className="size-5 shrink-0 text-muted-foreground transition-transform duration-(--dur-base) group-open/section:rotate-180"
+          className="size-6 shrink-0 text-muted-foreground transition-transform duration-(--dur-base) group-open/section:rotate-180"
         >
-          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
         </svg>
       </summary>
       {intro === undefined ? null : (
-        <p className="border-t border-border px-(--card-pad) py-2 text-sm text-pretty text-muted-foreground">
+        <p className="border-t border-border px-(--card-pad) py-2.5 text-sm text-pretty text-muted-foreground">
           {intro}
         </p>
       )}
@@ -86,7 +85,7 @@ export function RecordSection({
           >
             {HOW_THESE_COUNT}
           </summary>
-          <dl className="flex flex-col gap-2 px-(--card-pad) pb-3 text-sm">
+          <dl className="flex flex-col gap-2.5 px-(--card-pad) pb-4 text-sm">
             {explain.map((rule) => (
               <div key={`${rule.title}|${rule.rule}`}>
                 <dt className="font-bold">{rule.title}</dt>
@@ -103,7 +102,7 @@ export function RecordSection({
 /** A role or sub-list label inside a section. */
 export function RecordGroupLabel({ children }: { children: ReactNode }) {
   return (
-    <h3 className="border-t border-border px-(--card-pad) pt-2.5 pb-1 text-xs font-bold text-muted-foreground">
+    <h3 className="border-t border-border px-(--card-pad) pt-3 pb-1 text-sm font-bold text-muted-foreground">
       {children}
     </h3>
   );
@@ -142,7 +141,7 @@ export function RecordRow({
     <>
       <span
         className={cn(
-          'min-w-0 text-sm font-bold',
+          'min-w-0 text-base leading-snug font-bold',
           truncateTo === undefined ? '[overflow-wrap:break-word]' : 'truncate',
           muted && 'font-normal text-muted-foreground',
         )}
@@ -153,7 +152,7 @@ export function RecordRow({
       {value === undefined ? (
         <span />
       ) : (
-        <span className="num text-end text-sm whitespace-nowrap">{value}</span>
+        <span className="num text-end text-base leading-snug whitespace-nowrap">{value}</span>
       )}
       {line === undefined || line === null ? null : (
         <span className="col-span-2 text-xs text-pretty text-muted-foreground [overflow-wrap:break-word]">
@@ -163,7 +162,7 @@ export function RecordRow({
     </>
   );
   const className =
-    'grid min-h-11 grid-cols-[minmax(0,1fr)_auto] content-center gap-x-3 px-(--card-pad) py-1';
+    'grid min-h-(--row-min-h) grid-cols-[minmax(0,1fr)_auto] content-center gap-x-4 gap-y-0.5 px-(--card-pad) py-2';
   return (
     <li>
       {href === undefined || href === null ? (

@@ -1,7 +1,6 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { NO_MORE_SPLITS } from '@/lib/admin/rerollCopy';
 import { groupHome } from '@/lib/nav';
 import { asSentence, REROLL_FAILED, REROLL_LABEL, REROLL_UNREACHABLE } from '@/lib/tonight/copy';
@@ -11,7 +10,7 @@ import type { SplitChoice } from '@/lib/tonight/types';
 import { usePageGroup } from '../_shell/PageGroup';
 
 /**
- * The reroll control on the explanation strip (M3.2's button, M3.4's home for it).
+ * The reroll control (M3.2's button; on the hall's middle screen since M24).
  *
  * One button, one meaning: promote the next split down the list. It names the split it means
  * in the body, exactly as `/admin` does, so a double tap on a slow phone promotes the same
@@ -72,11 +71,13 @@ export function RerollControl({ lobbyId, splits }: { lobbyId: string; splits: re
   }
 
   return (
-    <form className="flex flex-col items-start gap-2" method="post" action={action} onSubmit={submit}>
+    <form className="st-press" method="post" action={action} onSubmit={submit}>
       {next === null ? (
         // The last split is on the board, so the group has seen the whole list. The route
         // answers the same sentence to a press that gets through anyway (M3.2).
-        <p className="text-sm text-muted-foreground">{NO_MORE_SPLITS}</p>
+        <p className="st-line" data-small="">
+          {NO_MORE_SPLITS}
+        </p>
       ) : (
         <>
           <input type="hidden" name="splitId" value={next.id} />
@@ -85,17 +86,11 @@ export function RerollControl({ lobbyId, splits }: { lobbyId: string; splits: re
           <input type="hidden" name="redirectTo" value={groupHome(group)} />
         </>
       )}
-      <Button
-        type="submit"
-        variant="secondary"
-        disabled={next === null}
-        pending={pending}
-        className="w-full sm:w-auto"
-      >
+      <button type="submit" className="st-big" disabled={next === null} aria-disabled={pending || undefined}>
         {REROLL_LABEL}
-      </Button>
+      </button>
       {failed === null ? null : (
-        <p className="text-sm font-bold" role="alert">
+        <p className="st-line" data-strong="" role="alert">
           {failed}
         </p>
       )}
