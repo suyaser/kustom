@@ -65,6 +65,23 @@ const nextConfig: NextConfig = {
   async redirects() {
     return legacyRedirects.map((redirect) => ({ ...redirect }));
   },
+  // The original group's front page is Fight Night (`app/fight/route.ts`), under the address everybody has.
+  // The Tonight page of before stays whole at `/g/customs?classic=1`, and answers a link that asks for one of
+  // its own things: a lobby (`?lobby=`), or what a press without JavaScript came back with. No `missing` for
+  // the router's `rsc` header: an old page's <Link> to Tonight has to land here too, as a normal page load.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/g/customs',
+          destination: '/fight',
+          missing: ['classic', 'lobby', 'notice', 'error'].map((key) => ({ type: 'query' as const, key })),
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
 };
 
 export default nextConfig;
