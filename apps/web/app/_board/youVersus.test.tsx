@@ -15,7 +15,8 @@ import { YouVsEveryone } from './YouVersus';
  * the once-per-night pitch line. Role and text queries; the routes run with their loaders mocked.
  */
 
-const GROUP = { id: '00000000-0000-0000-0000-000000000001', slug: 'customs', name: 'Customs Night' };
+/** Not the original group (`...0001`): its You and its player pages are on its front page (`lib/skin/moved.ts`). */
+const GROUP = { id: '00000000-0000-0000-0000-000000000002', slug: 'customs', name: 'Customs Night' };
 const HANA = workedPuuid('Hana');
 const IRIS = workedPuuid('Iris');
 

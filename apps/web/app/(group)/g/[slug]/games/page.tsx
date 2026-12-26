@@ -1,5 +1,5 @@
 import type { Metadata, Route } from 'next';
-import { permanentRedirect } from 'next/navigation';
+import { permanentRedirect, redirect } from 'next/navigation';
 import { cachedGroupCalibration } from '@/lib/games/calibrationCache';
 import { GAMES_LABEL, GAMES_MODE_LABELS, GAMES_WINDOW_LABELS } from '@/lib/games/copy';
 import { type GamesSearchParams, gamesListHref, parseGamesFilters } from '@/lib/games/filters';
@@ -8,6 +8,8 @@ import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { groupHref } from '@/lib/nav';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
+import { hasMoved } from '@/lib/skin/moved';
+import { type KeptQuery, roundsPlace } from '@/lib/skin/places';
 import { nightTimeZone } from '@/lib/tonight/night';
 import { currentViewer } from '@/lib/viewer';
 import { GamesList } from '../../../../_games/GamesList';
@@ -24,7 +26,7 @@ export const dynamic = 'force-dynamic';
 
 interface GamesPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<GamesSearchParams>;
+  searchParams: Promise<GamesSearchParams & KeptQuery>;
 }
 
 export async function generateMetadata({ params, searchParams }: GamesPageProps): Promise<Metadata> {
@@ -37,8 +39,11 @@ export async function generateMetadata({ params, searchParams }: GamesPageProps)
 
 export default async function GamesPage({ params, searchParams }: GamesPageProps) {
   const group = await requirePageGroup((await params).slug);
+  const query = await searchParams;
+  const { filters, legacy } = parseGamesFilters(query);
+  // The original group's rounds are the nights on its front page, and one person's are on their page.
+  if (await hasMoved(group, query)) redirect(roundsPlace(filters.player) as Route);
   const base = groupHref(group, { page: 'games' }) ?? `/g/${encodeURIComponent(group.slug)}/games`;
-  const { filters, legacy } = parseGamesFilters(await searchParams);
   if (legacy) permanentRedirect(gamesListHref(base, filters) as Route);
 
   const view = await loadGamesList(createPublicClient(), {

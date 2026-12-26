@@ -1,0 +1,1036 @@
+/*
+ * One face for the original group (`components/shell/FightShell.tsx`): the look of its front page, Fight Night
+ * (`public/fight`), on the pages that are still pages of their own.
+ *
+ * It is switched on by one attribute, `data-skin="fight"`, on that shell. Everything hangs off
+ * `:root:has([data-skin="fight"])`, so a dialog that opens outside the shell wears it too, and no other
+ * group's page is touched. First the tokens of `globals.css` get this look's values (they beat Night and Day
+ * alike: there is one look), then the few shapes a token cannot say: the bar and the foot, the poster a
+ * stage is printed on, the paper under it, the buttons.
+ *
+ * Not in a layer, so it wins over the hall's sheets and the utilities. Pictures and faces are the front page's
+ * own files, by their public address.
+ */
+
+/* ------------------------------------------------ the three faces */
+@font-face {
+  font-family: Arc;
+  src: url("/fight/fonts/arc-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: Arc;
+  src: url("/fight/fonts/arc-latin-ext.woff2") format("woff2");
+  font-weight: 400 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+1EF2-1EFF;
+}
+@font-face {
+  font-family: Any;
+  src: url("/fight/fonts/any-latin.woff2") format("woff2");
+  font-weight: 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}
+@font-face {
+  font-family: Any;
+  src: url("/fight/fonts/any-latin-ext.woff2") format("woff2");
+  font-weight: 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+1EF2-1EFF;
+}
+@font-face {
+  font-family: Box;
+  src: url("/fight/fonts/box.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* ------------------------------------------------ the tokens */
+:root:has([data-skin="fight"]) {
+  color-scheme: light;
+
+  --k-ink: #0d0b0c;
+  --k-paper: #fffdf6;
+  --k-gold: #ffc629;
+  --k-tear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='14'%3E%3Cpath d='M0 14V6L3 8.5L8 9.9L14 11.0L22 11.0L32 9.5L41 11.0L49 11.0L53 11.0L62 11.0L73 11.0L79 11.0L84 9.8L89 11.0L99 11.0L107 11.0L112 11.0L118 11.0L125 9.0L131 8.2L137 8.4L142 10.8L153 11.0L160 11.0L172 10.4L177 10.9L183 10.3L194 7.9L198 7.4L201 10.3L210 8.2L218 6.0L229 8.4L241 9.9L244 4.9L252 3.3L260 4.5L271 2.9L282 1.0L285 3.5L296 1.0L301 3.8L310 2.4L315 4.7L324 6.0L327 3.6L331 4.8L335 7.1L347 9.8L353 8.3L364 7.7L371 10.0L377 10.7L383 11.0L388 9.9L400 10.7L411 8.9L415 8.8L425 11.0L430 10.7L439 10.8L447 11.0L456 8.2L464 6.4L470 4.8L477 2.2L487 4.7L496 9.3L505 10.7L508 8.5L512 6.7L523 4.9L528 5.9L535 8.9L544 10.5L551 7.9L561 10.7L573 10.8L578 11.0L581 9.6L589 9.5L593 9.0L596 6.0L600 4.4L610 6.0L621 8.8L630 9.2L636 9.2L644 10.5L653 11.0L664 11.0L671 11.0L677 8.5L688 9.7L700 11.0L705 11.0L716 11.0L726 11.0L736 11.0L742 11.0L748 9.1L753 11.0L759 11.0L764 9.8L767 7.6L770 8.8L774 7.1L784 5.1L792 2.2L801 3.7L807 5.0L814 5.5L824 6.9L828 4.2L833 4.7L838 5.4L848 3.9L852 5.0L862 6.0L866 8.5L876 8.0L886 9.4L897 7.5L901 5.3L913 1.0L924 3.2L930 1.2L938 1.0L945 1.0L949 1.8L959 3.1L960 6V14z'/%3E%3C/svg%3E");
+
+  /* The board is a shade darker than the papers pasted on it. */
+  --background: #ebe2d1;
+  --foreground: var(--k-ink);
+  --card: var(--k-paper);
+  --card-foreground: var(--k-ink);
+  --raised: #f3ead9;
+  --primary: var(--k-ink);
+  --primary-foreground: var(--k-paper);
+  --primary-text: var(--k-ink);
+  /* You, and what you chose, are gold. */
+  --primary-fill: var(--k-gold);
+  --on-primary-fill: var(--k-ink);
+  --accent: var(--k-gold);
+  --accent-foreground: var(--k-ink);
+  --muted-foreground: #534a46;
+  --destructive: #b3001e;
+  --border: #cfc3ae;
+  --border-strong: var(--k-ink);
+  --input: var(--k-ink);
+  --ring: var(--k-ink);
+  --team-blue: #0f3df0;
+  --team-red: #d8002a;
+  --team-blue-ink: #0b32c8;
+  --team-red-ink: #b20023;
+  --on-team: #ffffff;
+  --stripe: rgb(255 255 255 / 0.12);
+  --you-wash-amount: 42%;
+  --scrim: rgb(13 11 12 / 0.76);
+  --page-light: linear-gradient(transparent, transparent);
+
+  --font-text: Arc, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: Any, "Arial Black", "Segoe UI", system-ui, sans-serif;
+
+  /* Nothing on a page is smaller than 16. */
+  --fs-2xs: 1rem;
+
+  scroll-padding-top: 76px;
+}
+
+/* Under the wall, where a phone's browser shows a strip while its own bar slides away. */
+:root:has([data-skin="fight"]) body {
+  background: #1a1413;
+}
+
+/* ------------------------------------------------ type */
+:root:has([data-skin="fight"]) :is(.font-display, h1) {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 72%;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+:root:has([data-skin="fight"]) :is(h1.text-xl, h1 .text-xl) {
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  line-height: 0.95;
+}
+:root:has([data-skin="fight"]) :is(.text-2xs, .text-xs, .text-sm) {
+  font-stretch: 96%;
+}
+
+/* ------------------------------------------------ the bar */
+.skin {
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  font-family: var(--font-text);
+  color: var(--foreground);
+}
+.skin-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: stretch;
+  height: 60px;
+  padding-left: 22px;
+  font: 700 17px / 1 var(--font-text);
+  color: var(--k-paper);
+  background: var(--k-ink);
+}
+.skin-brand {
+  margin-right: 26px;
+  font:
+    400 25px / 60px Box,
+    "Rockwell Extra Bold",
+    serif;
+  letter-spacing: 0.01em;
+}
+.skin-bar nav {
+  display: flex;
+  background: var(--k-ink);
+}
+.skin-bar nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 17px;
+  white-space: nowrap;
+}
+.skin-bar nav a:hover {
+  color: var(--k-gold);
+}
+.skin-bar nav a[aria-current] {
+  color: var(--k-ink);
+  background: var(--k-gold);
+}
+.skin-bar form {
+  display: flex;
+  margin-left: auto;
+}
+.skin-bar button {
+  padding: 0 24px;
+  font-weight: 800;
+  color: var(--k-gold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.skin-bar button:hover {
+  color: var(--k-paper);
+}
+.skin-bar :focus-visible {
+  outline: 4px solid var(--k-gold);
+  outline-offset: -4px;
+}
+.skin-bar nav a[aria-current]:focus-visible {
+  outline-color: var(--k-ink);
+}
+@media (max-width: 760px) {
+  .skin-bar {
+    height: 52px;
+    padding-left: 14px;
+  }
+  .skin-brand {
+    margin: 0;
+    font-size: 21px;
+    line-height: 52px;
+  }
+  .skin-bar button {
+    padding: 0 16px;
+  }
+  /* The places at the foot of the screen, under the thumb. */
+  .skin-bar nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 41;
+    height: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .skin-bar nav a {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 4px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 760px) and (pointer: coarse) {
+  .skin-bar nav[data-typing] {
+    display: none;
+  }
+}
+
+/* The bar of a page without a group: the same black, only the wordmark and what the page puts at its end. */
+:root:has([data-skin="fight"]) [data-slot="bare-shell"] {
+  isolation: isolate;
+  background: none;
+}
+:root:has([data-skin="fight"]) [data-slot="bare-shell"] > header {
+  color: var(--k-paper);
+  background: var(--k-ink);
+  border: 0;
+}
+:root:has([data-skin="fight"]) [data-slot="bare-shell"] > header .font-display {
+  font:
+    400 25px / 1 Box,
+    "Rockwell Extra Bold",
+    serif;
+}
+/* The lamp of the older wordmark, and the switch between Day and Night: there is one look. */
+:root:has([data-skin="fight"])
+  [data-slot="bare-shell"]
+  > header
+  :is(span[aria-hidden="true"], button[aria-label]) {
+  display: none;
+}
+:root:has([data-skin="fight"]) [data-slot="bare-shell"] > footer {
+  --muted-foreground: #b9b0a7;
+  --foreground: var(--k-gold);
+  background: var(--k-ink);
+  border: 0;
+}
+
+/* ------------------------------------------------ the foot */
+.skin-foot {
+  --muted-foreground: #b9b0a7;
+  position: relative;
+  z-index: 1;
+  padding: 16px 22px 14px;
+  color: var(--k-paper);
+  background: var(--k-ink);
+}
+.skin-foot [data-slot="riot-notice"] {
+  max-width: 82rem;
+}
+.skin-foot-links,
+.skin-foot-links nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.skin-foot-links {
+  gap: 4px 28px;
+  margin: 8px 0 0 -12px;
+}
+.skin-foot-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 700;
+}
+.skin-foot-links a:hover {
+  color: var(--k-gold);
+}
+.skin-host b {
+  padding: 0 8px 0 12px;
+  color: var(--k-gold);
+}
+.skin-foot :focus-visible {
+  outline: 3px solid var(--k-gold);
+  outline-offset: -3px;
+}
+@media (max-width: 760px) {
+  .skin-foot {
+    padding: 14px 14px calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ------------------------------------------------ the wall, and the paper on it */
+/* `bare-shell` is the frame of a page without a group: the invite to this one wears the look too. */
+:root:has([data-skin="fight"]) :is(.skin-main, [data-slot="bare-shell"] > main) {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  outline: none;
+}
+/* The wall stands still: one picture the size of the screen, and the papers move over it. */
+:root:has([data-skin="fight"]) :is(.skin, [data-slot="bare-shell"])::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background:
+    linear-gradient(rgb(13 11 12 / 0.5), rgb(13 11 12 / 0.5)),
+    #1a1413 url("/fight/corner/tex/wall.webp") 50% 0 / cover;
+}
+/* A page of paper: what a page has under its poster (`.sheet`), or all of it when it has none. */
+:root:has([data-skin="fight"])
+  :is(.skin-main, [data-slot="bare-shell"] > main)
+  > :is(.sheet, div:not([data-slot], [hidden])) {
+  position: relative;
+  flex: none;
+  width: min(100%, 1240px);
+  margin: 34px auto 60px;
+  /* The grain darkens it by a tenth: with it, this is `--background`. */
+  background:
+    url("/fight/ui/tex/paper.webp") 50% 0 / 720px auto,
+    #fff6e4;
+  background-blend-mode: multiply;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
+}
+:root:has([data-skin="fight"])
+  :is(.skin-main, [data-slot="bare-shell"] > main)
+  > :is(.sheet, div:not([data-slot], [hidden]))::before,
+:root:has([data-skin="fight"])
+  :is(.skin-main, [data-slot="bare-shell"] > main)
+  > :is(.sheet, div:not([data-slot], [hidden]))::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 14px;
+  pointer-events: none;
+  content: "";
+  background: inherit;
+  background-blend-mode: inherit;
+}
+:root:has([data-skin="fight"])
+  :is(.skin-main, [data-slot="bare-shell"] > main)
+  > :is(.sheet, div:not([data-slot], [hidden]))::before {
+  top: -13px;
+  mask: var(--k-tear) 0 0 / 960px 14px repeat-x;
+}
+:root:has([data-skin="fight"])
+  :is(.skin-main, [data-slot="bare-shell"] > main)
+  > :is(.sheet, div:not([data-slot], [hidden]))::after {
+  bottom: -13px;
+  mask: var(--k-tear) 340px 0 / 960px 14px repeat-x;
+  transform: scaleY(-1);
+}
+/* A page with one narrow column gets a sheet of its size. */
+:root:has([data-skin="fight"])
+  :is(.skin-main, [data-slot="bare-shell"] > main)
+  > div:not([data-slot], [hidden]):has(> [class*="max-w-3xl"]) {
+  width: min(100%, 864px);
+  padding-inline: clamp(0px, 5vw - 24px, 24px);
+}
+:root:has([data-skin="fight"])
+  :is(.skin-main, [data-slot="bare-shell"] > main)
+  > div:not([data-slot], [hidden]):has(> .max-w-xl) {
+  width: min(100%, 760px);
+}
+:root:has([data-skin="fight"]) :is(.skin-main, [data-slot="bare-shell"] > main) > .stage + .sheet {
+  padding-top: 14px;
+  margin-top: -6px;
+}
+/* A page without a stage has a plain poster behind its paper, so every page starts on gold. */
+:root:has([data-skin="fight"]) :is(.skin-main, [data-slot="bare-shell"] > main):not(:has(> .stage))::before {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 240px;
+  content: "";
+  background:
+    url("/fight/ui/tex/fold.webp") 50% 50% / 100% 100%,
+    url("/fight/ui/tex/speck.webp") 0 0 / 720px auto,
+    repeating-conic-gradient(from -4deg at 50% 130%, rgb(255 255 255 / 0.2) 0 5deg, transparent 5deg 10deg),
+    linear-gradient(#ffe04d, #ffbf2a 45%, #f58a22);
+  background-blend-mode: hard-light, normal, normal, normal;
+}
+/* What lies on the paper is a lighter paper of its own. */
+.skin-main :is([data-slot="card"], details.bg-card, section.bg-card, .rounded-card.bg-card) {
+  box-shadow:
+    0 1px 0 rgb(60 40 20 / 0.28),
+    0 5px 14px rgb(60 40 20 / 0.17);
+}
+@media (max-width: 760px) {
+  :root:has([data-skin="fight"])
+    :is(.skin-main, [data-slot="bare-shell"] > main)
+    > :is(.sheet, div:not([data-slot], [hidden])) {
+    margin: 22px auto 30px;
+  }
+}
+
+/* A phone's rows are short: names a little narrower, so a long one does not break by one letter. */
+@media (max-width: 480px) {
+  .skin .sheet :is(a, .font-bold) {
+    font-stretch: 86%;
+  }
+}
+
+/* The first line of a sheet: the controls, or the page's name. */
+.skin .sheet-peek {
+  min-height: 72px;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 900;
+  font-stretch: 72%;
+  text-transform: uppercase;
+}
+.skin .sheet-peek .font-sans {
+  font-stretch: 100%;
+  text-transform: none;
+}
+
+/* ------------------------------------------------ what you press */
+:root:has([data-skin="fight"]) [data-slot="button"] {
+  min-height: 48px;
+  font: 800 1.0625rem / 1.15 var(--font-text);
+  border-width: 0;
+}
+:root:has([data-skin="fight"]) [data-slot="button"]:not([data-size="icon"], [data-variant="link"]) {
+  padding-inline: 20px;
+}
+:root:has([data-skin="fight"]) [data-slot="button"][data-size="icon"] {
+  width: 48px;
+}
+:root:has([data-skin="fight"]) [data-slot="button"]:active {
+  scale: none;
+  translate: 0 2px;
+}
+:root:has([data-skin="fight"]) [data-slot="button"]:is([data-variant="secondary"], [data-variant="outline"]) {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 2px var(--k-ink);
+}
+:root:has([data-skin="fight"]) [data-slot="button"][data-variant="destructive"] {
+  box-shadow: inset 0 0 0 2px var(--destructive);
+}
+:root:has([data-skin="fight"])
+  [data-slot="button"]:not(
+    [data-variant="link"],
+    [data-variant="destructive"],
+    :disabled,
+    [aria-disabled="true"]
+  ):hover {
+  color: var(--k-ink);
+  background-color: var(--k-gold);
+}
+:root:has([data-skin="fight"])
+  [data-slot="button"][data-variant="destructive"]:not(:disabled, [aria-disabled="true"]):hover {
+  color: #ffffff;
+  background-color: var(--destructive);
+}
+:root:has([data-skin="fight"]) [data-slot="button"]:is(:disabled, [aria-disabled="true"]) {
+  color: var(--muted-foreground);
+  background-color: #dccfb8;
+  box-shadow: none;
+}
+.skin-go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 24px;
+  font-weight: 800;
+  color: var(--k-paper);
+  background: var(--k-ink);
+}
+.skin-go:hover {
+  color: var(--k-ink);
+  background: var(--k-gold);
+}
+/* Choices in a row: the one that is on is a block of ink. */
+.skin-main nav a[aria-current="page"] {
+  color: var(--k-paper);
+  background-color: var(--k-ink);
+  box-shadow: none;
+}
+.skin-main nav a:not([aria-current="page"]):hover {
+  color: var(--k-ink);
+  background-color: var(--k-gold);
+}
+:root:has([data-skin="fight"]) [data-slot="input"],
+:root:has([data-skin="fight"]) :is(select, textarea) {
+  background-color: #ffffff;
+  border-width: 2px;
+}
+:root:has([data-skin="fight"]) [data-slot="chip"][data-variant="you"] {
+  border-color: transparent;
+}
+/* A ring that shows on paper, on ink and on every colour of a poster. */
+:root:has([data-skin="fight"]) :is(.skin-main, [role="dialog"], [role="alertdialog"]) :focus-visible {
+  outline: 3px solid var(--k-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--k-gold);
+}
+
+/* ------------------------------------------------ the poster: a stage, printed flat */
+.skin .stage {
+  --st-say: var(--k-ink);
+  --st-body: var(--k-ink);
+  --st-soft: #33201a;
+  --st-hi: var(--k-ink);
+  --st-on: var(--k-paper);
+  --st-plate: var(--k-paper);
+  --st-plate2: var(--k-gold);
+  --st-screen: transparent;
+  --st-off: var(--k-paper);
+  position: relative;
+  height: auto;
+  isolation: isolate;
+  background: linear-gradient(180deg, #ffe04d 0%, #ffbf2a 40%, #f58a22 76%, #dd5a14 100%);
+  container: stage / inline-size;
+}
+/* Rays from behind the words, and the dots of a cheap print. */
+.skin .stage::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: repeating-conic-gradient(
+    from -4deg at 50% 88%,
+    rgb(255 255 255 / 0.2) 0 5deg,
+    transparent 5deg 10deg
+  );
+}
+.skin .stage::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background:
+    url("/fight/ui/tex/speck.webp") 0 0 / 720px auto,
+    url("/fight/ui/tex/fold.webp") 50% 50% / 100% 100%;
+  mix-blend-mode: hard-light;
+}
+.skin .stage-view {
+  position: static;
+  perspective: none;
+}
+.skin .stage-view::before {
+  position: absolute;
+  inset: 42% 0 0;
+  z-index: -1;
+  content: "";
+  background:
+    radial-gradient(circle, rgb(128 24 6 / 0.62) 0 2.4px, transparent 3px) 0 0 / 14px 14px,
+    radial-gradient(circle, rgb(128 24 6 / 0.62) 0 2.4px, transparent 3px) 7px 7px / 14px 14px;
+  mask: linear-gradient(transparent, #000);
+}
+.skin .stage-cam {
+  position: static;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-areas: "l c r" "t t t";
+  gap: 26px 40px;
+  align-items: center;
+  width: min(100%, 1240px);
+  height: auto;
+  min-height: 440px;
+  padding: 38px var(--gutter) 52px;
+  margin: 0 auto;
+  transform: none;
+  transform-style: flat;
+}
+.skin .stage .screen {
+  position: static;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  background: none;
+  transform: none;
+  transform-style: flat;
+  container-type: inline-size;
+}
+.skin .stage .screen > * {
+  position: static;
+  inset: auto;
+}
+.skin .screen[data-screen="C"] {
+  grid-area: c;
+}
+.skin .screen[data-screen="L"] {
+  grid-area: l;
+}
+.skin .screen[data-screen="R"] {
+  grid-area: r;
+}
+.skin .screen:is([data-screen="plaque"], [data-screen="monitor"]) {
+  grid-area: 1 / 1 / 2 / -1;
+}
+.skin .stage .screen[data-screen="tiles"] {
+  grid-area: t;
+}
+.skin
+  .stage-cam:has(> [data-screen="C"]):not(:has(> [data-screen="L"], > [data-screen="R"]))
+  > [data-screen="C"] {
+  grid-column: 1 / -1;
+}
+
+/* Two corners: blue on the left, red on the right, a torn seam between them. */
+.skin .stage:has([data-screen="L"], [data-screen="R"]) {
+  background: linear-gradient(180deg, #1236e6 0%, #1673ff 46%, #19b4ff 100%);
+}
+.skin .stage-cam:has(> [data-screen="L"], > [data-screen="R"])::before,
+.skin .stage-cam:has(> [data-screen="L"], > [data-screen="R"])::after {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  content: "";
+  background: var(--k-paper);
+  clip-path: polygon(calc(53% - 6px) 0, 100% 0, 100% 100%, calc(47% - 6px) 100%);
+}
+.skin .stage-cam:has(> [data-screen="L"], > [data-screen="R"])::after {
+  background: linear-gradient(180deg, #e4002e 0%, #ff4a1c 46%, #ff9a1c 100%);
+  clip-path: polygon(calc(53% + 6px) 0, 100% 0, 100% 100%, calc(47% + 6px) 100%);
+}
+
+/* ---- the words in the middle: straight on a gold poster, on a pasted sheet over the two corners */
+.skin .st-mid {
+  gap: 16px;
+  padding: 0;
+}
+.skin .stage-cam:has(> [data-screen="L"], > [data-screen="R"]) .st-mid {
+  padding: 24px 26px 26px;
+  background: var(--k-paper);
+  box-shadow: 0 10px 22px rgb(0 0 0 / 0.4);
+  rotate: -0.6deg;
+}
+.skin .st-say {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 13cqw, 4.75rem);
+  font-weight: 900;
+  font-stretch: 66%;
+  line-height: 0.92;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.skin .st-say:is([data-size="xl"], [data-size="xxl"], [data-size="score"]) {
+  font-size: clamp(3rem, 17cqw, 6.5rem);
+}
+.skin .st-say[data-size="m"] {
+  font-size: clamp(2rem, 10cqw, 3.5rem);
+}
+.skin .st-say[data-size="s"] {
+  font-size: clamp(1.6rem, 7cqw, 2.4rem);
+}
+.skin .st-line {
+  font: 600 1.125rem / 1.4 var(--font-text);
+}
+.skin .st-line[data-small] {
+  display: block;
+  font-size: 1rem;
+}
+/* Small words on the poster itself lie on a strip of paper, so its dots never run through them. */
+.skin .stage:not(:has([data-screen="L"], [data-screen="R"])) :is(.st-line, .st-link, .st-step > span) {
+  width: fit-content;
+  padding: 8px 13px;
+  color: var(--k-ink);
+  background: var(--k-paper);
+}
+.skin .st-seg {
+  gap: 6px;
+  font: 800 1.0625rem / 1 var(--font-text);
+}
+.skin .st-seg > * {
+  min-height: 46px;
+  padding: 0 15px;
+  color: var(--k-ink);
+  background-color: var(--k-paper);
+}
+.skin .stage-cam:has(> [data-screen="L"], > [data-screen="R"]) .st-seg > * {
+  background-color: #ece3d2;
+}
+.skin .st-seg > *:hover {
+  background-color: var(--k-gold);
+}
+.skin .stage .st-seg > :is([aria-pressed="true"], [aria-current], [aria-selected="true"], [data-on]) {
+  color: var(--k-paper);
+  background-color: var(--k-ink);
+}
+.skin .st-big {
+  min-height: 52px;
+  padding: 0 24px;
+  font: 800 1.125rem / 1 var(--font-text);
+  transition: none;
+}
+.skin .st-big:not(:disabled, [aria-disabled="true"]):hover {
+  color: var(--k-ink);
+  background-color: var(--k-gold);
+}
+.skin .st-big:active {
+  transform: translateY(2px);
+}
+.skin .st-link {
+  font: 700 1.0625rem / 1.35 var(--font-text);
+}
+.skin .st-step {
+  font: 700 1.0625rem / 1.2 var(--font-text);
+}
+.skin .st-step > :is(a, button) {
+  width: 56px;
+  height: 48px;
+  color: var(--k-paper);
+  cursor: pointer;
+  background-color: var(--k-ink);
+}
+.skin .st-step > :is(a, button):not(:disabled, [aria-disabled="true"]):hover {
+  color: var(--k-ink);
+  background-color: var(--k-paper);
+}
+.skin .st-find {
+  height: 54px;
+  font: 700 1.1875rem / 1 var(--font-text);
+  color: var(--k-ink);
+  background-color: #ffffff;
+  box-shadow: inset 0 0 0 3px var(--k-ink);
+}
+.skin .st-find input::placeholder {
+  color: #5d5552;
+}
+.skin .st-find:focus-within {
+  outline: 4px solid var(--team-blue);
+  outline-offset: 0;
+}
+.skin .st-find input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* ---- a corner's five: strips of paper, yours gold, an empty seat only its outline */
+.skin .st-wing,
+.skin .st-list {
+  display: grid;
+  gap: 7px;
+  background: none;
+}
+.skin .st-list {
+  grid-template-rows: none !important;
+}
+.skin .st-row,
+.skin .st-list li {
+  position: relative;
+  inset: auto;
+  display: grid;
+  grid-template-rows: none;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  height: auto;
+  min-height: 50px;
+  padding: 6px 16px;
+  color: var(--k-ink);
+  background-color: var(--k-paper);
+  box-shadow: 0 4px 9px rgb(0 0 0 / 0.32);
+  backface-visibility: visible;
+  column-gap: 14px;
+}
+.skin .stage .st-row:is([data-fill="blueoff"], [data-fill="redoff"], [data-fill="dim"]) {
+  color: var(--k-paper);
+  background-color: rgb(13 11 12 / 0.74);
+  box-shadow: none;
+}
+.skin .stage :is(.st-row, .st-list li)[data-fill="white"] {
+  color: var(--k-ink);
+  background-color: var(--k-gold);
+}
+.skin .st-wing[data-side] .st-nm {
+  grid-row: 1;
+  grid-column: 1;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 6.6cqw, 1.7rem);
+  font-weight: 900;
+  font-stretch: 72%;
+  line-height: 1.12;
+  letter-spacing: 0;
+  text-align: start;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.skin .st-wing[data-side] .st-sub {
+  grid-row: 1;
+  grid-column: 2;
+  font: 700 1rem / 1.2 var(--font-text);
+}
+.skin .st-wing[data-side] .st-num {
+  grid-row: 1;
+  grid-column: 3;
+  font: 800 1.0625rem / 1.2 var(--font-text);
+}
+.skin .st-row[data-quiet] .st-nm {
+  opacity: 1;
+}
+.skin .st-list li {
+  grid-template-columns: 2em minmax(0, 1fr) auto auto;
+  min-height: 44px;
+  font: 800 1.0625rem / 1.2 var(--font-text);
+}
+.skin .st-row a.st-nm:hover,
+.skin .st-list a.st-nm:hover {
+  text-decoration-thickness: 3px;
+}
+/* A corner that says one thing. */
+.skin .stage .st-slab {
+  gap: 10px;
+  align-items: flex-start;
+  padding: 0;
+  color: #ffffff;
+  text-align: start;
+  background: none;
+}
+.skin .stage .st-slab[data-side="R"] {
+  align-items: flex-end;
+  text-align: end;
+}
+.skin .st-slab .st-nm {
+  font: 900 clamp(4rem, 46cqw, 11rem) / 0.76 var(--font-display);
+  font-stretch: 84%;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.skin .st-slab p:not(.st-nm) {
+  padding: 8px 12px 7px;
+  font: 800 1.0625rem / 1 var(--font-text);
+  color: var(--k-paper);
+  background: var(--k-ink);
+}
+
+/* ---- the group's records, with the belt they are all fighting for */
+.skin .stage[data-place="records"] .stage-cam {
+  min-height: 520px;
+  background: url("/fight/art/belt/front.webp") right 8px center / min(43%, 500px) auto no-repeat;
+}
+.skin .st-plaque {
+  gap: 22px;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: 57%;
+  text-align: start;
+}
+.skin .st-engrave {
+  justify-items: start;
+  gap: 12px;
+}
+.skin .st-plaque .st-say {
+  font-size: clamp(1.75rem, 4cqw, 2.75rem);
+  font-weight: 900;
+}
+.skin .st-huge {
+  font: 900 clamp(3.5rem, 12.4cqw, 9.25rem) / 0.8 var(--font-display);
+  font-stretch: 78%;
+  letter-spacing: -0.02em;
+}
+.skin .st-huge small {
+  font: 900 0.34em / 1 var(--font-display);
+  font-stretch: 72%;
+  text-transform: uppercase;
+}
+.skin .st-by {
+  min-height: 48px;
+  padding: 0 16px;
+  font: 900 1.5rem / 1 var(--font-display);
+  font-stretch: 78%;
+  color: var(--k-ink);
+  text-transform: uppercase;
+  background: var(--k-paper);
+  box-shadow: 0 5px 10px rgb(0 0 0 / 0.3);
+}
+.skin .st-engrave > .st-by + .st-line {
+  margin-top: 0;
+  font-size: 1.0625rem;
+}
+.skin .st-engrave > a.st-by:hover {
+  text-decoration: none;
+  background: var(--k-ink);
+  color: var(--k-paper);
+}
+.skin .stage .st-plaque .st-seg {
+  font-size: 1.0625rem;
+}
+
+/* ---- the champion wall: one square each, in rows */
+.skin .st-tiles {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(54px, 6.2cqw, 74px), 1fr));
+  gap: 5px;
+  width: auto;
+  height: auto;
+  transform-style: flat;
+}
+.skin .stage .screen .st-tile {
+  --k: 1;
+  --side: 74px;
+  position: relative;
+  width: 100%;
+  height: auto;
+  color: var(--k-paper);
+  background-color: var(--k-ink);
+  transform: none;
+  aspect-ratio: 1;
+}
+.skin .st-tile[data-no] img {
+  filter: grayscale(1) brightness(0.45);
+}
+.skin .stage .st-tile:is(:hover, :focus-visible, [data-hot]) {
+  outline: 4px solid var(--k-gold);
+  outline-offset: 0;
+}
+.skin .pk-mid .st-say,
+.skin .pk-mid .st-say[data-size="m"] {
+  min-height: 1.84em;
+}
+.skin .pk-tall {
+  display: none;
+}
+
+/* ---- a person's page, as the host still opens it (`?host=1`) */
+.skin .st-monitor {
+  display: grid;
+  grid-template-rows: auto;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 18px 40px;
+  padding: 0;
+  overflow: visible;
+  background: none;
+}
+.skin .stage .screen .mon-head .st-say {
+  font-size: clamp(2.5rem, 7cqw, 5.5rem);
+}
+.skin .mon-chart {
+  height: 190px;
+  container-type: inline-size;
+}
+.skin .mon-side,
+.skin .mon-side > .mon-games {
+  overflow: visible;
+  container-type: inline-size;
+}
+
+/* Its small lists on paper, like every small word on a poster. */
+/* As tall as its rows: on the wall this screen had one height and dropped the rows that did not fit. */
+.skin .mon-side > .mon-games {
+  flex: none;
+  container: none;
+}
+.skin .mon-games li {
+  flex: 0 0 44px;
+}
+/* On a phone the same list is right under the poster. */
+@media (max-width: 759px) {
+  .skin .mon-side > .mon-games {
+    display: none;
+  }
+}
+.skin :is(.mon-with, .mon-side > .mon-games, .mon-chart figcaption) {
+  padding: 8px 14px;
+  background: var(--k-paper);
+}
+.skin .mon-chart figcaption {
+  width: fit-content;
+  color: var(--k-ink);
+}
+
+/* ------------------------------------------------ a phone: the words first, then the two corners side by side */
+@media (max-width: 860px) {
+  /* The numbers stand lower here: the corners end before they get too light for white. */
+  .skin .stage:has([data-screen="L"], [data-screen="R"]) {
+    background: linear-gradient(180deg, #1236e6 0%, #1673ff 100%);
+  }
+  .skin .stage-cam:has(> [data-screen="L"], > [data-screen="R"])::after {
+    background: linear-gradient(180deg, #e4002e 0%, #f0401a 100%);
+  }
+  .skin .stage-cam {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "c c" "l r" "t t";
+    gap: 18px 14px;
+    min-height: 0;
+    padding: 24px var(--gutter) 40px;
+  }
+  .skin .stage-cam:has(> [data-screen="L"], > [data-screen="R"]) .st-mid {
+    padding: 18px 18px 20px;
+    rotate: none;
+  }
+  .skin .st-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 7px 8px;
+    row-gap: 1px;
+    column-gap: 8px;
+  }
+  .skin .st-wing[data-side] .st-nm {
+    grid-column: 1 / -1;
+    font-size: 1.1875rem;
+  }
+  .skin .st-wing[data-side] .st-sub {
+    grid-row: 2;
+    grid-column: 1;
+    white-space: normal;
+  }
+  .skin .st-wing[data-side] .st-num {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .skin .stage[data-place="records"] .stage-cam {
+    min-height: 0;
+    padding-bottom: calc(40px + 47cqw);
+    background-position: 50% calc(100% - 26px);
+    background-size: min(74%, 330px) auto;
+  }
+  .skin .st-plaque {
+    max-width: none;
+  }
+  .skin .st-huge {
+    font-size: clamp(3.25rem, 21cqw, 7rem);
+  }
+  .skin .st-slab .st-nm {
+    font-size: clamp(3.5rem, 40cqw, 6rem);
+  }
+  .skin .st-monitor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skin .st-monitor > * {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}

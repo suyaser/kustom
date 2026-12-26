@@ -1,6 +1,7 @@
 import 'server-only';
 import { displayKustom, KUSTOM_START } from '@customs/core';
 import type { RoleValue } from '@customs/db';
+import { matchesQueue } from '../games/queue';
 import { isRemake } from '../games/remake';
 import type { PageGroup } from '../groups/pageGroup';
 import { LANE_ORDER } from '../laneOrder';
@@ -19,6 +20,7 @@ import type { PlayerName, TonightSnapshot, TonightState } from '../tonight/types
 import { type ViewerState, viewerIsAdmin, viewerPuuid } from '../tonight/viewer';
 import { loadTableWatchersOrNone } from '../tonight/watchers';
 import { currentViewerState } from '../viewer';
+import { type FightPool, fightPool } from './pool';
 
 /**
  * What Fight Night knows about the evening right now, for one viewer: the same loaders, the same table and the
@@ -38,16 +40,20 @@ export interface FightLive {
   here: string[];
   /** Puuid, printed name, shown Rating, and three places the page fills from the facts. */
   people: [string, string, number, number | null, number, number][];
-  /** The ten, or `null` when a lane is not known (changed teams, a lobby that never drew). */
+  /** The ten and their sides, or `null` when nobody told us the sides (a companion from before the kickoff record). */
   seats: FightSeat[] | null;
   /** Blue's chance in whole percent. */
   odds: number | null;
   startedAt: string | null;
   /** The finished game while `phase` is `over`. */
   game: string | null;
+  /** Which champions are gone tonight, in every phase. `null`: the list could not be read. */
+  pool: FightPool | null;
   me: string | null;
   signedIn: boolean;
   admin: boolean;
+  /** Signed in and tied to nobody yet: the players the visitor may say they are (`lib/me/claimable.ts`). */
+  claimable: string[];
   /** An admin's `Draw the teams`, only while the route would take it. */
   roll: FightPress | null;
   /** An admin's `Other teams`, only while there is another split. */
@@ -58,8 +64,8 @@ export interface FightSeat {
   id: string;
   /** 0 blue, 1 red. */
   side: 0 | 1;
-  /** Top, jungle, mid, ADC, support. */
-  lane: 0 | 1 | 2 | 3 | 4;
+  /** Top, jungle, mid, ADC, support. `null`: not known until the game ends (changed teams, a lobby nobody rolled). */
+  lane: 0 | 1 | 2 | 3 | 4 | null;
 }
 
 export interface FightPress {
@@ -90,20 +96,18 @@ export async function readFightLive(group: Pick<PageGroup, 'id'>): Promise<Fight
   return { ...evening, ...whoIs(await viewerRead) };
 }
 
-/** The same viewer with nothing going on. */
-export function betweenFights({ v, me, signedIn, admin }: FightLive): FightLive {
-  return { ...QUIET, v, me, signedIn, admin };
-}
+type Viewer = Pick<FightLive, 'me' | 'signedIn' | 'admin' | 'claimable'>;
 
-function whoIs(viewer: ViewerState): Pick<FightLive, 'me' | 'signedIn' | 'admin'> {
+function whoIs(viewer: ViewerState): Viewer {
   return {
     me: viewerPuuid(viewer),
     signedIn: viewer.kind !== 'anonymous',
     admin: viewerIsAdmin(viewer),
+    claimable: viewer.kind === 'unlinked' ? [...viewer.claimable] : [],
   };
 }
 
-type Evening = Omit<FightLive, 'me' | 'signedIn' | 'admin'>;
+type Evening = Omit<FightLive, keyof Viewer>;
 
 const QUIET: Evening = {
   v: null,
@@ -115,6 +119,7 @@ const QUIET: Evening = {
   odds: null,
   startedAt: null,
   game: null,
+  pool: null,
   roll: null,
   reroll: null,
 };
@@ -142,8 +147,11 @@ async function readEvening(groupId: string, viewerRead: Promise<ViewerState>): P
   const selected = withSelection(snapshot, { viewerPuuid: viewerPuuid(viewer) });
   const state = tonightState(selected);
   const phase = phaseOf(state);
-  if (state.kind === 'idle' || phase === 'quiet') return { ...QUIET, v };
-  if (state.kind === 'result' && (await isOldNews(client, state.result.gameId, now))) return { ...QUIET, v };
+  const quiet = { ...QUIET, v, pool: poolOrNone(selected) };
+  if (state.kind === 'idle' || phase === 'quiet') return quiet;
+  // Only a round the page has in its list (`isFight` in `facts.ts`) is its news.
+  if (state.kind === 'result' && seatsOf(state) === null) return quiet;
+  if (state.kind === 'result' && (await isNoNews(client, state.result.gameId, now))) return quiet;
 
   const labels = await loadRosterLabels(client, groupId, lobbyPeople(selected), { inputs: rosterInputs });
   const people = new Map<string, FightLive['people'][number]>();
@@ -153,7 +161,7 @@ async function readEvening(groupId: string, viewerRead: Promise<ViewerState>): P
   }
 
   return {
-    v,
+    ...quiet,
     phase,
     lobby: state.lobby.id,
     here: [
@@ -168,6 +176,16 @@ async function readEvening(groupId: string, viewerRead: Promise<ViewerState>): P
   };
 }
 
+/** The list, or `null`: an evening without it is still an evening. */
+function poolOrNone(snapshot: TonightSnapshot): FightPool | null {
+  try {
+    return fightPool(snapshot);
+  } catch (error) {
+    console.error('fight: the list of gone champions could not be made', error);
+    return null;
+  }
+}
+
 type LiveState = Exclude<TonightState, { kind: 'idle' }>;
 
 /** Which part of the evening it is. What ended with no result to show (a remake, an ARAM) is between fights. */
@@ -179,15 +197,18 @@ function phaseOf(state: TonightState): FightLive['phase'] {
   return state.kind === 'teams' ? 'teams' : 'door';
 }
 
-/** Did this game end more than {@link OVER_FOR_MS} ago. Tonight keeps the last result up until the morning. */
-async function isOldNews(client: PublicClient, gameId: string, now: Date): Promise<boolean> {
+/**
+ * Not on the Rift (an ARAM), or it ended more than {@link OVER_FOR_MS} ago. Tonight keeps the last result up until
+ * the morning.
+ */
+async function isNoNews(client: PublicClient, gameId: string, now: Date): Promise<boolean> {
   const { data, error } = await client
     .from('games')
-    .select('started_at, duration_s')
+    .select('started_at, duration_s, game_mode')
     .eq('id', gameId)
     .maybeSingle();
   if (error) throw new Error(`fight: the end of the last game could not be read: ${error.message}`);
-  if (data === null) return true;
+  if (data === null || !matchesQueue(data.game_mode, 'sr')) return true;
   return now.getTime() - (Date.parse(data.started_at) + data.duration_s * 1_000) > OVER_FOR_MS;
 }
 
@@ -218,24 +239,23 @@ function everybody(state: LiveState): { puuid: string; name: PlayerName; rating:
   return [...members, ...played];
 }
 
-/** Ten seats with every lane taken once on each side, or `null`. */
+/** Ten seats, or `null` without two sides of five. */
 function seatsOf(state: LiveState): FightSeat[] | null {
   const teams = teamsOf(state);
   if (teams === null) return null;
-  const blue = laned(teams.blue, 0);
-  const red = laned(teams.red, 1);
-  return blue === null || red === null ? null : [...blue, ...red];
+  if (teams.blue.length !== SIDE_SIZE || teams.red.length !== SIDE_SIZE) return null;
+  return [...laned(teams.blue, 0), ...laned(teams.red, 1)];
 }
 
-function laned(rows: readonly Row[], side: 0 | 1): FightSeat[] | null {
-  if (rows.length !== SIDE_SIZE) return null;
-  const seats: FightSeat[] = [];
-  for (const [index, role] of LANE_ORDER.entries()) {
-    const row = rows.find((one) => one.role === role);
-    if (row === undefined) return null;
-    seats.push({ id: row.puuid, side, lane: index as FightSeat['lane'] });
-  }
-  return seats;
+/** One side in lane order. Every lane is taken once or none is named: half a side's lanes would read as all of it. */
+function laned(rows: readonly Row[], side: 0 | 1): FightSeat[] {
+  const known = LANE_ORDER.every((role) => rows.some((row) => row.role === role));
+  if (!known) return rows.map((row) => ({ id: row.puuid, side, lane: null }));
+  return LANE_ORDER.flatMap((role, index) =>
+    rows
+      .filter((row) => row.role === role)
+      .map((row) => ({ id: row.puuid, side, lane: index as FightSeat['lane'] })),
+  );
 }
 
 function oddsOf(state: LiveState): number | null {

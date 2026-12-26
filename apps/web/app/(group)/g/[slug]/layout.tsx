@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { type ReactNode, Suspense } from 'react';
 import { JoinedNotice } from '@/app/join/_components/JoinedNotice';
+import { FightShell } from '@/components/shell/FightShell';
 import { Shell } from '@/components/shell/Shell';
 import { isUnlinkedCreator } from '@/lib/admin/groupAdminPage';
 import { joinPitch } from '@/lib/groups/pageCopy';
+import { isOriginalGroup } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { currentViewerState } from '@/lib/viewer';
 import { PageGroupProvider } from '../../../_shell/PageGroup';
@@ -16,6 +18,9 @@ import { PageGroupProvider } from '../../../_shell/PageGroup';
  * unknown-group page), and a uuid that names a game is a 308 to that game's page, before any markup is
  * sent. The group is then the shell's (its name, every link, `Admin` for its admins) and every client
  * component's below (`PageGroupProvider`).
+ *
+ * The original group's front page is a site of its own look (`app/fight/route.ts`), so its other pages wear
+ * that look too: `FightShell` instead of `Shell`. Nothing else here differs between the groups.
  *
  * Public by link: nothing here needs a session. A session only adds `Admin` for an admin and turns
  * the desktop `Sign in` into the account link.
@@ -50,21 +55,29 @@ export default async function GroupLayout({
   const isAdmin =
     (viewer.kind === 'linked' && viewer.isAdmin) ||
     (viewer.kind === 'unlinked' && (await isUnlinkedCreator(group)));
+  const frame = {
+    group,
+    isAdmin,
+    account: viewer.kind === 'anonymous' ? 'anonymous' : 'signed-in',
+  } as const;
+  const inside = (
+    <>
+      {/* `You're in.` after a join (M14.21); renders nothing without `?joined=1`. */}
+      <Suspense fallback={null}>
+        <JoinedNotice />
+      </Suspense>
+      {children}
+      {panel}
+    </>
+  );
 
   return (
     <PageGroupProvider group={group}>
-      <Shell
-        group={group}
-        isAdmin={isAdmin}
-        account={viewer.kind === 'anonymous' ? 'anonymous' : 'signed-in'}
-      >
-        {/* `You're in.` after a join (M14.21); renders nothing without `?joined=1`. */}
-        <Suspense fallback={null}>
-          <JoinedNotice />
-        </Suspense>
-        {children}
-        {panel}
-      </Shell>
+      {isOriginalGroup(group) ? (
+        <FightShell {...frame}>{inside}</FightShell>
+      ) : (
+        <Shell {...frame}>{inside}</Shell>
+      )}
     </PageGroupProvider>
   );
 }

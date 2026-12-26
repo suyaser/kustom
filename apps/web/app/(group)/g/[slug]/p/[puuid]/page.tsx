@@ -2,6 +2,7 @@ import type { Metadata, Route } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { AiRecap } from '@/components/ai/AiRecap';
+import { MovedPage } from '@/components/shell/MovedPage';
 import { AI_SCOUTING_LABEL, AI_SCOUTING_TAP } from '@/lib/ai/recapCopy';
 import { loadPlayerScoutingOrNone } from '@/lib/ai/scoutingRead';
 import { allGamesHref, gameHrefFor, leaderboardPath, playerHrefFor, playerPath } from '@/lib/board/hrefs';
@@ -13,6 +14,8 @@ import { loadPlayerHead } from '@/lib/og/heads';
 import { playerImagePath, shareMetadata } from '@/lib/og/meta';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
+import { hasMoved } from '@/lib/skin/moved';
+import { asKept, fighterPlace, type KeptQuery } from '@/lib/skin/places';
 import { loadPlayerStats } from '@/lib/stats/load';
 import { getServiceClient } from '@/lib/supabase';
 import { renderWebName } from '@/lib/tonight/copy';
@@ -36,9 +39,12 @@ import { YouVsThemCard } from '../../../../../_board/YouVersus';
  */
 export const dynamic = 'force-dynamic';
 
+/** What an id of a player can look like: anything else is a 404 without a read. */
+const PUUID = /^[\w-]{8,100}$/;
+
 interface PlayerPageProps {
   params: Promise<{ slug: string; puuid: string }>;
-  searchParams: Promise<{ window?: string | string[] }>;
+  searchParams: Promise<KeptQuery & { window?: string | string[] }>;
 }
 
 const loadPlayer = cache(async (puuid: string, groupId: string, window: WindowKind) =>
@@ -66,6 +72,15 @@ export default async function PlayerPage({ params, searchParams }: PlayerPagePro
   const [{ slug, puuid: raw }, query] = await Promise.all([params, searchParams]);
   const group = await requirePageGroup(slug);
   const puuid = decode(raw);
+  // The original group's people have their page on its front page; the card of this link stays here.
+  if (await hasMoved(group, query)) {
+    if (!PUUID.test(puuid)) notFound();
+    // No name is somebody nobody knows, or a read that failed: the front page finds out which.
+    const head = await loadPlayerHead(puuid, group.id);
+    return (
+      <MovedPage title={head === null ? group.name : renderWebName(head.name)} to={fighterPlace(puuid)} />
+    );
+  }
   const window = windowOrDefault(query.window, PLAYER_WINDOW);
 
   const [player, stats, viewer, scouting] = await Promise.all([
@@ -100,7 +115,7 @@ export default async function PlayerPage({ params, searchParams }: PlayerPagePro
             footnote={scouting.written}
             // Admins and the owner only; `POST /api/admin/ai/hide` checks again.
             canHide={viewer?.isAdmin === true}
-            hideRedirect={playerPath(group, player.puuid)}
+            hideRedirect={asKept(playerPath(group, player.puuid), query)}
           />
         )
       }

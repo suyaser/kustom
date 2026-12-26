@@ -31,6 +31,8 @@
 @import "./_hall/stats.css" layer(components);
 @import "./_hall/you.css" layer(components);
 @import "./_hall/picks.css" layer(components);
+/* The original group's look (`_skin/fight.css`): in no layer, so it wins, and only under its own attribute. */
+@import "./_skin/fight.css";
 
 @source "../components";
 @source "./(dev)";

@@ -11,7 +11,7 @@ import { Wordmark } from './Wordmark';
  */
 export function BareShell({ children, headerEnd }: { children: ReactNode; headerEnd?: ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-col bg-page text-foreground">
+    <div data-slot="bare-shell" className="flex min-h-svh flex-col bg-page text-foreground">
       <SkipLink />
       <header className="border-b border-border bg-card pt-[env(safe-area-inset-top)]">
         {/* flex-wrap (large text): when the wordmark and the right cluster no longer fit one line (200%

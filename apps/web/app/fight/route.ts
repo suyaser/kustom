@@ -1,7 +1,7 @@
 import { BUILD } from '@/lib/fight/build';
 import { loadFightFacts } from '@/lib/fight/facts';
 import { FIGHT_HEADERS } from '@/lib/fight/headers';
-import { betweenFights, loadFightLive } from '@/lib/fight/live';
+import { loadFightLive } from '@/lib/fight/live';
 import { type FightPage, fightDocument } from '@/lib/fight/page';
 import { ORIGINAL_GROUP_SLUG } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
@@ -31,11 +31,11 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const env = readPublicSupabaseEnv();
     const [facts, live] = await Promise.all([loadFightFacts(group), loadFightLive(group)]);
-    // The facts can be a moment behind a result that just landed: no news yet, the open page asks again.
-    const told = live.phase !== 'over' || facts.rounds.some(([id]) => id === live.game);
+    // The facts can be a moment behind a result that just landed. The page sees that and says so
+    // (`LATE` in the front page's own source), then asks again.
     page = {
       facts,
-      live: told ? live : betweenFights(live),
+      live,
       env: { url: env.NEXT_PUBLIC_SUPABASE_URL, key: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, group: group.id },
     };
   } catch (error) {

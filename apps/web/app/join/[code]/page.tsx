@@ -2,6 +2,7 @@ import type { Metadata, Route } from 'next';
 import { redirect } from 'next/navigation';
 import { groupByInviteCode } from '@/lib/groups/invites';
 import { loadJoinState } from '@/lib/groups/joinPage';
+import { isOriginalGroup } from '@/lib/groups/pageGroup';
 import { joinMetadata } from '@/lib/og/meta';
 import { getServiceClient } from '@/lib/supabase';
 import { JoinView } from '../_components/JoinView';
@@ -33,5 +34,11 @@ export default async function JoinPage({ params }: JoinPageProps) {
   if (state.kind === 'member') redirect(`/g/${encodeURIComponent(state.group.slug)}` as Route);
 
   if (state.kind === 'dead') return <JoinView kind="dead" />;
-  return <JoinView kind={state.kind} code={code} group={state.group} />;
+  return (
+    <>
+      {/* The original group has a look of its own: this switches it on around its invite too (`_skin/fight.css`). */}
+      {isOriginalGroup(state.group) ? <span hidden data-skin="fight" /> : null}
+      <JoinView kind={state.kind} code={code} group={state.group} />
+    </>
+  );
 }
