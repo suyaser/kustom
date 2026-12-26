@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { placeFor } from '@/lib/skin/places';
+import { keeperOf, placeFor } from '@/lib/skin/places';
 
 /**
  * Every link in the original group's pages is still built from the older addresses (`lib/nav.ts`), and those
@@ -19,7 +19,8 @@ export function PlaceLinks({ isAdmin }: { isAdmin: boolean }) {
       const link = event.target.closest<HTMLAnchorElement>('a[href]');
       if (link === null || link.origin !== location.origin) return;
       if (link.hasAttribute('download') || (link.target !== '' && link.target !== '_self')) return;
-      const place = placeFor(new URL(link.href), { isAdmin, from: location.pathname });
+      const kept = keeperOf(Object.fromEntries(new URLSearchParams(location.search)));
+      const place = placeFor(new URL(link.href), { isAdmin, from: location.pathname, kept });
       if (place === null) return;
       event.preventDefault();
       location.assign(place);

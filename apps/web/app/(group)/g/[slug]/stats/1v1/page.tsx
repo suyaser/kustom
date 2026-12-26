@@ -1,8 +1,8 @@
 import type { Route } from 'next';
 import { redirect } from 'next/navigation';
-import { isOriginalGroup } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
-import { tapePlace } from '@/lib/skin/places';
+import { hasMoved } from '@/lib/skin/moved';
+import { type KeptQuery, tapePlace } from '@/lib/skin/places';
 import { parseStatsParams } from '@/lib/stats/segment';
 import { renderStatsSegment, type StatsRouteProps, statsMetadata } from '../../../../../_stats/render';
 
@@ -17,8 +17,9 @@ export function generateMetadata(props: StatsRouteProps) {
 }
 
 export default async function StatsVersusPage(props: StatsRouteProps) {
-  if (isOriginalGroup(await requirePageGroup((await props.params).slug))) {
-    const { a, b } = parseStatsParams('versus', await props.searchParams);
+  const query = await props.searchParams;
+  if (await hasMoved(await requirePageGroup((await props.params).slug), query as KeptQuery)) {
+    const { a, b } = parseStatsParams('versus', query);
     redirect(tapePlace(a, b) as Route);
   }
   return renderStatsSegment('versus', props);

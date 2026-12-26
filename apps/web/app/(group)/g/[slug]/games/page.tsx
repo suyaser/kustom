@@ -9,7 +9,7 @@ import { groupHref } from '@/lib/nav';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
 import { hasMoved } from '@/lib/skin/moved';
-import { roundsPlace } from '@/lib/skin/places';
+import { type KeptQuery, roundsPlace } from '@/lib/skin/places';
 import { nightTimeZone } from '@/lib/tonight/night';
 import { currentViewer } from '@/lib/viewer';
 import { GamesList } from '../../../../_games/GamesList';
@@ -26,7 +26,7 @@ export const dynamic = 'force-dynamic';
 
 interface GamesPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<GamesSearchParams & { host?: string | string[] }>;
+  searchParams: Promise<GamesSearchParams & KeptQuery>;
 }
 
 export async function generateMetadata({ params, searchParams }: GamesPageProps): Promise<Metadata> {

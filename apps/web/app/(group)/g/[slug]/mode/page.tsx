@@ -7,7 +7,6 @@ import { ModePanelBody } from '@/app/_mode/ModePanelBody';
 import { ModeStage } from '@/app/_mode/ModeStage';
 import { RatedChip } from '@/app/_mode/RatedChip';
 import { LobbyLabelText } from '@/app/_tonight/LobbyLabelText';
-import { isOriginalGroup } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { MODE_NAMES, PANEL_CRUMB_TONIGHT } from '@/lib/mode/copy';
 import { modeCardHref } from '@/lib/mode/hrefs';
@@ -17,7 +16,8 @@ import { loadModeState } from '@/lib/mode/tonightRead';
 import { groupHome } from '@/lib/nav';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
-import { PLACES } from '@/lib/skin/places';
+import { hasMoved } from '@/lib/skin/moved';
+import { type KeptQuery, PLACES } from '@/lib/skin/places';
 import { viewerIsAdmin } from '@/lib/tonight/viewer';
 import { currentViewerState } from '@/lib/viewer';
 
@@ -33,7 +33,7 @@ export const dynamic = 'force-dynamic';
 
 interface ModePageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ lane?: string | string[]; lobby?: string | string[] }>;
+  searchParams: Promise<KeptQuery & { lane?: string | string[]; lobby?: string | string[] }>;
 }
 
 export async function generateMetadata({ params }: ModePageProps): Promise<Metadata> {
@@ -46,10 +46,11 @@ export async function generateMetadata({ params }: ModePageProps): Promise<Metad
 }
 
 export default async function ModePage({ params, searchParams }: ModePageProps) {
-  const [{ slug }, { lane, lobby }] = await Promise.all([params, searchParams]);
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const { lane, lobby } = query;
   // The original group's open champions are Picks on its front page; the mode itself is the host's.
   const group = await requirePageGroup(slug);
-  if (isOriginalGroup(group) && !viewerIsAdmin(await currentViewerState(group.id))) {
+  if ((await hasMoved(group, query)) && !viewerIsAdmin(await currentViewerState(group.id))) {
     redirect(PLACES.picks as Route);
   }
   const data = await loadModePanel(slug, lane, lobby);

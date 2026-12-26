@@ -1,9 +1,9 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { MAIN_NAV_LABEL, SIGN_IN_LABEL, WORDMARK } from '@/lib/shellCopy';
-import { PLACE_LABELS, PLACES, placeOf } from '@/lib/skin/places';
+import { CLASSIC_PARAM, CLASSIC_PLACES, PLACE_LABELS, PLACES, placeOf } from '@/lib/skin/places';
 import type { ShellAccount } from './TopBar';
 
 /** Inputs that raise the phone keyboard (`TabBar`'s rule). A checkbox or a button does not. */
@@ -18,11 +18,12 @@ function raisesKeyboard(target: EventTarget | null): boolean {
 /**
  * The black bar of the group's front page: KUSTOM, the six places, `Sign in`. The places are plain links,
  * not `next/link`: they are on a page outside this app's router. On a phone they sit at the foot of the
- * screen, and go away while the keyboard is up.
+ * screen, and go away while the keyboard is up. On a page of `?classic=1` they are the older pages.
  */
 export function FightBar({ account }: { account: ShellAccount }) {
   const pathname = usePathname();
   const here = placeOf(pathname);
+  const places = useSearchParams().get(CLASSIC_PARAM) === '1' ? CLASSIC_PLACES : PLACES;
   const [typing, setTyping] = useState(false);
 
   useEffect(() => {
@@ -38,15 +39,17 @@ export function FightBar({ account }: { account: ShellAccount }) {
 
   return (
     <header className="skin-bar">
-      <a href={PLACES.tonight} className="skin-brand">
+      <a href={places.tonight} className="skin-brand">
         {WORDMARK}
       </a>
       <nav aria-label={MAIN_NAV_LABEL} data-typing={typing ? '' : undefined}>
-        {PLACE_LABELS.map(([key, label]) => (
-          <a key={key} href={PLACES[key]} aria-current={key === here ? 'page' : undefined}>
-            {label}
-          </a>
-        ))}
+        {PLACE_LABELS.map(([key, label]) =>
+          places[key] === undefined ? null : (
+            <a key={key} href={places[key]} aria-current={key === here ? 'page' : undefined}>
+              {label}
+            </a>
+          ),
+        )}
       </nav>
       {account === 'anonymous' ? (
         <form action="/auth/signin" method="post">

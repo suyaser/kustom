@@ -12,7 +12,7 @@ import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
 import { hasMoved } from '@/lib/skin/moved';
-import { PLACES } from '@/lib/skin/places';
+import { asKept, type KeptQuery, PLACES } from '@/lib/skin/places';
 import { getServiceClient } from '@/lib/supabase';
 import { nightTimeZone } from '@/lib/tonight/night';
 import { currentViewer } from '@/lib/viewer';
@@ -34,12 +34,13 @@ export const dynamic = 'force-dynamic';
 
 interface LeaderboardPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{
-    window?: string | string[];
-    sort?: string | string[];
-    page?: string | string[];
-    host?: string | string[];
-  }>;
+  searchParams: Promise<
+    KeptQuery & {
+      window?: string | string[];
+      sort?: string | string[];
+      page?: string | string[];
+    }
+  >;
 }
 
 export async function generateMetadata({ params, searchParams }: LeaderboardPageProps): Promise<Metadata> {
@@ -70,7 +71,7 @@ export default async function LeaderboardPage({ params, searchParams }: Leaderbo
       ? loadBoardStorylineOrNone(getServiceClient, { groupId: group.id, now: new Date(), timeZone })
       : null,
   ]);
-  const here = windowHref(leaderboardPath(group), 'last-week');
+  const here = asKept(windowHref(leaderboardPath(group), 'last-week'), query);
 
   return (
     <BoardView

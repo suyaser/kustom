@@ -22,6 +22,13 @@ describe('hasMoved', () => {
     expect(viewer).not.toHaveBeenCalled();
   });
 
+  it('keeps the page itself for whoever asks for it whole, without a session read', async () => {
+    expect(await hasMoved(ORIGINAL_GROUP, { full: '1' })).toBe(false);
+    expect(await hasMoved(ORIGINAL_GROUP, { classic: '1' })).toBe(false);
+    expect(await hasMoved(ORIGINAL_GROUP, { full: '0', classic: ['1', '1'] })).toBe(true);
+    expect(viewer).not.toHaveBeenCalled();
+  });
+
   it('keeps the page itself for a host who asks for it, and for nobody else', async () => {
     viewer.mockResolvedValue({ kind: 'linked', puuid: 'a', isAdmin: true });
     expect(await hasMoved(ORIGINAL_GROUP, { host: '1' })).toBe(false);

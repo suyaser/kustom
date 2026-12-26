@@ -15,7 +15,7 @@ import { playerImagePath, shareMetadata } from '@/lib/og/meta';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
 import { hasMoved } from '@/lib/skin/moved';
-import { fighterPlace } from '@/lib/skin/places';
+import { asKept, fighterPlace, type KeptQuery } from '@/lib/skin/places';
 import { loadPlayerStats } from '@/lib/stats/load';
 import { getServiceClient } from '@/lib/supabase';
 import { renderWebName } from '@/lib/tonight/copy';
@@ -39,9 +39,12 @@ import { YouVsThemCard } from '../../../../../_board/YouVersus';
  */
 export const dynamic = 'force-dynamic';
 
+/** What an id of a player can look like: anything else is a 404 without a read. */
+const PUUID = /^[\w-]{8,100}$/;
+
 interface PlayerPageProps {
   params: Promise<{ slug: string; puuid: string }>;
-  searchParams: Promise<{ window?: string | string[]; host?: string | string[] }>;
+  searchParams: Promise<KeptQuery & { window?: string | string[] }>;
 }
 
 const loadPlayer = cache(async (puuid: string, groupId: string, window: WindowKind) =>
@@ -71,9 +74,12 @@ export default async function PlayerPage({ params, searchParams }: PlayerPagePro
   const puuid = decode(raw);
   // The original group's people have their page on its front page; the card of this link stays here.
   if (await hasMoved(group, query)) {
+    if (!PUUID.test(puuid)) notFound();
+    // No name is somebody nobody knows, or a read that failed: the front page finds out which.
     const head = await loadPlayerHead(puuid, group.id);
-    if (head === null) notFound();
-    return <MovedPage title={renderWebName(head.name)} to={fighterPlace(head.puuid)} />;
+    return (
+      <MovedPage title={head === null ? group.name : renderWebName(head.name)} to={fighterPlace(puuid)} />
+    );
   }
   const window = windowOrDefault(query.window, PLAYER_WINDOW);
 
@@ -109,7 +115,7 @@ export default async function PlayerPage({ params, searchParams }: PlayerPagePro
             footnote={scouting.written}
             // Admins and the owner only; `POST /api/admin/ai/hide` checks again.
             canHide={viewer?.isAdmin === true}
-            hideRedirect={playerPath(group, player.puuid)}
+            hideRedirect={asKept(playerPath(group, player.puuid), query)}
           />
         )
       }

@@ -56,17 +56,56 @@ export const roundsPlace = (player: string | null | undefined): string =>
   player ? fighterPlace(player) : PLACES.nights;
 
 /**
- * `?host=1` keeps an older page for the group's admins: a round's page has their Void and Restore, and the
- * AI texts have their Hide. Anybody else goes to the new place with or without it.
+ * An older page that stays the page itself instead of sending its visitor on (`moved.ts`):
+ *
+ * - `?host=1`, for the group's admins: a round's page has their Void and Restore, and the AI texts have
+ *   their Hide. Anybody else goes to the new place with or without it.
+ * - `?full=1`, for everybody: every number of a round or a player, the AI's lines, a member's own switch
+ *   for them, and a round the front page does not know (an ARAM, a remake).
+ * - `?classic=1`, for everybody: the older site as a whole. The front page sends its visitors there when it
+ *   cannot run (`app/fight/route.ts`), so every link on such a page stays among the older ones.
  */
 export const HOST_PARAM = 'host';
+export const FULL_PARAM = 'full';
+export const CLASSIC_PARAM = 'classic';
+
+const KEEPERS = [HOST_PARAM, FULL_PARAM, CLASSIC_PARAM] as const;
+export type Keeper = (typeof KEEPERS)[number];
+
+/** A page's query, as far as it decides whether the page stays. */
+export type KeptQuery = { [word in Keeper]?: string | string[] | undefined };
+
+/** The word that keeps this page, if any. */
+export const keeperOf = (query: KeptQuery): Keeper | undefined => KEEPERS.find((word) => query[word] === '1');
+
+/** This page's address with the word that kept it, to come back to the same page after a press. */
+export function asKept(path: string, query: KeptQuery): string {
+  const word = keeperOf(query);
+  return word === undefined ? path : `${path}${path.includes('?') ? '&' : '?'}${word}=1`;
+}
+
+/** The bar on the older pages of `?classic=1`. The belt is the front page's own: it has no older page. */
+export const CLASSIC_PLACES: Readonly<Partial<Record<PlaceKey, string>>> = {
+  tonight: `${HOME}?${CLASSIC_PARAM}=1`,
+  picks: `${HOME}/mode?${CLASSIC_PARAM}=1`,
+  fighters: `${HOME}/leaderboard?${CLASSIC_PARAM}=1`,
+  nights: `${HOME}/games?${CLASSIC_PARAM}=1`,
+  you: `${HOME}/you?${CLASSIC_PARAM}=1`,
+};
 
 /**
  * Where a click on one of the group's older addresses goes, or `null` when that address is a page of its own.
- * `from` is the page the click is on: in the admin area a round opens as the host's page.
+ * `from` is the page the click is on: in the admin area a round opens as the host's page. `kept` is the word
+ * that keeps that page: the same page in another window stays, and on `?classic=1` every page does.
  */
-export function placeFor(url: URL, viewer: { isAdmin: boolean; from: string }): string | null {
+export function placeFor(
+  url: URL,
+  viewer: { isAdmin: boolean; from: string; kept?: Keeper | undefined },
+): string | null {
   const { pathname, searchParams } = url;
+  if (viewer.kept !== undefined && (viewer.kept === CLASSIC_PARAM || pathname === viewer.from)) {
+    return staying(url, viewer.kept);
+  }
   if (Object.hasOwn(KUSTOM_PAGES, pathname)) {
     return `${KUSTOM_PAGES[pathname as keyof typeof KUSTOM_PAGES]}${url.hash}`;
   }
@@ -76,6 +115,7 @@ export function placeFor(url: URL, viewer: { isAdmin: boolean; from: string }): 
   }
   if (!pathname.startsWith(`${HOME}/`)) return null;
   if (viewer.isAdmin && searchParams.get(HOST_PARAM) === '1') return null;
+  if (searchParams.get(FULL_PARAM) === '1' || searchParams.get(CLASSIC_PARAM) === '1') return null;
   const [page, id, more] = pathname
     .slice(HOME.length + 1)
     .split('/')
@@ -101,6 +141,18 @@ export function placeFor(url: URL, viewer: { isAdmin: boolean; from: string }): 
     default:
       return null;
   }
+}
+
+/** The same address with the word that keeps it, or `null` when it is not the group's or has the word already. */
+function staying({ pathname, searchParams, hash }: URL, word: Keeper): string | null {
+  const page = Object.hasOwn(KUSTOM_PAGES, pathname)
+    ? KUSTOM_PAGES[pathname as keyof typeof KUSTOM_PAGES]
+    : pathname;
+  if (page !== HOME && !page.startsWith(`${HOME}/`)) return null;
+  if (page === pathname && searchParams.get(word) === '1') return null;
+  const query = new URLSearchParams(searchParams);
+  query.set(word, '1');
+  return `${page}?${query}${hash}`;
 }
 
 /** Which of the six places a page of its own belongs to, for the bar. */

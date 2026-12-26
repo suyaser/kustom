@@ -1,6 +1,7 @@
 import 'server-only';
 import { displayKustom, KUSTOM_START } from '@customs/core';
 import type { RoleValue } from '@customs/db';
+import { matchesQueue } from '../games/queue';
 import { isRemake } from '../games/remake';
 import type { PageGroup } from '../groups/pageGroup';
 import { LANE_ORDER } from '../laneOrder';
@@ -95,11 +96,6 @@ export async function readFightLive(group: Pick<PageGroup, 'id'>): Promise<Fight
   return { ...evening, ...whoIs(await viewerRead) };
 }
 
-/** The same viewer and the same list with nothing going on. */
-export function betweenFights({ v, pool, me, signedIn, admin, claimable }: FightLive): FightLive {
-  return { ...QUIET, v, pool, me, signedIn, admin, claimable };
-}
-
 type Viewer = Pick<FightLive, 'me' | 'signedIn' | 'admin' | 'claimable'>;
 
 function whoIs(viewer: ViewerState): Viewer {
@@ -151,9 +147,11 @@ async function readEvening(groupId: string, viewerRead: Promise<ViewerState>): P
   const selected = withSelection(snapshot, { viewerPuuid: viewerPuuid(viewer) });
   const state = tonightState(selected);
   const phase = phaseOf(state);
-  const quiet = { ...QUIET, v, pool: fightPool(selected) };
+  const quiet = { ...QUIET, v, pool: poolOrNone(selected) };
   if (state.kind === 'idle' || phase === 'quiet') return quiet;
-  if (state.kind === 'result' && (await isOldNews(client, state.result.gameId, now))) return quiet;
+  // Only a round the page has in its list (`isFight` in `facts.ts`) is its news.
+  if (state.kind === 'result' && seatsOf(state) === null) return quiet;
+  if (state.kind === 'result' && (await isNoNews(client, state.result.gameId, now))) return quiet;
 
   const labels = await loadRosterLabels(client, groupId, lobbyPeople(selected), { inputs: rosterInputs });
   const people = new Map<string, FightLive['people'][number]>();
@@ -178,6 +176,16 @@ async function readEvening(groupId: string, viewerRead: Promise<ViewerState>): P
   };
 }
 
+/** The list, or `null`: an evening without it is still an evening. */
+function poolOrNone(snapshot: TonightSnapshot): FightPool | null {
+  try {
+    return fightPool(snapshot);
+  } catch (error) {
+    console.error('fight: the list of gone champions could not be made', error);
+    return null;
+  }
+}
+
 type LiveState = Exclude<TonightState, { kind: 'idle' }>;
 
 /** Which part of the evening it is. What ended with no result to show (a remake, an ARAM) is between fights. */
@@ -189,15 +197,18 @@ function phaseOf(state: TonightState): FightLive['phase'] {
   return state.kind === 'teams' ? 'teams' : 'door';
 }
 
-/** Did this game end more than {@link OVER_FOR_MS} ago. Tonight keeps the last result up until the morning. */
-async function isOldNews(client: PublicClient, gameId: string, now: Date): Promise<boolean> {
+/**
+ * Not on the Rift (an ARAM), or it ended more than {@link OVER_FOR_MS} ago. Tonight keeps the last result up until
+ * the morning.
+ */
+async function isNoNews(client: PublicClient, gameId: string, now: Date): Promise<boolean> {
   const { data, error } = await client
     .from('games')
-    .select('started_at, duration_s')
+    .select('started_at, duration_s, game_mode')
     .eq('id', gameId)
     .maybeSingle();
   if (error) throw new Error(`fight: the end of the last game could not be read: ${error.message}`);
-  if (data === null) return true;
+  if (data === null || !matchesQueue(data.game_mode, 'sr')) return true;
   return now.getTime() - (Date.parse(data.started_at) + data.duration_s * 1_000) > OVER_FOR_MS;
 }
 

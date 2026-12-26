@@ -19,7 +19,7 @@ import { gameImagePath, shareMetadata } from '@/lib/og/meta';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
 import { hasMoved } from '@/lib/skin/moved';
-import { roundPlace } from '@/lib/skin/places';
+import { asKept, type KeptQuery, roundPlace } from '@/lib/skin/places';
 import { getServiceClient } from '@/lib/supabase';
 import { HEAD_SEPARATOR, renderWebName } from '@/lib/tonight/copy';
 import { nightTimeZone, tonightStart } from '@/lib/tonight/night';
@@ -42,7 +42,7 @@ export const dynamic = 'force-dynamic';
 
 interface GamePageProps {
   params: Promise<{ slug: string; gameId: string }>;
-  searchParams?: Promise<{ host?: string | string[] }>;
+  searchParams?: Promise<KeptQuery>;
 }
 
 const loadGame = cache(async (gameId: string, groupId: string, viewerPuuid: string | null) =>
@@ -83,9 +83,10 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
   // The original group's rounds open on its front page; the card of this link stays here. (A request always
   // has a query, empty or not: without one this is the page itself, called from code.)
   if (query !== undefined && (await hasMoved(group, query))) {
+    if (!isGameId(gameId)) notFound();
+    // No title is a round nobody knows, or a read that failed: the front page finds out which.
     const head = await loadGameHead(gameId, group.id, nightTimeZone());
-    if (head === null) notFound();
-    return <MovedPage title={gameVerdict(head)} to={roundPlace(head.gameId)} />;
+    return <MovedPage title={head === null ? group.name : gameVerdict(head)} to={roundPlace(gameId)} />;
   }
   const viewer = await currentViewerState(group.id);
   // The You-vs-them pitch's dismissal, read here so its first paint is its last (fix-result-cls).
@@ -113,9 +114,11 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
   if (game === null) notFound();
   const breakdown = game.aram ? null : rawBreakdown;
 
-  const here =
+  const here = asKept(
     groupHref(group, { page: 'game', gameId: game.gameId }) ??
-    `/g/${encodeURIComponent(group.slug)}/games/${game.gameId}`;
+      `/g/${encodeURIComponent(group.slug)}/games/${game.gameId}`,
+    query ?? {},
+  ) as Route;
   const seats = [...game.blue.seats, ...game.red.seats];
   // M14.34: a signed-in visitor with no player row may say `That's me` for a seat of this game.
   const claim =

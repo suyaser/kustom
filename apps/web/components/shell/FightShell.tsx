@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { preload } from 'react-dom';
 import { FightBar } from './FightBar';
 import { FightFoot } from './FightFoot';
@@ -25,7 +25,9 @@ export function FightShell({ children, isAdmin, account }: ShellProps) {
   return (
     <SkinRoot>
       <SkipLink />
-      <FightBar account={account} />
+      <Suspense fallback={null}>
+        <FightBar account={account} />
+      </Suspense>
       {/* tabIndex -1: the skip link moves focus here in browsers that only scroll to a fragment. */}
       <main id="main" tabIndex={-1} className="skin-main">
         {children}

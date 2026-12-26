@@ -5,9 +5,16 @@ import { ORIGINAL_GROUP } from '@/lib/groups/pageGroup';
 import { FightShell } from './FightShell';
 import { MovedPage } from './MovedPage';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/g/customs/mode' }));
+let query = '';
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/g/customs/mode',
+  useSearchParams: () => new URLSearchParams(query),
+}));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  query = '';
+});
 
 const shell = (props: { isAdmin?: boolean; account?: 'anonymous' | 'signed-in' } = {}) =>
   render(
@@ -42,6 +49,19 @@ describe('the original group’s shell', () => {
       ['You', '/g/customs#you'],
     ]);
     expect(links.filter((link) => link.getAttribute('aria-current') === 'page')).toEqual([links[1]]);
+  });
+
+  it('leads to the older pages on the older site, where the front page sends people when it cannot run', () => {
+    query = 'classic=1';
+    shell();
+    const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Tonight', '/g/customs?classic=1'],
+      ['Picks', '/g/customs/mode?classic=1'],
+      ['Fighters', '/g/customs/leaderboard?classic=1'],
+      ['Nights', '/g/customs/games?classic=1'],
+      ['You', '/g/customs/you?classic=1'],
+    ]);
   });
 
   it('offers the host’s pages to a host only', () => {

@@ -12,13 +12,14 @@ import { allGamesHref, gameHrefFor, playerPath } from '@/lib/board/hrefs';
 import { loadPlayerBoard } from '@/lib/board/load';
 import { playerStage } from '@/lib/board/playerStage';
 import type { PlayerBoardView } from '@/lib/board/types';
-import { isOriginalGroup, type PageGroup } from '@/lib/groups/pageGroup';
+import type { PageGroup } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { currentDiscordName } from '@/lib/me/discordName';
 import { groupHome, groupHref, YOU_TAB_LABEL } from '@/lib/nav';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
-import { PLACES } from '@/lib/skin/places';
+import { hasMoved } from '@/lib/skin/moved';
+import { asKept, type KeptQuery, PLACES } from '@/lib/skin/places';
 import { getServiceClient } from '@/lib/supabase';
 import { nightTimeZone, tonightStart } from '@/lib/tonight/night';
 import { loadYourNightOrNone } from '@/lib/tonight/yourNight';
@@ -32,7 +33,7 @@ export const dynamic = 'force-dynamic';
 
 interface YouRouteProps {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ welcome?: string | string[] }>;
+  searchParams?: Promise<KeptQuery & { welcome?: string | string[] }>;
 }
 
 /** `You · <Group> · Kustom` (M14.42: every group page's title names the group). */
@@ -54,12 +55,14 @@ export async function generateMetadata({ params }: Pick<YouRouteProps, 'params'>
  */
 export default async function YouRoute({ params, searchParams }: YouRouteProps) {
   const group = await requirePageGroup((await params).slug);
-  // The original group's You is on its front page, signed in or not.
-  if (isOriginalGroup(group)) redirect(PLACES.you as Route);
+  const query = (await searchParams) ?? {};
+  // The original group's You is on its front page, signed in or not. `?full=1` is this one: it has the
+  // member's own switch for the AI lines.
+  if (await hasMoved(group, query)) redirect(PLACES.you as Route);
   // `?welcome=1` only means something to a linked viewer (M14.33): everyone else sees their state.
-  const welcome = (await searchParams)?.welcome === '1';
+  const welcome = query.welcome === '1';
   const viewer = await currentViewerState(group.id);
-  const here = groupHref(group, { page: 'you' }) ?? '/';
+  const here = asKept(groupHref(group, { page: 'you' }) ?? '/', query) as Route;
   const daily = groupHref(group, { page: 'mystery' });
 
   if (viewer.kind === 'anonymous') {
