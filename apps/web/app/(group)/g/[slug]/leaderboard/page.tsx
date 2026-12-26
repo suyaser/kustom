@@ -1,4 +1,5 @@
-import type { Metadata } from 'next';
+import type { Metadata, Route } from 'next';
+import { redirect } from 'next/navigation';
 import { AiRecap } from '@/components/ai/AiRecap';
 import { AI_STORYLINE_TAP } from '@/lib/ai/recapCopy';
 import { loadBoardStorylineOrNone } from '@/lib/ai/storylineRead';
@@ -10,6 +11,8 @@ import { LEADERBOARD_WINDOW, windowHref, windowOrDefault } from '@/lib/board/win
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
+import { hasMoved } from '@/lib/skin/moved';
+import { PLACES } from '@/lib/skin/places';
 import { getServiceClient } from '@/lib/supabase';
 import { nightTimeZone } from '@/lib/tonight/night';
 import { currentViewer } from '@/lib/viewer';
@@ -31,7 +34,12 @@ export const dynamic = 'force-dynamic';
 
 interface LeaderboardPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ window?: string | string[]; sort?: string | string[]; page?: string | string[] }>;
+  searchParams: Promise<{
+    window?: string | string[];
+    sort?: string | string[];
+    page?: string | string[];
+    host?: string | string[];
+  }>;
 }
 
 export async function generateMetadata({ params, searchParams }: LeaderboardPageProps): Promise<Metadata> {
@@ -44,6 +52,8 @@ export async function generateMetadata({ params, searchParams }: LeaderboardPage
 export default async function LeaderboardPage({ params, searchParams }: LeaderboardPageProps) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const group = await requirePageGroup(slug);
+  // The original group's table is the wall of fighters on its front page.
+  if (await hasMoved(group, query)) redirect(PLACES.fighters as Route);
   const window = windowOrDefault(query.window, LEADERBOARD_WINDOW);
   const timeZone = nightTimeZone();
 

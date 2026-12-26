@@ -19,6 +19,7 @@ import type { PlayerName, TonightSnapshot, TonightState } from '../tonight/types
 import { type ViewerState, viewerIsAdmin, viewerPuuid } from '../tonight/viewer';
 import { loadTableWatchersOrNone } from '../tonight/watchers';
 import { currentViewerState } from '../viewer';
+import { type FightPool, fightPool } from './pool';
 
 /**
  * What Fight Night knows about the evening right now, for one viewer: the same loaders, the same table and the
@@ -45,9 +46,13 @@ export interface FightLive {
   startedAt: string | null;
   /** The finished game while `phase` is `over`. */
   game: string | null;
+  /** Which champions are gone tonight, in every phase. `null`: the list could not be read. */
+  pool: FightPool | null;
   me: string | null;
   signedIn: boolean;
   admin: boolean;
+  /** Signed in and tied to nobody yet: the players the visitor may say they are (`lib/me/claimable.ts`). */
+  claimable: string[];
   /** An admin's `Draw the teams`, only while the route would take it. */
   roll: FightPress | null;
   /** An admin's `Other teams`, only while there is another split. */
@@ -90,20 +95,23 @@ export async function readFightLive(group: Pick<PageGroup, 'id'>): Promise<Fight
   return { ...evening, ...whoIs(await viewerRead) };
 }
 
-/** The same viewer with nothing going on. */
-export function betweenFights({ v, me, signedIn, admin }: FightLive): FightLive {
-  return { ...QUIET, v, me, signedIn, admin };
+/** The same viewer and the same list with nothing going on. */
+export function betweenFights({ v, pool, me, signedIn, admin, claimable }: FightLive): FightLive {
+  return { ...QUIET, v, pool, me, signedIn, admin, claimable };
 }
 
-function whoIs(viewer: ViewerState): Pick<FightLive, 'me' | 'signedIn' | 'admin'> {
+type Viewer = Pick<FightLive, 'me' | 'signedIn' | 'admin' | 'claimable'>;
+
+function whoIs(viewer: ViewerState): Viewer {
   return {
     me: viewerPuuid(viewer),
     signedIn: viewer.kind !== 'anonymous',
     admin: viewerIsAdmin(viewer),
+    claimable: viewer.kind === 'unlinked' ? [...viewer.claimable] : [],
   };
 }
 
-type Evening = Omit<FightLive, 'me' | 'signedIn' | 'admin'>;
+type Evening = Omit<FightLive, keyof Viewer>;
 
 const QUIET: Evening = {
   v: null,
@@ -115,6 +123,7 @@ const QUIET: Evening = {
   odds: null,
   startedAt: null,
   game: null,
+  pool: null,
   roll: null,
   reroll: null,
 };
@@ -142,8 +151,9 @@ async function readEvening(groupId: string, viewerRead: Promise<ViewerState>): P
   const selected = withSelection(snapshot, { viewerPuuid: viewerPuuid(viewer) });
   const state = tonightState(selected);
   const phase = phaseOf(state);
-  if (state.kind === 'idle' || phase === 'quiet') return { ...QUIET, v };
-  if (state.kind === 'result' && (await isOldNews(client, state.result.gameId, now))) return { ...QUIET, v };
+  const quiet = { ...QUIET, v, pool: fightPool(selected) };
+  if (state.kind === 'idle' || phase === 'quiet') return quiet;
+  if (state.kind === 'result' && (await isOldNews(client, state.result.gameId, now))) return quiet;
 
   const labels = await loadRosterLabels(client, groupId, lobbyPeople(selected), { inputs: rosterInputs });
   const people = new Map<string, FightLive['people'][number]>();
@@ -153,7 +163,7 @@ async function readEvening(groupId: string, viewerRead: Promise<ViewerState>): P
   }
 
   return {
-    v,
+    ...quiet,
     phase,
     lobby: state.lobby.id,
     here: [

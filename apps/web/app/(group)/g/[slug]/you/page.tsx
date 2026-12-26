@@ -1,4 +1,5 @@
 import type { Metadata, Route } from 'next';
+import { redirect } from 'next/navigation';
 import { AiRecap } from '@/components/ai/AiRecap';
 import { AiLinesAboutYou } from '@/components/premium/AiLinesAboutYou';
 import { YouPage } from '@/components/shell/YouPage';
@@ -11,12 +12,13 @@ import { allGamesHref, gameHrefFor, playerPath } from '@/lib/board/hrefs';
 import { loadPlayerBoard } from '@/lib/board/load';
 import { playerStage } from '@/lib/board/playerStage';
 import type { PlayerBoardView } from '@/lib/board/types';
-import type { PageGroup } from '@/lib/groups/pageGroup';
+import { isOriginalGroup, type PageGroup } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { currentDiscordName } from '@/lib/me/discordName';
 import { groupHome, groupHref, YOU_TAB_LABEL } from '@/lib/nav';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
+import { PLACES } from '@/lib/skin/places';
 import { getServiceClient } from '@/lib/supabase';
 import { nightTimeZone, tonightStart } from '@/lib/tonight/night';
 import { loadYourNightOrNone } from '@/lib/tonight/yourNight';
@@ -52,6 +54,8 @@ export async function generateMetadata({ params }: Pick<YouRouteProps, 'params'>
  */
 export default async function YouRoute({ params, searchParams }: YouRouteProps) {
   const group = await requirePageGroup((await params).slug);
+  // The original group's You is on its front page, signed in or not.
+  if (isOriginalGroup(group)) redirect(PLACES.you as Route);
   // `?welcome=1` only means something to a linked viewer (M14.33): everyone else sees their state.
   const welcome = (await searchParams)?.welcome === '1';
   const viewer = await currentViewerState(group.id);

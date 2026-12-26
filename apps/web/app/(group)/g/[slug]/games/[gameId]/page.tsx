@@ -2,6 +2,7 @@ import type { Metadata, Route } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { AiRecap } from '@/components/ai/AiRecap';
+import { MovedPage } from '@/components/shell/MovedPage';
 import { loadGameRecapOrNone } from '@/lib/ai/recap';
 import { welcomeHref } from '@/lib/board/hrefs';
 import { loadGameBreakdownOrNone } from '@/lib/breakdown/load';
@@ -12,11 +13,13 @@ import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { guardBlocker } from '@/lib/ingest/rebuild';
 import { claimableSeats } from '@/lib/me/claimable';
 import { groupHref } from '@/lib/nav';
-import { loadGameHead } from '@/lib/og/heads';
+import { type GameHead, loadGameHead } from '@/lib/og/heads';
 import { isGameId } from '@/lib/og/load';
 import { gameImagePath, shareMetadata } from '@/lib/og/meta';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
+import { hasMoved } from '@/lib/skin/moved';
+import { roundPlace } from '@/lib/skin/places';
 import { getServiceClient } from '@/lib/supabase';
 import { HEAD_SEPARATOR, renderWebName } from '@/lib/tonight/copy';
 import { nightTimeZone, tonightStart } from '@/lib/tonight/night';
@@ -39,6 +42,7 @@ export const dynamic = 'force-dynamic';
 
 interface GamePageProps {
   params: Promise<{ slug: string; gameId: string }>;
+  searchParams: Promise<{ host?: string | string[] }>;
 }
 
 const loadGame = cache(async (gameId: string, groupId: string, viewerPuuid: string | null) =>
@@ -51,14 +55,19 @@ const loadGame = cache(async (gameId: string, groupId: string, viewerPuuid: stri
   }),
 );
 
-export async function generateMetadata({ params }: GamePageProps): Promise<Metadata> {
+/** `Blue won · 32 min`, the words this link has in a chat. */
+function gameVerdict(game: GameHead): string {
+  return `${game.remake ? REMAKE : resultForWinner(game.winningSide)} ${HEAD_SEPARATOR} ${game.durationLabel}`;
+}
+
+export async function generateMetadata({ params }: Pick<GamePageProps, 'params'>): Promise<Metadata> {
   const { slug, gameId } = await params;
   const group = await requirePageGroup(slug);
   // One small read (performance plan, phase 1): every prefetch of this page runs this, never the
   // page's loader (and never the session).
   const game = await loadGameHead(gameId, group.id, nightTimeZone());
   if (game === null) return { title: groupPageTitle(group) };
-  const verdict = `${game.remake ? REMAKE : resultForWinner(game.winningSide)} ${HEAD_SEPARATOR} ${game.durationLabel}`;
+  const verdict = gameVerdict(game);
   return {
     title: groupPageTitle(group, verdict),
     ...shareMetadata(
@@ -68,9 +77,15 @@ export async function generateMetadata({ params }: GamePageProps): Promise<Metad
   };
 }
 
-export default async function GamePage({ params }: GamePageProps) {
-  const { slug, gameId } = await params;
+export default async function GamePage({ params, searchParams }: GamePageProps) {
+  const [{ slug, gameId }, query] = await Promise.all([params, searchParams]);
   const group = await requirePageGroup(slug);
+  // The original group's rounds open on its front page; the card of this link stays here.
+  if (await hasMoved(group, query)) {
+    const head = await loadGameHead(gameId, group.id, nightTimeZone());
+    if (head === null) notFound();
+    return <MovedPage title={gameVerdict(head)} to={roundPlace(head.gameId)} />;
+  }
   const viewer = await currentViewerState(group.id);
   // The You-vs-them pitch's dismissal, read here so its first paint is its last (fix-result-cls).
   const night = tonightStart().toISOString();

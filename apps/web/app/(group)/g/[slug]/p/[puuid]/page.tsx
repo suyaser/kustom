@@ -2,6 +2,7 @@ import type { Metadata, Route } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { AiRecap } from '@/components/ai/AiRecap';
+import { MovedPage } from '@/components/shell/MovedPage';
 import { AI_SCOUTING_LABEL, AI_SCOUTING_TAP } from '@/lib/ai/recapCopy';
 import { loadPlayerScoutingOrNone } from '@/lib/ai/scoutingRead';
 import { allGamesHref, gameHrefFor, leaderboardPath, playerHrefFor, playerPath } from '@/lib/board/hrefs';
@@ -13,6 +14,8 @@ import { loadPlayerHead } from '@/lib/og/heads';
 import { playerImagePath, shareMetadata } from '@/lib/og/meta';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
+import { hasMoved } from '@/lib/skin/moved';
+import { fighterPlace } from '@/lib/skin/places';
 import { loadPlayerStats } from '@/lib/stats/load';
 import { getServiceClient } from '@/lib/supabase';
 import { renderWebName } from '@/lib/tonight/copy';
@@ -38,7 +41,7 @@ export const dynamic = 'force-dynamic';
 
 interface PlayerPageProps {
   params: Promise<{ slug: string; puuid: string }>;
-  searchParams: Promise<{ window?: string | string[] }>;
+  searchParams: Promise<{ window?: string | string[]; host?: string | string[] }>;
 }
 
 const loadPlayer = cache(async (puuid: string, groupId: string, window: WindowKind) =>
@@ -66,6 +69,12 @@ export default async function PlayerPage({ params, searchParams }: PlayerPagePro
   const [{ slug, puuid: raw }, query] = await Promise.all([params, searchParams]);
   const group = await requirePageGroup(slug);
   const puuid = decode(raw);
+  // The original group's people have their page on its front page; the card of this link stays here.
+  if (await hasMoved(group, query)) {
+    const head = await loadPlayerHead(puuid, group.id);
+    if (head === null) notFound();
+    return <MovedPage title={renderWebName(head.name)} to={fighterPlace(head.puuid)} />;
+  }
   const window = windowOrDefault(query.window, PLAYER_WINDOW);
 
   const [player, stats, viewer, scouting] = await Promise.all([

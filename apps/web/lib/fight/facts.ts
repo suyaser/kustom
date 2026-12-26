@@ -5,6 +5,7 @@ import type { BoardRow } from '../board/types';
 import { cachedRead } from '../cache/cached';
 import { groupTag, NAMES_TAG } from '../cache/tags';
 import { ddragonChampionId, ddragonChampionKeys } from '../champs/ddragon';
+import { championLane } from '../champs/lanes';
 import { championName } from '../champs/names';
 import { gameMinutes } from '../games/duration';
 import { matchesQueue } from '../games/queue';
@@ -82,6 +83,8 @@ export interface Packed {
   row: string;
   /** The Data Dragon key, with the name beside it where the two differ. */
   champs: (string | [key: string, name: string])[];
+  /** The usual lane of each of them, one sign a champion: 0 to 4, or `-` when nobody filed it yet. */
+  lanes: string;
   /** Champions with a cut-out. It only breaks a tie for somebody's poster champion. */
   cut: string[];
   /** Most rounds first. */
@@ -106,7 +109,7 @@ const FULL_NAMES: Readonly<Record<string, string>> = { Nunu: 'Nunu & Willump' };
 const REVALIDATE_S = 120;
 
 const cachedFacts = cachedRead(
-  'fight-facts-v1',
+  'fight-facts-v2',
   (groupId: string, timeZone: string) => readFightFacts(createPublicClient(), groupId, timeZone),
   {
     tags: (groupId) => [
@@ -198,7 +201,9 @@ export function packFightFacts({ games, players, board, labels, voided, timeZone
     ];
   });
 
-  return { about: ABOUT, row: ROW, champs: champions.list, cut: CUT, people, rounds };
+  // After the rounds: a champion newer than the pinned version joins the list while they are packed.
+  const lanes = champions.lanes.join('');
+  return { about: ABOUT, row: ROW, champs: champions.list, lanes, cut: CUT, people, rounds };
 }
 
 /** A Rift game with a result and five on each side. */
@@ -262,12 +267,16 @@ function asPrinted(value: number): number {
  */
 function championTable(): {
   list: Packed['champs'];
+  lanes: string[];
   indexOf: (id: number | null, printed: string | null) => number;
 } {
   const list: Packed['champs'] = [];
+  const lanes: string[] = [];
   const places = new Map<number | null, number>();
   const add = (id: number | null, key: string, name: string): number => {
     places.set(id, list.length);
+    const lane = id === null ? null : championLane(id);
+    lanes.push(lane === null ? '-' : String(LANE_ORDER.indexOf(lane)));
     return list.push(key === name ? key : [key, name]) - 1;
   };
   const known = ddragonChampionKeys().flatMap((id) => {
@@ -279,6 +288,7 @@ function championTable(): {
 
   return {
     list,
+    lanes,
     indexOf: (id, printed) => {
       const name = printed ?? championName(id);
       return places.get(id) ?? add(id, name.replace(/[^A-Za-z0-9]/g, ''), name);

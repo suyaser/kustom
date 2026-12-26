@@ -111,7 +111,11 @@ export function ChampWall({ stage }: { stage: ModeStage }) {
     const squares = [...event.currentTarget.querySelectorAll<HTMLElement>('.st-tile')];
     const from = squares.indexOf(event.target as HTMLElement);
     if (from === -1) return;
-    const row = window.innerWidth / window.innerHeight <= 0.82 ? tall.cols : wide.cols;
+    // Printed flat (`_skin/fight.css`) the squares wrap by the window's width: count the first row.
+    const flat = event.currentTarget.closest('[data-skin]') !== null;
+    const second = flat ? squares.findIndex((one) => one.offsetTop > (squares[0]?.offsetTop ?? 0)) : -1;
+    const hall = window.innerWidth / window.innerHeight <= 0.82 ? tall.cols : wide.cols;
+    const row = second > 0 ? second : hall;
     const to =
       event.key === 'ArrowRight'
         ? from + 1

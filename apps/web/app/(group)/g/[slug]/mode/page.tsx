@@ -1,11 +1,13 @@
 import type { Metadata, Route } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Sheet } from '@/app/_hall/Sheet';
 import { loadModePanel } from '@/app/_mode/loadPanel';
 import { ModePanelBody } from '@/app/_mode/ModePanelBody';
 import { ModeStage } from '@/app/_mode/ModeStage';
 import { RatedChip } from '@/app/_mode/RatedChip';
 import { LobbyLabelText } from '@/app/_tonight/LobbyLabelText';
+import { isOriginalGroup } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { MODE_NAMES, PANEL_CRUMB_TONIGHT } from '@/lib/mode/copy';
 import { modeCardHref } from '@/lib/mode/hrefs';
@@ -15,13 +17,17 @@ import { loadModeState } from '@/lib/mode/tonightRead';
 import { groupHome } from '@/lib/nav';
 import { groupPageTitle } from '@/lib/og/titles';
 import { createPublicClient } from '@/lib/publicClient';
+import { PLACES } from '@/lib/skin/places';
+import { viewerIsAdmin } from '@/lib/tonight/viewer';
+import { currentViewerState } from '@/lib/viewer';
 
 /**
  * The mode panel as a full page (M14.30; 05-design.md 8.5.3, and 16 since M24): what `/g/<slug>/mode`
  * renders on a hard load (a Discord link, a reload, a pasted link, no JS). The first screen is the
  * hall's stage with the champion wall (`ModeStage`: who is open for one lane, and the page's h1). The
  * sheet under it is the same body as the overlay, headed by the mode's name, with the way back to
- * Tonight. Never a 404 for a group that exists and never a redirect. The overlay is `../@panel/(.)mode`.
+ * Tonight. Never a 404 for a group that exists. The overlay is `../@panel/(.)mode`. In the original group
+ * the page is the host's: everybody else goes to Picks on the front page (`lib/skin/places.ts`).
  */
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +47,11 @@ export async function generateMetadata({ params }: ModePageProps): Promise<Metad
 
 export default async function ModePage({ params, searchParams }: ModePageProps) {
   const [{ slug }, { lane, lobby }] = await Promise.all([params, searchParams]);
+  // The original group's open champions are Picks on its front page; the mode itself is the host's.
+  const group = await requirePageGroup(slug);
+  if (isOriginalGroup(group) && !viewerIsAdmin(await currentViewerState(group.id))) {
+    redirect(PLACES.picks as Route);
+  }
   const data = await loadModePanel(slug, lane, lobby);
 
   return (
