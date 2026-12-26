@@ -949,6 +949,20 @@
 }
 
 /* Its small lists on paper, like every small word on a poster. */
+/* As tall as its rows: on the wall this screen had one height and dropped the rows that did not fit. */
+.skin .mon-side > .mon-games {
+  flex: none;
+  container: none;
+}
+.skin .mon-games li {
+  flex: 0 0 44px;
+}
+/* On a phone the same list is right under the poster. */
+@media (max-width: 759px) {
+  .skin .mon-side > .mon-games {
+    display: none;
+  }
+}
 .skin :is(.mon-with, .mon-side > .mon-games, .mon-chart figcaption) {
   padding: 8px 14px;
   background: var(--k-paper);
