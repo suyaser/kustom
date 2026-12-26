@@ -55,22 +55,29 @@ export default async function GroupLayout({
   const isAdmin =
     (viewer.kind === 'linked' && viewer.isAdmin) ||
     (viewer.kind === 'unlinked' && (await isUnlinkedCreator(group)));
-  const Frame = isOriginalGroup(group) ? FightShell : Shell;
+  const frame = {
+    group,
+    isAdmin,
+    account: viewer.kind === 'anonymous' ? 'anonymous' : 'signed-in',
+  } as const;
+  const inside = (
+    <>
+      {/* `You're in.` after a join (M14.21); renders nothing without `?joined=1`. */}
+      <Suspense fallback={null}>
+        <JoinedNotice />
+      </Suspense>
+      {children}
+      {panel}
+    </>
+  );
 
   return (
     <PageGroupProvider group={group}>
-      <Frame
-        group={group}
-        isAdmin={isAdmin}
-        account={viewer.kind === 'anonymous' ? 'anonymous' : 'signed-in'}
-      >
-        {/* `You're in.` after a join (M14.21); renders nothing without `?joined=1`. */}
-        <Suspense fallback={null}>
-          <JoinedNotice />
-        </Suspense>
-        {children}
-        {panel}
-      </Frame>
+      {isOriginalGroup(group) ? (
+        <FightShell {...frame}>{inside}</FightShell>
+      ) : (
+        <Shell {...frame}>{inside}</Shell>
+      )}
     </PageGroupProvider>
   );
 }

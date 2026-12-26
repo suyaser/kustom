@@ -42,7 +42,7 @@ export const dynamic = 'force-dynamic';
 
 interface GamePageProps {
   params: Promise<{ slug: string; gameId: string }>;
-  searchParams: Promise<{ host?: string | string[] }>;
+  searchParams?: Promise<{ host?: string | string[] }>;
 }
 
 const loadGame = cache(async (gameId: string, groupId: string, viewerPuuid: string | null) =>
@@ -80,8 +80,9 @@ export async function generateMetadata({ params }: Pick<GamePageProps, 'params'>
 export default async function GamePage({ params, searchParams }: GamePageProps) {
   const [{ slug, gameId }, query] = await Promise.all([params, searchParams]);
   const group = await requirePageGroup(slug);
-  // The original group's rounds open on its front page; the card of this link stays here.
-  if (await hasMoved(group, query)) {
+  // The original group's rounds open on its front page; the card of this link stays here. (A request always
+  // has a query, empty or not: without one this is the page itself, called from code.)
+  if (query !== undefined && (await hasMoved(group, query))) {
     const head = await loadGameHead(gameId, group.id, nightTimeZone());
     if (head === null) notFound();
     return <MovedPage title={gameVerdict(head)} to={roundPlace(head.gameId)} />;

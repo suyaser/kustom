@@ -401,6 +401,13 @@
   }
 }
 
+/* A phone's rows are short: names a little narrower, so a long one does not break by one letter. */
+@media (max-width: 480px) {
+  .skin .sheet :is(a, .font-bold) {
+    font-stretch: 86%;
+  }
+}
+
 /* The first line of a sheet: the controls, or the page's name. */
 .skin .sheet-peek {
   min-height: 72px;
@@ -941,6 +948,16 @@
   container-type: inline-size;
 }
 
+/* Its small lists on paper, like every small word on a poster. */
+.skin :is(.mon-with, .mon-side > .mon-games, .mon-chart figcaption) {
+  padding: 8px 14px;
+  background: var(--k-paper);
+}
+.skin .mon-chart figcaption {
+  width: fit-content;
+  color: var(--k-ink);
+}
+
 /* ------------------------------------------------ a phone: the words first, then the two corners side by side */
 @media (max-width: 860px) {
   /* The numbers stand lower here: the corners end before they get too light for white. */
@@ -963,8 +980,9 @@
   }
   .skin .st-row {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 7px 10px;
+    padding: 7px 8px;
     row-gap: 1px;
+    column-gap: 8px;
   }
   .skin .st-wing[data-side] .st-nm {
     grid-column: 1 / -1;
@@ -973,6 +991,7 @@
   .skin .st-wing[data-side] .st-sub {
     grid-row: 2;
     grid-column: 1;
+    white-space: normal;
   }
   .skin .st-wing[data-side] .st-num {
     grid-row: 2;
