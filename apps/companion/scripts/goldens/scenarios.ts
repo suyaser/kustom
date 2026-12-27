@@ -1073,6 +1073,14 @@ export async function runScenarios(): Promise<ScenarioResult[]> {
       'The friend in the spectator slot (from a WS payload): side null, isSpectator true.',
     ),
   );
+  results.push(
+    await lobbyScenario(
+      'lobby-draft',
+      '16.18',
+      'create-lobby',
+      'A draft custom, the kind of lobby with a role picker: the first preference goes out as role. A blind one (every other lobby golden) sends no role key.',
+    ),
+  );
   results.push(await lobbyNamesScenario());
   results.push(await gameLiveScenario());
   results.push(await gameAtConnectScenario());

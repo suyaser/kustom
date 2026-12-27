@@ -39,15 +39,15 @@ import { roleFromMatchTimeline } from './timelineRoles.js';
 
 const PATCH = '16.17';
 
-function body(id: string): unknown {
-  const read = readFixture(PATCH, id);
+function body(id: string, patch = PATCH): unknown {
+  const read = readFixture(patch, id);
   if (!read.ok) {
     throw new Error(read.reason);
   }
   return read.envelope.body;
 }
 
-const lobbyFixture = (id: string): Lobby => LobbySchema.parse(body(id));
+const lobbyFixture = (id: string, patch = PATCH): Lobby => LobbySchema.parse(body(id, patch));
 
 interface RecordedLine {
   ts: string;
@@ -224,6 +224,99 @@ describe('mapLobby against the 16.17 lobby fixtures', () => {
     const summoner = SummonerSchema.parse(body('current-summoner'));
     expect(nameFromSummoner(summoner)).toEqual({ gameName: 'PRT Empty', tagLine: 'EUNE' });
     expect(nameFromSummoner({ gameName: '', tagLine: '' })).toEqual({ gameName: null, tagLine: null });
+  });
+});
+
+describe('mapLobby and the role picked in the client lobby', () => {
+  const draftLobby = lobbyFixture('create-lobby', '16.18');
+
+  /** The role of the draft custom's one member, with this first preference in each of their two rows. */
+  function roleOf(own: string | undefined, teamEntry: string): unknown {
+    const { gameConfig, members } = draftLobby;
+    const lobby: Lobby = {
+      ...draftLobby,
+      members: members.map((member) => ({ ...member, firstPositionPreference: own })),
+      gameConfig: {
+        ...gameConfig,
+        customTeam100: gameConfig.customTeam100.map((entry) => ({
+          ...entry,
+          firstPositionPreference: teamEntry,
+        })),
+      },
+    };
+    return mapLobby(lobby).members[0]?.role;
+  }
+
+  it('16.18/create-lobby.json: the draft custom posts the first preference (the contract literal)', () => {
+    expect(draftLobby.gameConfig.showPositionSelector).toBe(true);
+    expect(mapLobby(draftLobby).members).toEqual([
+      {
+        puuid: LEADER,
+        summonerId: 47890856,
+        gameName: null,
+        tagLine: null,
+        side: 100,
+        isSpectator: false,
+        role: 'top',
+      },
+    ]);
+  });
+
+  it.each([
+    ['TOP', 'top'],
+    ['JUNGLE', 'jungle'],
+    ['MIDDLE', 'mid'],
+    ['BOTTOM', 'adc'],
+    ['UTILITY', 'support'],
+    ['FILL', null],
+    ['UNSELECTED', null],
+    ['', null],
+    ['SOMETHING_NEW', null],
+  ])('%s is %s', (picked, role) => {
+    expect(roleOf(picked, picked)).toBe(role);
+  });
+
+  it('reads the team entry first, and the own row only while that entry says nothing', () => {
+    expect(roleOf('UTILITY', 'TOP')).toBe('top');
+    expect(roleOf(undefined, 'BOTTOM')).toBe('adc');
+    expect(roleOf('TOP', 'FILL')).toBeNull();
+    expect(roleOf('UTILITY', 'UNSELECTED')).toBe('support');
+    expect(roleOf('UTILITY', '')).toBe('support');
+  });
+
+  it('gives everybody the team entry of their own puuid', () => {
+    const base = lobbyFixture('lobby--two-players');
+    const lobby: Lobby = {
+      ...base,
+      gameConfig: {
+        ...base.gameConfig,
+        showPositionSelector: true,
+        customTeam200: base.gameConfig.customTeam200.map((entry) => ({
+          ...entry,
+          firstPositionPreference: 'JUNGLE',
+        })),
+      },
+    };
+    expect(mapLobby(lobby).members.map((member) => member.role)).toEqual(['mid', 'jungle']);
+  });
+
+  it('sends no role key from a lobby without the picker, whatever the team entries carry', () => {
+    const { showPositionSelector: _, ...withoutFlag } = draftLobby.gameConfig;
+    const lobbies = [
+      ...['lobby', 'lobby--two-players', 'lobby--spectator'].map((id) => lobbyFixture(id)),
+      ...recordedEvents('/lol-lobby/v2/lobby')
+        .filter((event) => event.eventType !== 'Delete')
+        .map((event) => LobbySchema.parse(event.data)),
+      { ...draftLobby, gameConfig: withoutFlag },
+      { ...draftLobby, gameConfig: { ...withoutFlag, showPositionSelector: false } },
+    ];
+    const leftovers = lobbies.flatMap((lobby) =>
+      lobby.gameConfig.customTeam100.map((entry) => entry.firstPositionPreference),
+    );
+    expect(leftovers).toContain('MIDDLE');
+    const members = lobbies.flatMap((lobby) => mapLobby(lobby).members);
+    expect(members.length).toBeGreaterThan(40);
+    expect(members.filter((member) => 'role' in member)).toEqual([]);
   });
 });
 

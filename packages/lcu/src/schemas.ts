@@ -433,6 +433,9 @@ export type EogStatsBlock = z.infer<typeof EogStatsBlockSchema>;
  * `summonerId: 0`, `botChampionId`, `botDifficulty`. **`teamId` is `0` for everyone in a custom lobby, even
  * after switching sides**; the side is which of `gameConfig.customTeam100` / `customTeam200` the puuid is in.
  * `summonerName` is empty (Riot IDs); there is no `gameName` here, so names come from a summoner lookup.
+ * `firstPositionPreference` is the role they picked only in a lobby with the role picker
+ * (`gameConfig.showPositionSelector`; `16.18/create-lobby.json`). In a blind custom it is `""` in `members[]`
+ * and whatever they picked in another queue in the team entries.
  */
 export const LobbyMemberSchema = z.looseObject({
   puuid: z.string(),
@@ -502,6 +505,7 @@ export const LobbySchema = z.looseObject({
     customSpectatorPolicy: z.string().optional(),
     maxTeamSize: z.number().int().optional(),
     isLobbyFull: z.boolean().optional(),
+    showPositionSelector: z.boolean().optional(),
     customTeam100: z.array(LobbyMemberSchema),
     customTeam200: z.array(LobbyMemberSchema),
     customSpectators: z.array(LobbyMemberSchema).optional(),

@@ -62,6 +62,12 @@ export interface MemberView {
    * re-reads (`TonightLive`).
    */
   side: SideValue | null;
+  /**
+   * `lobby_members.role`: the role they picked in the League lobby itself, the one Fight Night shows.
+   * Absent when they picked none or Fill, or when no companion in the lobby tells it (before 1.0.3).
+   * It is not {@link roleOverride}, which is a tap on this site and feeds the balancer.
+   */
+  lobbyRole?: RoleValue | undefined;
 }
 
 /** One of the ten in the promoted split. */

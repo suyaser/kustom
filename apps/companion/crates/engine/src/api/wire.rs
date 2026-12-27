@@ -57,8 +57,9 @@ impl<'de> Deserialize<'de> for Side {
     }
 }
 
-/// A role as the API names it. The client's `detectedTeamPosition` maps onto these (`UTILITY` is
-/// `support`, `BOTTOM` is `adc`); anything else is `null`, never guessed from the champion.
+/// A role as the API names it. The client's `detectedTeamPosition`, and the role picked in a lobby, map onto
+/// these (`UTILITY` is `support`, `BOTTOM` is `adc`); anything else is `null`, never guessed from the
+/// champion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Role {
@@ -105,6 +106,10 @@ pub struct LobbyMember {
     pub side: Option<Side>,
     /// `members[].isSpectator` or membership of `customSpectators`.
     pub is_spectator: bool,
+    /// The role they picked in the client's lobby. **Absent** (no key) when that lobby has no role picker;
+    /// `null` when it has one and they picked none or Fill.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "double_option")]
+    pub role: Option<Option<Role>>,
 }
 
 /// `POST /api/companion/game`: the two posts per game, switched on `phase`.

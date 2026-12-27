@@ -97,6 +97,23 @@
           "isSpectator": {
             "default": false,
             "type": "boolean"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "top",
+                  "jungle",
+                  "mid",
+                  "adc",
+                  "support"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

@@ -80,11 +80,15 @@ interface LcuLobby {
     isSpectator: boolean;
     /** Always 0 in a custom lobby. The mapper must never read it. */
     teamId: number;
+    /** `""` in a blind custom. Read only where the lobby has a role picker (rule 9). */
+    firstPositionPreference?: string;
   }[];
   gameConfig: {
     customLobbyName: string;
-    customTeam100: { puuid: string; isBot: boolean }[];
-    customTeam200: { puuid: string; isBot: boolean }[];
+    /** True when the lobby has the client's role picker: the draft custom, never the blind one. */
+    showPositionSelector?: boolean;
+    customTeam100: { puuid: string; isBot: boolean; firstPositionPreference?: string }[];
+    customTeam200: { puuid: string; isBot: boolean; firstPositionPreference?: string }[];
     customSpectators: { puuid: string; isBot: boolean }[];
   };
   /** Outstanding and accepted invites. Not members, and not posted. */
@@ -92,8 +96,8 @@ interface LcuLobby {
 }
 
 /**
- * lobby.json / lobby--two-players.json / lobby--spectator.json -> the body of
- * `POST /api/companion/lobby`.
+ * lobby.json / lobby--two-players.json / lobby--spectator.json, and 16.18/create-lobby.json for
+ * the role picker -> the body of `POST /api/companion/lobby`.
  *
  * 1. **Members come from `members[]`**, and only from `members[]`. On 16.17 it holds every
  *    human in the lobby, spectators included: in every lobby event of the three recording
@@ -131,6 +135,14 @@ interface LcuLobby {
  *    post a rank *only* for those and for the companion's own puuid. `recheckInMs`, when it
  *    is a number, means re-post this identical payload after that delay unless a real lobby
  *    event supersedes it first (M2.2/M2.5); it is `null` until M2.5 lands.
+ * 9. **`role` is the first preference picked in the client's role picker**, and goes out only when
+ *    the lobby has one (`gameConfig.showPositionSelector: true`). Read from the player's entry in
+ *    `customTeam100`/`customTeam200`, the row that moved in the recordings when a friend picked
+ *    another role, and from their `members[]` row while that entry says nothing (`UNSELECTED` for a
+ *    moment after a join). Through the `detectedTeamPosition` table; `FILL`, none and unknown words
+ *    are `null`. Without the picker there is **no key**: the blind customs of 16.17 say `""` in
+ *    `members[]` and keep the role of another queue in the team entries (`MIDDLE` for the leader,
+ *    in all three fixtures).
  */
 function mapLobby(
   lobby: LcuLobby,
@@ -142,6 +154,14 @@ function mapLobby(
     // customSpectators, or not placed yet. Both are `null`, and `isSpectator` tells them apart.
     return null;
   };
+  const pickedRole = (member: LcuLobby['members'][number]): { role?: RoleValue | null } => {
+    const { customTeam100, customTeam200, showPositionSelector } = lobby.gameConfig;
+    if (!showPositionSelector) return {};
+    const entry = [...customTeam100, ...customTeam200].find(({ puuid }) => puuid === member.puuid);
+    const words = [entry?.firstPositionPreference, member.firstPositionPreference];
+    const picked = words.find((word) => word && word !== 'UNSELECTED') ?? '';
+    return { role: DETECTED_TEAM_POSITION_ROLES[picked] ?? null };
+  };
 
   const members: CompanionLobbyMemberInput[] = lobby.members
     .filter((member) => !member.isBot)
@@ -152,6 +172,7 @@ function mapLobby(
       tagLine: known.get(member.puuid)?.tagLine ?? null,
       side: sideOf(member.puuid),
       isSpectator: member.isSpectator,
+      ...pickedRole(member),
     }));
 
   return {
@@ -166,6 +187,8 @@ function mapLobby(
 const soloLobby = fixture<LcuLobby>('lobby.json');
 const twoPlayerLobby = fixture<LcuLobby>('lobby--two-players.json');
 const spectatorLobby = fixture<LcuLobby>('lobby--spectator.json');
+/** A draft custom of one (queue 3110, 16.18, 2026-09-12), as the client answered its creation. */
+const draftLobby = fixture<LcuLobby>('../16.18/create-lobby.json');
 
 const LEADER = '34151cbd-d9f8-5dad-9dc8-c6a8e253c0de';
 const FRIEND = 'c04e977c-133a-5d94-9fd3-6202f8beec4c';
@@ -285,6 +308,66 @@ describe('lobby payload, mapped from the 16.17 lobby fixtures', () => {
     expect(payload.members[0]).toMatchObject({ puuid: LEADER, side: 100, isSpectator: false });
     // Five bots played in this lobby's game and not one of them is in `members[]`.
     expect(soloLobby.members.every((member) => !member.isBot)).toBe(true);
+  });
+});
+
+describe('lobby payload, the role picked in the client lobby', () => {
+  /** The draft custom with this first preference in the `members[]` row and that one in the team entry. */
+  const draft = (own: string, teamEntry: string): LcuLobby => ({
+    ...draftLobby,
+    members: draftLobby.members.map((member) => ({ ...member, firstPositionPreference: own })),
+    gameConfig: {
+      ...draftLobby.gameConfig,
+      customTeam100: draftLobby.gameConfig.customTeam100.map((entry) => ({
+        ...entry,
+        firstPositionPreference: teamEntry,
+      })),
+    },
+  });
+  const roleOf = (own: string, teamEntry: string) => mapLobby(draft(own, teamEntry)).members[0]?.role;
+
+  it('goes out from the draft custom, the lobby with the role picker', () => {
+    expect(draftLobby.gameConfig.showPositionSelector).toBe(true);
+    expect(companionLobbyPayloadSchema.parse(mapLobby(draftLobby)).members).toEqual([
+      {
+        puuid: LEADER,
+        summonerId: '47890856',
+        gameName: null,
+        tagLine: null,
+        side: 100,
+        isSpectator: false,
+        role: 'top',
+      },
+    ]);
+  });
+
+  it('is the team entry, then the own row, and null for Fill, none or a word nobody knows', () => {
+    expect(roleOf('UTILITY', 'TOP')).toBe('top');
+    expect(roleOf('', 'BOTTOM')).toBe('adc');
+    expect(roleOf('UTILITY', 'UNSELECTED')).toBe('support');
+    expect(roleOf('TOP', 'FILL')).toBeNull();
+    expect(roleOf('TOP', 'SOMETHING_NEW')).toBeNull();
+    expect(roleOf('UNSELECTED', 'UNSELECTED')).toBeNull();
+    expect(roleOf('', '')).toBeNull();
+  });
+
+  it('is no key at all from a blind custom, whose team entries keep the role of another queue', () => {
+    for (const lobby of [soloLobby, twoPlayerLobby, spectatorLobby]) {
+      expect(lobby.gameConfig.showPositionSelector).toBe(false);
+      expect(lobby.gameConfig.customTeam100[0]?.firstPositionPreference).toBe('MIDDLE');
+      const { members } = companionLobbyPayloadSchema.parse(mapLobby(lobby));
+      expect(members.some((member) => 'role' in member)).toBe(false);
+    }
+  });
+
+  it('keeps absent and null apart, and takes only our own words', () => {
+    const member = { puuid: LEADER, summonerId: 47_890_856 };
+    // Absent is a lobby without the picker, or a companion from before 1.0.3: the server keeps the
+    // role it has. Null is an answer, and clears it.
+    expect(companionLobbyMemberSchema.parse(member)).not.toHaveProperty('role');
+    expect(companionLobbyMemberSchema.parse({ ...member, role: null })).toHaveProperty('role', null);
+    expect(companionLobbyMemberSchema.parse({ ...member, role: 'adc' }).role).toBe('adc');
+    expect(companionLobbyMemberSchema.safeParse({ ...member, role: 'BOTTOM' }).success).toBe(false);
   });
 });
 

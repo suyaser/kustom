@@ -62,6 +62,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * - `isSpectator` — `members[].isSpectator`, which is also true for everyone in
  *   `gameConfig.customSpectators` (16.17, three captures): a spectator is `side: null` plus
  *   `isSpectator: true`.
+ * - `role`: the role picked in the client's lobby, `firstPositionPreference` through
+ *   `roleFromDetectedTeamPosition`. Sent only when `gameConfig.showPositionSelector` is `true`
+ *   (the draft custom, queue 3110): a blind custom has no role picker, and the preferences in its
+ *   team entries are left over from other queues.
  */
 export const companionLobbyMemberSchema = z.object({
   puuid: puuidSchema,
@@ -71,6 +75,11 @@ export const companionLobbyMemberSchema = z.object({
   /** `null` while the client has not placed them on a team yet, and for every spectator. */
   side: sideSchema.nullish().transform((value) => value ?? null),
   isSpectator: z.boolean().default(false),
+  /**
+   * Absent stays absent: this lobby has no role picker, or the companion is older than 1.0.3, so
+   * the server keeps the role it has. `null` is an answer: they picked none, or Fill.
+   */
+  role: roleSchema.nullish(),
 });
 
 /**
@@ -148,6 +157,8 @@ export interface CompanionLobbyMemberInput {
   tagLine?: string | null;
   side?: SideValue | null;
   isSpectator?: boolean;
+  /** No key at all for a lobby without the client's role picker; `null` for none picked, or Fill. */
+  role?: RoleValue | null;
 }
 
 /** What the mapper returns for a lobby, and exactly what goes on the wire. */

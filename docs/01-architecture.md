@@ -910,7 +910,8 @@ in_game ---(2h idle, no result)---> dropped ---(a late eog block)---> finished
 - `open`, `balanced` and `abandoned` keep the replace semantics — the posted list is the roster, deletions
   included — because a lobby that dissolves without ever starting has no history worth keeping.
 - **A lobby post that changed nothing writes nothing** (M19.8). Ingest reads the stored `lobby_members` rows
-  first and writes only a new row, a gone row, or a moved side or spectator flag; `ensurePlayers` reads before
+  first and writes only a new row, a gone row, or a moved side, spectator flag or `role` (the one picked in the
+  League lobby, told since companion 1.0.3; a post without it leaves the column); `ensurePlayers` reads before
   it inserts and writes a Riot ID only when it moved; memberships are ensured for newly created rows only. The
   same post twice therefore sends no write request (beyond the idle sweep's two statements and the token's
   `last_seen_at`), no Realtime event and no `group_live` bump.

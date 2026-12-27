@@ -7,9 +7,9 @@
     "apps/companion/crates/engine/tests/goldens.rs: every golden deserialised into the engine wire types and serialised back JSON-equal"
   ],
   "counts": {
-    "total": 27,
+    "total": 28,
     "byRoute": {
-      "lobby": 5,
+      "lobby": 6,
       "game": 4,
       "rank": 3,
       "backfill-scan": 1,
@@ -24,7 +24,7 @@
     },
     "byPatch": {
       "16.17": 22,
-      "16.18": 5
+      "16.18": 6
     }
   },
   "goldens": [
@@ -55,6 +55,16 @@
       "route": "lobby",
       "patch": "16.17",
       "scenario": "lobby-spectator",
+      "method": "POST",
+      "path": "/api/companion/lobby"
+    },
+    {
+      "file": "lobby--create-lobby.json",
+      "kind": "request",
+      "target": "api",
+      "route": "lobby",
+      "patch": "16.18",
+      "scenario": "lobby-draft",
       "method": "POST",
       "path": "/api/companion/lobby"
     },
@@ -330,6 +340,17 @@
       "description": "A lobby Update carrying 16.17/lobby--spectator; the local player is current-summoner.",
       "goldens": [
         "lobby--lobby--spectator"
+      ],
+      "apiRequests": [
+        "lobby"
+      ],
+      "lcuWrites": []
+    },
+    {
+      "name": "lobby-draft",
+      "description": "A lobby Update carrying 16.18/create-lobby; the local player is current-summoner.",
+      "goldens": [
+        "lobby--create-lobby"
       ],
       "apiRequests": [
         "lobby"
