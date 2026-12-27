@@ -1,2 +1,2 @@
 /** Written by the build of the fight night page: a new number whenever its script or style changes. */
-export const BUILD = '53c51248d3';
+export const BUILD = '0582565fcb';
