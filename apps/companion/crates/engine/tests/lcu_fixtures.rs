@@ -78,6 +78,12 @@ fn every_read_fixture_parses() {
         let lobby: Lobby = parse(patch, id);
         assert!(lobby.game_config.is_custom, "{patch}/{id}");
         assert!(!lobby.party_id.is_empty());
+        // The 16.17 captures are blind customs, which have no role picker; the 16.18 ones a draft custom.
+        assert_eq!(
+            lobby.game_config.show_position_selector,
+            Some(patch == "16.18"),
+            "{patch}/{id}"
+        );
     }
     let spectator: Lobby = parse("16.17", "lobby--spectator");
     assert!(spectator.members.iter().any(|m| m.is_spectator));

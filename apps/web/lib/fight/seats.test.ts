@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAW_IS_NEWS_MS, drawIsNews, type Sitter, sitsAs, sittingOf } from './seats';
+import { DRAW_IS_NEWS_MS, drawIsNews, picksOf, type Sitter, sitsAs, sittingOf } from './seats';
 
 const FIVE = ['a', 'b', 'c', 'd', 'e'];
 const OTHERS = ['v', 'w', 'x', 'y', 'z'];
@@ -28,6 +28,34 @@ describe('sittingOf', () => {
     expect(sittingOf(TEN.slice(0, 9))).toBeNull();
     // Ten people, one of them on the wrong side: they are in the middle of making the teams.
     expect(sittingOf([...TEN.slice(0, 9), sitter('z', 100)])).toBeNull();
+  });
+});
+
+describe('picksOf', () => {
+  const member = (puuid: string, lobbyRole?: 'top' | 'jungle' | 'mid' | 'adc' | 'support' | null) => ({
+    puuid,
+    isSpectator: false,
+    lobbyRole,
+  });
+
+  it('is the lane number of the role each of them picked in the League lobby', () => {
+    const five = [member('a', 'support'), member('b', 'top'), member('c', 'adc'), member('d', 'mid')];
+    expect([...picksOf([...five, member('e', 'jungle')])]).toEqual([
+      ['a', 4],
+      ['b', 0],
+      ['c', 3],
+      ['d', 2],
+      ['e', 1],
+    ]);
+  });
+
+  it('keeps the same role twice: who really plays it is not for the server to say', () => {
+    expect([...picksOf([member('a', 'mid'), member('b', 'mid')]).values()]).toEqual([2, 2]);
+  });
+
+  it('leaves out whoever picked none, is not told, or watches', () => {
+    const watcher = { ...member('w', 'top'), isSpectator: true };
+    expect(picksOf([member('a', null), member('b'), watcher]).size).toBe(0);
   });
 });
 

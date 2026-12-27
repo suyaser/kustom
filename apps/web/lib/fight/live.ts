@@ -21,7 +21,15 @@ import { type ViewerState, viewerIsAdmin, viewerPuuid } from '../tonight/viewer'
 import { loadTableWatchersOrNone } from '../tonight/watchers';
 import { currentViewerState } from '../viewer';
 import { type FightPool, fightPool } from './pool';
-import { drawIsNews, type Sides, sitsAs, sittingOf } from './seats';
+import {
+  drawIsNews,
+  type LaneNumber,
+  type LobbyPicks,
+  picksOf,
+  type Sides,
+  sitsAs,
+  sittingOf,
+} from './seats';
 
 /**
  * What Fight Night knows about the evening right now, for one viewer: the same loaders, the same table and the
@@ -45,7 +53,8 @@ export interface FightLive {
   seats: FightSeat[] | null;
   /**
    * Where `seats` comes from: how everybody sits in the League lobby this moment (`lobby`), the draw while it is news
-   * or while they sit by it (`draw`), who started the game (`start`), or the finished game's scoreboard (`score`).
+   * or while they sit by it and picked no role there (`draw`), who started the game (`start`), or the finished game's
+   * scoreboard (`score`).
    */
   from: FightFrom | null;
   /** Blue's chance in whole percent. */
@@ -70,8 +79,13 @@ export interface FightSeat {
   id: string;
   /** 0 blue, 1 red. */
   side: 0 | 1;
-  /** Top, jungle, mid, ADC, support. `null`: not known until the game ends (changed teams, a lobby nobody rolled). */
-  lane: 0 | 1 | 2 | 3 | 4 | null;
+  /** As drawn, or as played once the game is over. `null`: these teams were not drawn here. */
+  lane: LaneNumber | null;
+  /**
+   * The role they picked in the League lobby, the last one we were told. Two of one side can have picked the same.
+   * `null`: none, any, or nobody told it (a companion from before 1.0.3).
+   */
+  pick: LaneNumber | null;
 }
 
 export type FightFrom = 'lobby' | 'draw' | 'start' | 'score';
@@ -239,41 +253,48 @@ interface Teams {
 interface Placed {
   seats: FightSeat[];
   from: FightFrom;
-  /** Blue's chance. `null` for a lobby nobody drew: nothing is worked out here, the game's start writes it. */
+  /** Blue's chance. `null` for teams nobody drew: nothing is worked out here, the game's start writes it. */
   odds: number | null;
 }
+
+/** A finished game's lanes are the ones that were played. */
+const NO_PICKS: LobbyPicks = new Map();
 
 /**
  * The two teams on screen. A finished game has its scoreboard and a running one the ten who started it. Before that
  * it is how they sit in the League lobby (`seats.ts`): a draw is on screen while they sit by it, while they are not
- * five and five, and for its first moments.
+ * five and five, and for its first moments. After those the roles picked in the lobby are the newer word on the
+ * lanes, and the draw's only stay for whoever picked none.
  */
-async function placedOf(client: PublicClient, state: TonightState, now: Date): Promise<Placed | null> {
+export async function placedOf(client: PublicClient, state: TonightState, now: Date): Promise<Placed | null> {
   if (state.kind === 'idle') return null;
-  if (state.kind === 'in-game') return place(state.game, 'start', state.game.blueWinProb);
-  if (state.kind === 'result') return place(state.result, 'score', state.result.blueWinProb);
+  if (state.kind === 'result') return place(state.result, 'score', state.result.blueWinProb, NO_PICKS);
+  const picks = picksOf(state.lobby.members);
+  if (state.kind === 'in-game') return place(state.game, 'start', state.game.blueWinProb, picks);
   const sitting = state.lobby.status === 'in_game' ? null : sittingOf(state.lobby.members);
-  if (state.kind === 'filling') return sitting === null ? null : place(unlaned(sitting), 'lobby', null);
+  if (state.kind === 'filling')
+    return sitting === null ? null : place(unlaned(sitting), 'lobby', null, picks);
 
   const { blue, red, blueWinProb, splitId } = state.teams;
-  const drawn = place({ blue, red }, 'draw', blueWinProb);
+  const drawn = place({ blue, red }, 'draw', blueWinProb, picks);
   if (sitting === null || state.lobby.status !== 'balanced') return drawn;
   const by = sitsAs(sitting, { blue: blue.map(idOf), red: red.map(idOf) });
-  if (by === 'drawn') return drawn;
-  if (by === 'swapped') return place({ blue: red, red: blue }, 'draw', 1 - blueWinProb);
-  if (drawIsNews(await drawnAt(client, splitId), now)) return drawn;
-  return place(unlaned(sitting), 'lobby', null);
+  const shown = by === 'swapped' ? place({ blue: red, red: blue }, 'draw', 1 - blueWinProb, picks) : drawn;
+  if (by !== null && picks.size === 0) return shown;
+  if (drawIsNews(await drawnAt(client, splitId), now)) return shown;
+  if (by === null) return place(unlaned(sitting), 'lobby', null, picks);
+  return shown && { ...shown, from: 'lobby' };
 }
 
 const idOf = (seat: { puuid: string }): string => seat.puuid;
 
-/** Sides without lanes: the lobby does not say who plays what. */
+/** Sides nobody drew: the only lanes are the roles picked in the lobby (`FightSeat.pick`). */
 function unlaned(sides: Sides): Teams {
   const row = (puuid: string): Row => ({ puuid, role: null });
   return { blue: sides.blue.map(row), red: sides.red.map(row) };
 }
 
-/** When the draw on the board was made. Only asked while nobody sits by it. `null` when it cannot be read: then the lobby counts. */
+/** When the draw on the board was made. Only asked when the lobby says something else. `null` when it cannot be read: then the lobby counts. */
 async function drawnAt(client: PublicClient, splitId: string): Promise<string | null> {
   const { data, error } = await client.from('splits').select('created_at').eq('id', splitId).maybeSingle();
   if (error) console.error(`fight: the time of the draw could not be read: ${error.message}`);
@@ -295,19 +316,23 @@ function everybody(state: LiveState): { puuid: string; name: PlayerName; rating:
 }
 
 /** Ten seats, or `null` without two sides of five. */
-function place(teams: Teams, from: FightFrom, odds: number | null): Placed | null {
+function place(teams: Teams, from: FightFrom, odds: number | null, picks: LobbyPicks): Placed | null {
   if (teams.blue.length !== SIDE_SIZE || teams.red.length !== SIDE_SIZE) return null;
-  return { seats: [...laned(teams.blue, 0), ...laned(teams.red, 1)], from, odds };
+  return { seats: [...laned(teams.blue, 0, picks), ...laned(teams.red, 1, picks)], from, odds };
 }
 
 /** One side in lane order. Every lane is taken once or none is named: half a side's lanes would read as all of it. */
-function laned(rows: readonly Row[], side: 0 | 1): FightSeat[] {
+function laned(rows: readonly Row[], side: 0 | 1, picks: LobbyPicks): FightSeat[] {
+  const seat = ({ puuid }: Row, lane: LaneNumber | null): FightSeat => ({
+    id: puuid,
+    side,
+    lane,
+    pick: picks.get(puuid) ?? null,
+  });
   const known = LANE_ORDER.every((role) => rows.some((row) => row.role === role));
-  if (!known) return rows.map((row) => ({ id: row.puuid, side, lane: null }));
+  if (!known) return rows.map((row) => seat(row, null));
   return LANE_ORDER.flatMap((role, index) =>
-    rows
-      .filter((row) => row.role === role)
-      .map((row) => ({ id: row.puuid, side, lane: index as FightSeat['lane'] })),
+    rows.filter((row) => row.role === role).map((row) => seat(row, index as LaneNumber)),
   );
 }
 

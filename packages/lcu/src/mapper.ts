@@ -18,6 +18,7 @@ import {
   type CompanionLobbyPayloadInput,
   type CompanionRankPayloadInput,
   isPlaceholderPuuid,
+  type RoleValue,
   roleFromDetectedTeamPosition,
   type SideValue,
 } from '@customs/db/schemas';
@@ -67,6 +68,24 @@ function hasPuuid(entries: readonly { puuid: string }[] | undefined, puuid: stri
 }
 
 /**
+ * The role a member picked in the client's lobby (their first preference), from their entry in
+ * `customTeam100`/`customTeam200`: that is the row recorded to move when somebody else picked another role
+ * (16.17, a friend from `JUNGLE` to `MIDDLE`). While it says nothing yet (`UNSELECTED` for a moment after a
+ * join, or empty), and for a spectator, who has none, their own `members[]` row. `null` for none, `FILL` or
+ * an unknown word. No key at all when the lobby has no role picker: a blind custom's team entries still carry
+ * what was picked in other queues.
+ */
+function pickedRole(lobby: Lobby, member: LobbyMember): { role?: RoleValue | null } {
+  const { customTeam100, customTeam200, showPositionSelector } = lobby.gameConfig;
+  if (showPositionSelector !== true) return {};
+  const row = [...customTeam100, ...customTeam200, member].find(
+    (entry) =>
+      entry.puuid === member.puuid && !['', 'UNSELECTED'].includes(entry.firstPositionPreference ?? ''),
+  );
+  return { role: roleFromDetectedTeamPosition(row?.firstPositionPreference) };
+}
+
+/**
  * `GET /lol-lobby/v2/lobby` (or its WebSocket event) -> the body of `POST /api/companion/lobby`.
  *
  * - `members` come from `members[]` only, humans only. Bots live in the team arrays and never in
@@ -76,6 +95,8 @@ function hasPuuid(entries: readonly { puuid: string }[] | undefined, puuid: stri
  *   which is a spectator or an unplaced member, and both are valid states.
  * - `isSpectator` is `members[].isSpectator` **or** membership of `customSpectators` (question 9: the two
  *   always agree on 16.17; the `or` survives the day they do not).
+ * - `role` is the one picked in the client's role picker (`pickedRole`). A lobby without the picker sends no
+ *   key at all, never `null`.
  * - `summonerId` goes out as the client's number; the wire schema turns it into a decimal string.
  * - `gameName`/`tagLine` come from `names`, null otherwise. The lobby carries no Riot ID at all.
  * - `partyId` verbatim; `lobbyName` is `gameConfig.customLobbyName`; `lobbyPassword` is always `null`
@@ -98,6 +119,7 @@ export function mapLobby(lobby: Lobby, names: NameCache = new Map()): CompanionL
       tagLine: names.get(member.puuid)?.tagLine ?? null,
       side: sideOf(member.puuid),
       isSpectator: member.isSpectator || hasPuuid(customSpectators, member.puuid),
+      ...pickedRole(lobby, member),
     }));
 
   return {

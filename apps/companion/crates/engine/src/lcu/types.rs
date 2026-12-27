@@ -260,7 +260,8 @@ pub struct LobbyMember {
     pub bot_champion_id: Option<i64>,
     /// `botDifficulty`.
     pub bot_difficulty: Option<String>,
-    /// `firstPositionPreference`.
+    /// The role they picked: `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY` or `FILL`, else `UNSELECTED` or
+    /// `""`. A leftover from another queue when the lobby has no role picker (`showPositionSelector`).
     pub first_position_preference: Option<String>,
     /// `secondPositionPreference`.
     pub second_position_preference: Option<String>,
@@ -312,6 +313,8 @@ pub struct LobbyGameConfig {
     pub max_team_size: Option<i64>,
     /// `isLobbyFull`.
     pub is_lobby_full: Option<bool>,
+    /// The lobby has the client's role picker: `true` in a draft custom (queue 3110), `false` in a blind one.
+    pub show_position_selector: Option<bool>,
     /// Side 100, by puuid.
     #[serde(rename = "customTeam100")]
     pub custom_team_100: Vec<LobbyMember>,

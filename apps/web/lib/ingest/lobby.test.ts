@@ -10,14 +10,29 @@ describe('memberRowMoved (M19.8: a post writes only the rows that moved)', () =>
   });
 
   it('is false for the same side and flag', () => {
-    expect(memberRowMoved({ side: 100, isSpectator: false }, row)).toBe(false);
+    expect(memberRowMoved({ side: 100, isSpectator: false, role: null }, row)).toBe(false);
   });
 
   it('is true for a side swap, a spectator flag, or a side going unknown', () => {
-    expect(memberRowMoved({ side: 200, isSpectator: false }, row)).toBe(true);
-    expect(memberRowMoved({ side: 100, isSpectator: true }, row)).toBe(true);
-    expect(memberRowMoved({ side: 100, isSpectator: false }, { ...row, side: null })).toBe(true);
-    expect(memberRowMoved({ side: null, isSpectator: false }, { ...row, side: null })).toBe(false);
+    expect(memberRowMoved({ side: 200, isSpectator: false, role: null }, row)).toBe(true);
+    expect(memberRowMoved({ side: 100, isSpectator: true, role: null }, row)).toBe(true);
+    expect(memberRowMoved({ side: 100, isSpectator: false, role: null }, { ...row, side: null })).toBe(true);
+    expect(memberRowMoved({ side: null, isSpectator: false, role: null }, { ...row, side: null })).toBe(
+      false,
+    );
+  });
+
+  it('is true for another role in the League lobby, and for no role any more', () => {
+    const stored = { side: 100 as const, isSpectator: false, role: 'jungle' as const };
+    expect(memberRowMoved(stored, { ...row, role: 'mid' })).toBe(true);
+    expect(memberRowMoved(stored, { ...row, role: null })).toBe(true);
+    expect(memberRowMoved({ ...stored, role: null }, { ...row, role: 'mid' })).toBe(true);
+    expect(memberRowMoved(stored, { ...row, role: 'jungle' })).toBe(false);
+    expect(memberRowMoved({ ...stored, role: null }, { ...row, role: null })).toBe(false);
+  });
+
+  it('leaves the stored role alone when the post does not tell the roles (a companion before 1.0.3)', () => {
+    expect(memberRowMoved({ side: 100, isSpectator: false, role: 'mid' }, row)).toBe(false);
   });
 });
 

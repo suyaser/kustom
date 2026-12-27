@@ -405,7 +405,7 @@ async function readIn<T>(
 /** PostgREST's `max_rows`: one page of {@link readIn}. */
 const READ_PAGE = 1_000;
 
-const MEMBER_COLUMNS = 'lobby_id, player_id, role_override, is_spectator, side, created_at';
+const MEMBER_COLUMNS = 'lobby_id, player_id, role, role_override, is_spectator, side, created_at';
 const SPLIT_COLUMNS =
   'id, lobby_id, rank, blue, red, blue_win_prob, gap, off_role_count, score_parts, explanation, is_chosen, created_at';
 /**
@@ -661,6 +661,7 @@ interface PlayerRow {
 function buildMembers(
   rows: readonly {
     player_id: string;
+    role: RoleValue | null;
     role_override: RoleValue | null;
     is_spectator: boolean;
     side: number | null;
@@ -693,6 +694,8 @@ function buildMembers(
       // player the fold has never rated here: 0.
       ratedGames: rating.games,
       side: toSide(row.side),
+      // No key without a role: a night nobody told one for reads exactly as it did (oneTable.test.ts).
+      ...(row.role ? { lobbyRole: row.role } : {}),
     });
   }
 

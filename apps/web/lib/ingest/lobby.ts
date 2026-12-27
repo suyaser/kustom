@@ -4,6 +4,7 @@ import {
   type LobbyMemberInsert,
   type LobbyStatusValue,
   type LobbyUpdate,
+  type RoleValue,
   rosterKey,
 } from '@customs/db';
 import { gameModesDiffer } from '@customs/db/schemas';
@@ -575,9 +576,10 @@ async function ingestPostedLobby(
   const stored = created ? null : rosterIdentity(await selectMemberPuuids(client, lobby.id));
   const rosterChanged = posted !== stored;
 
-  // The members are compared whether or not the identity moved: a friend swapping side or
-  // stepping into the spectator slot has to land in `lobby_members` (the seat plan reads it) and
-  // a Riot ID that changed has to land in `players` (M1.7). Only what moved is written (M19.8).
+  // The members are compared whether or not the identity moved: a friend swapping side, picking
+  // another role or stepping into the spectator slot has to land in `lobby_members` (the seat plan
+  // and Fight Night read it) and a Riot ID that changed has to land in `players` (M1.7). Only what
+  // moved is written (M19.8).
   // Neither touches `lobbies`, so neither restarts the clock — only the write below does that.
   const diff = await replaceMembers(client, lobby.id, payload, lobby.groupId, touch);
   const memberCount = diff.count;
@@ -979,12 +981,16 @@ export interface MemberDiff {
 
 /**
  * The reported list replaces whatever we had: members who left are deleted, members who
- * stayed keep their `role` and `role_override` (M3.6 owns those columns).
+ * stayed keep their `role_override` (M3.6 owns that column).
+ *
+ * `role` is the one picked in the League lobby, and it is the post's to move like `side` is. A
+ * post that says nothing about it (a companion from before 1.0.3, a lobby without the picker)
+ * leaves what another companion in the same lobby stored.
  *
  * **Only what moved is written** (M19.8): the stored rows are read first, and the delete runs
- * only when somebody left, the upsert only for a row that is new or whose side or spectator flag
- * moved. The same post twice writes nothing the second time, so it sends no Realtime event and no
- * `group_live` bump.
+ * only when somebody left, the upsert only for a row that is new or whose side, spectator flag or
+ * role moved. The same post twice writes nothing the second time, so it sends no Realtime event
+ * and no `group_live` bump.
  *
  * It also reports the diff, because a role for tonight outlives a row: `roleCarry.ts` puts an
  * override back onto a row this post created, from the party's previous cycle inside the night
@@ -1015,6 +1021,9 @@ async function replaceMembers(
     },
   );
 
+  // All rows or none carry the column: one upsert writes the same columns for every row it is given,
+  // so a row without the key would lose its role to the others' list of columns.
+  const rolesTold = payload.members.some((member) => member.role !== undefined);
   const rows = new Map<string, LobbyMemberInsert>();
   for (const member of payload.members) {
     const playerId = playerIds.get(member.puuid);
@@ -1024,6 +1033,7 @@ async function replaceMembers(
       player_id: playerId,
       side: member.side,
       is_spectator: member.isSpectator,
+      ...(rolesTold ? { role: member.role ?? null } : {}),
     });
   }
 
@@ -1066,17 +1076,23 @@ async function replaceMembers(
   return { count: keep.length, inserted, wrote: refreshed || gone.length > 0 || changed.length > 0 };
 }
 
-/** A `lobby_members` row as stored: the two columns a post can move. */
+/** A `lobby_members` row as stored: the three columns a post can move. */
 export interface StoredMember {
   side: LobbyMemberInsert['side'];
   isSpectator: boolean;
+  role: RoleValue | null;
 }
 
-/** True when the posted row is new or moved a column the post owns (side, spectator flag). */
+/**
+ * True when the posted row is new or moved a column the post owns (side, spectator flag, the role
+ * picked in the League lobby). A post that does not tell the roles has none to move.
+ */
 export function memberRowMoved(stored: StoredMember | undefined, posted: LobbyMemberInsert): boolean {
   if (stored === undefined) return true;
   return (
-    (stored.side ?? null) !== (posted.side ?? null) || stored.isSpectator !== (posted.is_spectator ?? false)
+    (stored.side ?? null) !== (posted.side ?? null) ||
+    stored.isSpectator !== (posted.is_spectator ?? false) ||
+    (posted.role !== undefined && stored.role !== posted.role)
   );
 }
 
@@ -1087,11 +1103,13 @@ async function selectStoredMembers(
 ): Promise<Map<string, StoredMember>> {
   const { data, error } = await client
     .from('lobby_members')
-    .select('player_id, side, is_spectator')
+    .select('player_id, side, is_spectator, role')
     .eq('lobby_id', lobbyId);
   if (error) throw new Error(`ingestLobby: member read failed: ${error.message}`);
   return new Map(
-    (data ?? []).map((row) => [row.player_id, { side: row.side, isSpectator: row.is_spectator }] as const),
+    (data ?? []).map(
+      (row) => [row.player_id, { side: row.side, isSpectator: row.is_spectator, role: row.role }] as const,
+    ),
   );
 }
 

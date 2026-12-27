@@ -1,12 +1,14 @@
-import type { SideValue } from '@customs/db';
+import type { RoleValue, SideValue } from '@customs/db';
+import { LANE_ORDER } from '../laneOrder';
 
 /**
- * Who stands on which side before the game starts, for Fight Night. Pure.
+ * Who stands on which side and in which lane before the game starts, for Fight Night. Pure.
  *
  * The draw is a suggestion (decision row M21 D1), and this group rarely plays it: of its last 40 draws one was
  * played as drawn. The League lobby is what they do play. Its sides, which every companion post carries
  * (`lobby_members.side`), were the sides of the finished game in 121 of 121 games. So before the start Fight
- * Night shows how everybody sits, and a draw only while it is news or while they sit the way it says.
+ * Night shows how everybody sits, and a draw only while it is news or while they sit the way it says. The role
+ * each of them picked in that lobby (`lobby_members.role`, since companion 1.0.3) is their lane.
  *
  * Nothing here reads champ select: the source is the lobby the companion posts anyway.
  */
@@ -16,6 +18,11 @@ export interface Sitter {
   side: SideValue | null;
   isSpectator: boolean;
 }
+
+/** Top, jungle, mid, ADC, support: the place in {@link LANE_ORDER}. */
+export type LaneNumber = 0 | 1 | 2 | 3 | 4;
+/** The lane everybody picked in the League lobby, by puuid. Whoever picked none is not in it. */
+export type LobbyPicks = ReadonlyMap<string, LaneNumber>;
 
 export interface Sides {
   blue: readonly string[];
@@ -36,6 +43,21 @@ export function sittingOf(members: readonly Sitter[]): Sides | null {
   const blue = on(BLUE);
   const red = on(RED);
   return blue.length === SIDE_SIZE && red.length === SIDE_SIZE ? { blue, red } : null;
+}
+
+/**
+ * The roles picked in the League lobby, as they are: two of one side can have picked the same, and the page sorts
+ * that out. Empty when nobody picked one and when no companion in the lobby tells them.
+ */
+export function picksOf(
+  members: readonly { puuid: string; isSpectator: boolean; lobbyRole?: RoleValue | null | undefined }[],
+): LobbyPicks {
+  const picks = new Map<string, LaneNumber>();
+  for (const { puuid, isSpectator, lobbyRole } of members) {
+    const lane = lobbyRole ? LANE_ORDER.indexOf(lobbyRole) : -1;
+    if (!isSpectator && lane >= 0) picks.set(puuid, lane as LaneNumber);
+  }
+  return picks;
 }
 
 /** They sit the way the draw says, on its sides or on swapped ones: the same two teams either way. */

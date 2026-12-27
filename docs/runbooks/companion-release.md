@@ -182,6 +182,12 @@ release** on it, or don't do it.
 
 ## Release notes for the record
 
+- **1.0.3** (not released yet): Kustom now tells the site which role everybody picked in the League custom lobby, so the
+  lanes on the site follow it (2026-12-27 row in `04-decisions.md`). A server from before it ignores the new field. It
+  also carries M22.9, on `main` since 1.0.2: Kustom tells the site when it left a lobby no game started from.
+  Player-facing words for the release page: "Kustom now tells the site which role you picked in the League lobby. Change
+  it there and your lane on the site changes too. It also says when you left a lobby, so an old one no longer hangs
+  around on the site. Update arrives by itself."
 - **1.0.2** (2026-10-05): Kustom now tells the site which game mode a game is (custom ARAM reads `ARAM`, ARAM Mayhem
   reads `KIWI`; M21.12), so Tonight can hide ARAM odds and Discord skips "Game on" for ARAM. Kustom no longer
   creates lobbies or sends invites from the site (M22.11); moving a player to their side is the only thing the

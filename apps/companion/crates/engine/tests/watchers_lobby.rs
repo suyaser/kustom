@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use engine::api::wire::{LobbyPayload, Side};
+use engine::api::wire::{LobbyPayload, Role, Side};
 use engine::backoff::BackoffOptions;
 use engine::lcu::LcuClient;
 use engine::lcu::discovery::{Discovery, DiscoveryInputs, FsReader};
@@ -382,6 +382,126 @@ async fn skips_a_lobby_that_is_not_a_custom_game_once_per_party() {
     h.settled().await;
     assert!(h.posts().is_empty());
     assert_eq!(logs.count("not a custom game"), 1);
+}
+
+// --- the role picker of a draft custom -----------------------------------------------------------------
+
+/// The recorded draft custom (`16.18/create-lobby`, one player) with this first preference in their
+/// `members[]` row and that one in their `customTeam100` entry.
+fn draft_lobby(member: Value, team_entry: Value) -> Lobby {
+    let mut raw = body("16.18", "create-lobby");
+    raw["members"][0]["firstPositionPreference"] = member;
+    raw["gameConfig"]["customTeam100"][0]["firstPositionPreference"] = team_entry;
+    serde_json::from_value(raw).unwrap()
+}
+
+/// `members[0].role` as it goes on the wire; `None` when the key is not there at all.
+fn sent_role(lobby: &Lobby) -> Option<Value> {
+    let payload = map_lobby(lobby, &NameCache::new());
+    let sent = serde_json::to_value(payload).unwrap();
+    sent["members"][0].get("role").cloned()
+}
+
+#[tokio::test]
+async fn a_draft_lobby_is_posted_with_the_picked_role() {
+    let h = setup(Setup::default()).await;
+    let draft: Lobby = serde_json::from_value(body("16.18", "create-lobby")).unwrap();
+    h.update(draft, LcuEventType::Create);
+    h.settled().await;
+    let posts = h.poster.posted_json();
+    assert_eq!(posts.len(), 1);
+    assert_eq!(posts[0]["members"][0]["role"], "top");
+    assert_eq!(posts[0], golden_body("lobby--create-lobby"));
+}
+
+#[tokio::test]
+async fn a_role_change_alone_is_posted_with_the_new_role() {
+    let h = setup(Setup {
+        routes: vec![(friend_lookup(), Route::json(404, &json!({})))],
+        ..Default::default()
+    })
+    .await;
+    // The recorded draft custom, with a second player on the other side.
+    let mut raw = body("16.18", "create-lobby");
+    let mut friend = raw["members"][0].clone();
+    friend["puuid"] = json!(FRIEND);
+    friend["summonerId"] = json!(53574489);
+    friend["isLeader"] = json!(false);
+    raw["members"].as_array_mut().unwrap().push(friend.clone());
+    raw["gameConfig"]["customTeam200"] = json!([friend]);
+    for picked in ["JUNGLE", "MIDDLE", "FILL"] {
+        raw["members"][1]["firstPositionPreference"] = json!(picked);
+        raw["gameConfig"]["customTeam200"][0]["firstPositionPreference"] = json!(picked);
+        let changed: Lobby = serde_json::from_value(raw.clone()).unwrap();
+        h.update(changed, LcuEventType::Update);
+        h.settled().await;
+    }
+    let mut posts = h.posts();
+    let roles: Vec<_> = posts.iter().map(|p| p.members[1].role).collect();
+    let expected = [Some(Some(Role::Jungle)), Some(Some(Role::Mid)), Some(None)];
+    assert_eq!(roles, expected);
+    for post in &mut posts {
+        post.members[1].role = None;
+    }
+    posts.dedup();
+    assert_eq!(posts.len(), 1, "nothing but the role moved");
+}
+
+#[test]
+fn a_blind_lobby_sends_no_role_key_whatever_its_team_entries_carry() {
+    for id in ["lobby", "lobby--two-players", "lobby--spectator"] {
+        let blind = lobby(id);
+        let leftover = &blind.game_config.custom_team_100[0].first_position_preference;
+        assert_eq!(leftover.as_deref(), Some("MIDDLE"), "{id}");
+        assert_eq!(sent_role(&blind), None, "{id}");
+        let payload = map_lobby(&blind, &NameCache::new());
+        assert!(payload.members.iter().all(|m| m.role.is_none()), "{id}");
+    }
+    // The flag decides, not the queue: off or unknown means no key.
+    for flag in [json!(false), Value::Null] {
+        let mut raw = body("16.18", "create-lobby");
+        raw["gameConfig"]["showPositionSelector"] = flag;
+        let no_picker: Lobby = serde_json::from_value(raw).unwrap();
+        assert_eq!(sent_role(&no_picker), None);
+    }
+}
+
+#[test]
+fn the_five_client_words_map_to_roles_and_anything_else_is_null() {
+    for (picked, role) in [
+        ("TOP", json!("top")),
+        ("JUNGLE", json!("jungle")),
+        ("MIDDLE", json!("mid")),
+        ("BOTTOM", json!("adc")),
+        ("UTILITY", json!("support")),
+        ("FILL", Value::Null),
+        ("UNSELECTED", Value::Null),
+        ("", Value::Null),
+        ("SOMETHING_NEW", Value::Null),
+    ] {
+        let draft = draft_lobby(json!(picked), json!(picked));
+        assert_eq!(sent_role(&draft), Some(role), "{picked}");
+    }
+}
+
+#[test]
+fn the_team_entry_wins_and_the_own_row_stands_in_while_it_says_nothing() {
+    let picked = draft_lobby(json!("UTILITY"), json!("TOP"));
+    assert_eq!(sent_role(&picked), Some(json!("top")));
+    let fill = draft_lobby(json!("TOP"), json!("FILL"));
+    assert_eq!(sent_role(&fill), Some(Value::Null));
+    for nothing in [json!("UNSELECTED"), json!(""), Value::Null] {
+        let joining = draft_lobby(json!("UTILITY"), nothing);
+        assert_eq!(sent_role(&joining), Some(json!("support")));
+    }
+    // Two players with an empty own row each: everybody gets the entry with their own puuid.
+    let mut raw = body("16.17", "lobby--two-players");
+    raw["gameConfig"]["showPositionSelector"] = json!(true);
+    raw["gameConfig"]["customTeam200"][0]["firstPositionPreference"] = json!("JUNGLE");
+    let two: Lobby = serde_json::from_value(raw).unwrap();
+    let payload = map_lobby(&two, &NameCache::new());
+    let roles: Vec<_> = payload.members.iter().map(|m| m.role).collect();
+    assert_eq!(roles, [Some(Some(Role::Mid)), Some(Some(Role::Jungle))]);
 }
 
 // --- connect while already in a lobby (check 7) --------------------------------------------------------

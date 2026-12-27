@@ -54,9 +54,33 @@ fn has_puuid(entries: &[LobbyMember], puuid: &str) -> bool {
     entries.iter().any(|entry| entry.puuid == puuid)
 }
 
+/// `pickedRole`: the role a member picked in the client's lobby (their first preference), from their
+/// `customTeam100`/`200` entry: that is the row recorded to move when somebody else picked another role (16.17,
+/// a friend from `JUNGLE` to `MIDDLE`). While it says nothing yet (`UNSELECTED` for a moment after a join, or
+/// empty), and for a spectator, who has none, their own `members[]` row.
+///
+/// `None` (no key on the wire) when the lobby has no role picker: a blind custom's team entries still carry
+/// what was picked in other queues. `Some(None)` (`null`) for none, `FILL` or an unknown word.
+fn picked_role(lobby: &Lobby, member: &LobbyMember) -> Option<Option<Role>> {
+    let config = &lobby.game_config;
+    if config.show_position_selector != Some(true) {
+        return None;
+    }
+    let position = config
+        .custom_team_100
+        .iter()
+        .chain(&config.custom_team_200)
+        .chain(std::iter::once(member))
+        .filter(|row| row.puuid == member.puuid)
+        .filter_map(|row| row.first_position_preference.as_deref())
+        .find(|position| !matches!(*position, "" | "UNSELECTED"));
+    Some(role_from_detected_team_position(position))
+}
+
 /// `mapLobby`: `members[]` humans only; side by membership of `customTeam100`/`200` (never `teamId`),
-/// `null` for neither; spectator by the flag or `customSpectators`; names from `names` or `null`;
-/// `lobbyPassword` always `null` (the watcher fills it for a party this process created).
+/// `null` for neither; spectator by the flag or `customSpectators`; the role from the client's role picker,
+/// where the lobby has one; names from `names` or `null`; `lobbyPassword` always `null` (the watcher fills it
+/// for a party this process created).
 pub fn map_lobby(lobby: &Lobby, names: &NameCache) -> LobbyPayload {
     let config = &lobby.game_config;
     let spectators = config.custom_spectators.as_deref().unwrap_or_default();
@@ -84,6 +108,7 @@ pub fn map_lobby(lobby: &Lobby, names: &NameCache) -> LobbyPayload {
                 tag_line: name.and_then(|n| n.tag_line.clone()),
                 side: side_of(&member.puuid),
                 is_spectator: member.is_spectator || has_puuid(spectators, &member.puuid),
+                role: picked_role(lobby, member),
             }
         })
         .collect();
