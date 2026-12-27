@@ -76,6 +76,8 @@ export type PackedRound = [
   /** 0 rated, 1 not rated, 2 voided. */
   state: 0 | 1 | 2,
   rows: PackedRow[],
+  /** Only there, and 1, when it was not played in Fearless (`games.mode`): then it took nobody off the list. */
+  other?: 1,
 ];
 
 export interface Packed {
@@ -109,7 +111,7 @@ const FULL_NAMES: Readonly<Record<string, string>> = { Nunu: 'Nunu & Willump' };
 const REVALIDATE_S = 120;
 
 const cachedFacts = cachedRead(
-  'fight-facts-v2',
+  'fight-facts-v3',
   (groupId: string, timeZone: string) => readFightFacts(createPublicClient(), groupId, timeZone),
   {
     tags: (groupId) => [
@@ -130,7 +132,7 @@ export async function loadFightFacts(group: Pick<PageGroup, 'id'>): Promise<Pack
   return cachedFacts(group.id, nightTimeZone());
 }
 
-/** The reads: the games with everything the game page knows of them, the Board, the names, the voided. */
+/** The reads: the games with everything the game page knows of them, the Board, the names, the stamps. */
 export async function readFightFacts(
   client: PublicClient,
   groupId: string,
@@ -139,13 +141,13 @@ export async function readFightFacts(
   const window = { window: 'all-time' as const, groupId, timeZone };
   // The loader's own two switches beside the mode: lanes of old games (the facts) and blue's chance.
   const extras = { withGameMode: true, withRawFacts: true, withOdds: true };
-  const [{ games, players }, board, labels, voided] = await Promise.all([
+  const [{ games, players }, board, labels, stamps] = await Promise.all([
     loadWindowGames(client, window, extras),
     loadBoard(client, window),
     loadRosterLabels(client, groupId),
-    readVoided(client, groupId),
+    readStamps(client, groupId),
   ]);
-  return packFightFacts({ games, players, board: board.rows, labels, voided, timeZone });
+  return packFightFacts({ games, players, board: board.rows, labels, ...stamps, timeZone });
 }
 
 export interface FightInput {
@@ -156,11 +158,21 @@ export interface FightInput {
   board: readonly BoardRow[];
   labels: NameLabels;
   voided: ReadonlySet<string>;
+  /** The games that were not played in Fearless. */
+  other: ReadonlySet<string>;
   timeZone: string;
 }
 
 /** Pure: rows in, the packed facts out. */
-export function packFightFacts({ games, players, board, labels, voided, timeZone }: FightInput): Packed {
+export function packFightFacts({
+  games,
+  players,
+  board,
+  labels,
+  voided,
+  other,
+  timeZone,
+}: FightInput): Packed {
   const roster = new Map(players.map((player) => [player.puuid, player]));
   const fights = games.filter(isFight).reverse();
   const people = packPeople(fights, roster, board, labels);
@@ -190,7 +202,7 @@ export function packFightFacts({ games, players, board, labels, voided, timeZone
           seat.award === 'mvp' ? 1 : seat.award === 'ace' ? 2 : 0,
         ];
       };
-    return [
+    const round: PackedRound = [
       game.id,
       civilDayKey(nightStart(new Date(game.startedAt), timeZone), timeZone),
       gameMinutes(game.durationS),
@@ -199,6 +211,8 @@ export function packFightFacts({ games, players, board, labels, voided, timeZone
       voided.has(game.id) ? 2 : game.rows.every((row) => row.rAfter !== null) ? 0 : 1,
       [...card.blue.seats.map(pack(0)), ...card.red.seats.map(pack(1))],
     ];
+    if (other.has(game.id)) round.push(1);
+    return round;
   });
 
   // After the rounds: a champion newer than the pinned version joins the list while they are packed.
@@ -296,13 +310,23 @@ function championTable(): {
   };
 }
 
-/** The ids of the group's voided games (`games.void_reason`: an admin's, or one that ended early). */
-async function readVoided(client: PublicClient, groupId: string): Promise<Set<string>> {
+/**
+ * What a game's own row says beside its result: the ids of the voided ones (`games.void_reason`: an admin's, or
+ * one that ended early), and of those that were not played in Fearless (`games.mode`, stamped by 0024's trigger).
+ */
+async function readStamps(
+  client: PublicClient,
+  groupId: string,
+): Promise<Pick<FightInput, 'voided' | 'other'>> {
   const { data, error } = await client
     .from('games')
-    .select('id')
+    .select('id, mode, void_reason')
     .eq('group_id', groupId)
-    .not('void_reason', 'is', null);
-  if (error) throw new Error(`fight: voided game lookup failed: ${error.message}`);
-  return new Set((data ?? []).map((row) => row.id));
+    .or('void_reason.not.is.null,mode.neq.fearless');
+  if (error) throw new Error(`fight: game stamp lookup failed: ${error.message}`);
+  const rows = data ?? [];
+  return {
+    voided: new Set(rows.filter((row) => row.void_reason !== null).map((row) => row.id)),
+    other: new Set(rows.filter((row) => row.mode !== 'fearless').map((row) => row.id)),
+  };
 }
