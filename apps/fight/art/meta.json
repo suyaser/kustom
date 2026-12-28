@@ -1,0 +1,1559 @@
+{
+  "Malzahar": {
+    "w": 1600,
+    "h": 918,
+    "face": [885, 276, 150],
+    "facing": "left",
+    "hue": "#8a3fd8",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Qiyana": {
+    "w": 1600,
+    "h": 932,
+    "face": [856, 193, 77],
+    "facing": "front",
+    "hue": "#1fb7a6",
+    "src": "s",
+    "cut": "lb"
+  },
+  "Gangplank": {
+    "w": 1600,
+    "h": 1330,
+    "face": [948, 390, 118],
+    "facing": "left",
+    "hue": "#ff7a1a",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Yuumi": {
+    "w": 1585,
+    "h": 1600,
+    "face": [754, 460, 249],
+    "facing": "left",
+    "hue": "#5b7ff0",
+    "src": "s",
+    "cut": "t"
+  },
+  "KSante": {
+    "w": 1600,
+    "h": 1078,
+    "face": [242, 261, 130],
+    "facing": "left",
+    "hue": "#d0402e",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Briar": {
+    "w": 1600,
+    "h": 909,
+    "face": [664, 385, 108],
+    "facing": "front",
+    "hue": "#e86a8c",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Viego": {
+    "w": 1600,
+    "h": 966,
+    "face": [1228, 151, 67],
+    "facing": "front",
+    "hue": "#2bc8b5",
+    "src": "s",
+    "cut": "lb"
+  },
+  "Ziggs": {
+    "w": 1395,
+    "h": 1581,
+    "face": [282, 906, 246],
+    "facing": "left",
+    "hue": "#e0402c",
+    "src": "s",
+    "cut": ""
+  },
+  "Zeri": {
+    "w": 1600,
+    "h": 973,
+    "face": [958, 395, 112],
+    "facing": "front",
+    "hue": "#5fe04a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Warwick": {
+    "w": 1600,
+    "h": 1266,
+    "face": [1000, 777, 165],
+    "facing": "left",
+    "hue": "#3fbf2a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Twitch": {
+    "w": 1600,
+    "h": 1124,
+    "face": [822, 519, 165],
+    "facing": "right",
+    "hue": "#35c46a",
+    "src": "s",
+    "cut": "t"
+  },
+  "Xerath": {
+    "w": 1600,
+    "h": 1106,
+    "face": [408, 285, 118],
+    "facing": "left",
+    "hue": "#3fb4ff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Lucian": {
+    "w": 1600,
+    "h": 1121,
+    "face": [988, 528, 91],
+    "facing": "right",
+    "hue": "#f2b06a",
+    "src": "s",
+    "cut": "b"
+  },
+  "Vayne": {
+    "w": 1600,
+    "h": 1519,
+    "face": [1238, 377, 107],
+    "facing": "left",
+    "hue": "#d4203c",
+    "src": "s",
+    "cut": "b"
+  },
+  "Blitzcrank": {
+    "w": 1600,
+    "h": 1262,
+    "face": [1091, 414, 99],
+    "facing": "left",
+    "hue": "#d9a13b",
+    "src": "s",
+    "cut": "tb"
+  },
+  "MasterYi": {
+    "w": 1600,
+    "h": 1204,
+    "face": [1124, 383, 87],
+    "facing": "left",
+    "hue": "#e8c02c",
+    "src": "s",
+    "cut": "b"
+  },
+  "Graves": {
+    "w": 1600,
+    "h": 1157,
+    "face": [1091, 161, 92],
+    "facing": "left",
+    "hue": "#a5203a",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Ornn": {
+    "w": 1600,
+    "h": 1132,
+    "face": [770, 423, 139],
+    "facing": "front",
+    "hue": "#d9364a",
+    "src": "s",
+    "cut": "b"
+  },
+  "Cassiopeia": {
+    "w": 1600,
+    "h": 922,
+    "face": [754, 419, 94],
+    "facing": "left",
+    "hue": "#2f8f4e",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Veigar": {
+    "w": 1600,
+    "h": 1263,
+    "face": [1098, 434, 126],
+    "facing": "left",
+    "hue": "#5a3fd0",
+    "src": "s",
+    "cut": "t"
+  },
+  "Rammus": {
+    "w": 1600,
+    "h": 1449,
+    "face": [561, 676, 138],
+    "facing": "left",
+    "hue": "#4aa83c",
+    "src": "s",
+    "cut": "b"
+  },
+  "LeeSin": {
+    "w": 1600,
+    "h": 995,
+    "face": [906, 230, 71],
+    "facing": "left",
+    "hue": "#b3203f",
+    "src": "s",
+    "cut": "rt"
+  },
+  "Yone": {
+    "w": 1600,
+    "h": 1171,
+    "face": [511, 197, 89],
+    "facing": "left",
+    "hue": "#d32a35",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Senna": {
+    "w": 1600,
+    "h": 801,
+    "face": [360, 223, 129],
+    "facing": "left",
+    "hue": "#5fd9c0",
+    "src": "s",
+    "cut": "b"
+  },
+  "Sejuani": {
+    "w": 1600,
+    "h": 922,
+    "face": [881, 154, 45],
+    "facing": "front",
+    "hue": "#3aa7e8",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Darius": {
+    "w": 1600,
+    "h": 944,
+    "face": [882, 158, 87],
+    "facing": "left",
+    "hue": "#d4263a",
+    "src": "s",
+    "cut": "lrtb"
+  },
+  "Fizz": {
+    "w": 1600,
+    "h": 1157,
+    "face": [1131, 253, 164],
+    "facing": "left",
+    "hue": "#2f9fd0",
+    "src": "s",
+    "cut": "r"
+  },
+  "Trundle": {
+    "w": 1600,
+    "h": 1293,
+    "face": [459, 469, 121],
+    "facing": "left",
+    "hue": "#e0357a",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Taliyah": {
+    "w": 1600,
+    "h": 1189,
+    "face": [1290, 283, 110],
+    "facing": "right",
+    "hue": "#d9822b",
+    "src": "s",
+    "cut": "b"
+  },
+  "Draven": {
+    "w": 1600,
+    "h": 1529,
+    "face": [719, 531, 115],
+    "facing": "left",
+    "hue": "#8f5ad8",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Tristana": {
+    "w": 1600,
+    "h": 1286,
+    "face": [886, 400, 153],
+    "facing": "left",
+    "hue": "#e2476a",
+    "src": "s",
+    "cut": "t"
+  },
+  "Jinx": {
+    "w": 1600,
+    "h": 924,
+    "face": [1101, 219, 58],
+    "facing": "front",
+    "hue": "#35b6ff",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Katarina": {
+    "w": 1600,
+    "h": 1007,
+    "face": [1068, 428, 79],
+    "facing": "left",
+    "hue": "#d8243c",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Ahri": {
+    "w": 1600,
+    "h": 1019,
+    "face": [767, 191, 71],
+    "facing": "left",
+    "hue": "#e2384f",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Ezreal": {
+    "w": 1600,
+    "h": 685,
+    "face": [930, 230, 72],
+    "facing": "left",
+    "hue": "#3fa4ff",
+    "src": "s",
+    "cut": "r"
+  },
+  "Akali": {
+    "w": 1323,
+    "h": 1600,
+    "face": [683, 268, 107],
+    "facing": "right",
+    "hue": "#3fae5a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Lux": {
+    "w": 1515,
+    "h": 1600,
+    "face": [504, 457, 121],
+    "facing": "left",
+    "hue": "#ffd24a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Ashe": {
+    "w": 1600,
+    "h": 1114,
+    "face": [889, 333, 74],
+    "facing": "left",
+    "hue": "#3aa0ff",
+    "src": "s",
+    "cut": "rt"
+  },
+  "Samira": {
+    "w": 1600,
+    "h": 1399,
+    "face": [977, 273, 142],
+    "facing": "left",
+    "hue": "#e0344e",
+    "src": "s",
+    "cut": "b"
+  },
+  "Jhin": {
+    "w": 1600,
+    "h": 1411,
+    "face": [790, 445, 161],
+    "facing": "front",
+    "hue": "#c9275b",
+    "src": "s",
+    "cut": "b"
+  },
+  "Zac": {
+    "w": 1600,
+    "h": 872,
+    "face": [998, 630, 109],
+    "facing": "front",
+    "hue": "#49d13c",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Aphelios": {
+    "w": 1600,
+    "h": 971,
+    "face": [864, 180, 75],
+    "facing": "right",
+    "hue": "#8b5cf6",
+    "src": "s",
+    "cut": "b"
+  },
+  "AurelionSol": {
+    "w": 1600,
+    "h": 1043,
+    "face": [762, 345, 140],
+    "facing": "right",
+    "hue": "#3b66ff",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Kaisa": {
+    "w": 1600,
+    "h": 1076,
+    "face": [1141, 280, 99],
+    "facing": "left",
+    "hue": "#c63cf0",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Zed": {
+    "w": 1600,
+    "h": 1393,
+    "face": [515, 279, 113],
+    "facing": "left",
+    "hue": "#d23a2a",
+    "src": "s",
+    "cut": "r"
+  },
+  "Ekko": {
+    "w": 1600,
+    "h": 1333,
+    "face": [902, 344, 108],
+    "facing": "front",
+    "hue": "#1fd6a4",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "MissFortune": {
+    "w": 1496,
+    "h": 1600,
+    "face": [651, 492, 115],
+    "facing": "left",
+    "hue": "#ff6a2a",
+    "src": "s",
+    "cut": "b"
+  },
+  "Thresh": {
+    "w": 1570,
+    "h": 1600,
+    "face": [900, 508, 126],
+    "facing": "front",
+    "hue": "#1fe08a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Sivir": {
+    "w": 1600,
+    "h": 1360,
+    "face": [1049, 142, 90],
+    "facing": "front",
+    "hue": "#e0a92e",
+    "src": "s",
+    "cut": "b"
+  },
+  "Braum": {
+    "w": 1600,
+    "h": 1051,
+    "face": [1178, 199, 80],
+    "facing": "left",
+    "hue": "#3f7fe0",
+    "src": "s",
+    "cut": "b"
+  },
+  "Lulu": {
+    "w": 1033,
+    "h": 1600,
+    "face": [307, 755, 164],
+    "facing": "left",
+    "hue": "#8a4fd8",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Aatrox": {
+    "w": 1600,
+    "h": 1046,
+    "face": [1258, 588, 144],
+    "facing": "right",
+    "hue": "#e0283c",
+    "src": "s",
+    "cut": "tlb"
+  },
+  "Nocturne": {
+    "w": 1600,
+    "h": 838,
+    "face": [953, 482, 81],
+    "facing": "left",
+    "hue": "#5a5cff",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Xayah": {
+    "w": 1208,
+    "h": 1600,
+    "face": [700, 635, 135],
+    "facing": "right",
+    "hue": "#d4287a",
+    "src": "s",
+    "cut": "b"
+  },
+  "Swain": {
+    "w": 1600,
+    "h": 1335,
+    "face": [702, 198, 134],
+    "facing": "left",
+    "hue": "#e0233f",
+    "src": "s",
+    "cut": "b"
+  },
+  "Urgot": {
+    "w": 1431,
+    "h": 1404,
+    "face": [705, 258, 144],
+    "facing": "front",
+    "hue": "#7be03a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Karma": {
+    "w": 1518,
+    "h": 1335,
+    "face": [600, 465, 135],
+    "facing": "left",
+    "hue": "#22d3b4",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Volibear": {
+    "w": 1600,
+    "h": 1368,
+    "face": [401, 256, 176],
+    "facing": "left",
+    "hue": "#5fa8ff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Pyke": {
+    "w": 1600,
+    "h": 900,
+    "face": [759, 497, 131],
+    "facing": "front",
+    "hue": "#1fbf9a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Yunara": {
+    "w": 1600,
+    "h": 1260,
+    "face": [727, 297, 134],
+    "facing": "front",
+    "hue": "#7a4dff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Zyra": {
+    "w": 1600,
+    "h": 1258,
+    "face": [820, 513, 116],
+    "facing": "left",
+    "hue": "#c8274f",
+    "src": "s",
+    "cut": "b"
+  },
+  "Leona": {
+    "w": 1600,
+    "h": 946,
+    "face": [1083, 166, 66],
+    "facing": "left",
+    "hue": "#f0b030",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Shaco": {
+    "w": 1586,
+    "h": 1600,
+    "face": [846, 358, 111],
+    "facing": "left",
+    "hue": "#8b2be0",
+    "src": "s",
+    "cut": ""
+  },
+  "Zoe": {
+    "w": 1600,
+    "h": 1279,
+    "face": [997, 341, 142],
+    "facing": "front",
+    "hue": "#e23fb0",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Viktor": {
+    "w": 1600,
+    "h": 1223,
+    "face": [654, 186, 118],
+    "facing": "front",
+    "hue": "#5b7bff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Gnar": {
+    "w": 1600,
+    "h": 1349,
+    "face": [1050, 987, 214],
+    "facing": "front",
+    "hue": "#ff9a3c",
+    "src": "s",
+    "cut": "t"
+  },
+  "DrMundo": {
+    "w": 1600,
+    "h": 793,
+    "face": [824, 196, 111],
+    "facing": "front",
+    "hue": "#9a3fe0",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Rell": {
+    "w": 1600,
+    "h": 940,
+    "face": [754, 176, 60],
+    "facing": "right",
+    "hue": "#e0a83a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Diana": {
+    "w": 1225,
+    "h": 1600,
+    "face": [455, 591, 105],
+    "facing": "left",
+    "hue": "#8f9bff",
+    "src": "s",
+    "cut": ""
+  },
+  "Corki": {
+    "w": 1600,
+    "h": 1481,
+    "face": [679, 371, 145],
+    "facing": "front",
+    "hue": "#e0a13a",
+    "src": "s",
+    "cut": "r"
+  },
+  "Amumu": {
+    "w": 1600,
+    "h": 1163,
+    "face": [735, 406, 184],
+    "facing": "left",
+    "hue": "#3fbf6a",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Rumble": {
+    "w": 1600,
+    "h": 1258,
+    "face": [824, 413, 138],
+    "facing": "left",
+    "hue": "#e8442c",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Kassadin": {
+    "w": 1600,
+    "h": 782,
+    "face": [1094, 169, 92],
+    "facing": "front",
+    "hue": "#9a3cff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Orianna": {
+    "w": 1600,
+    "h": 1071,
+    "face": [1113, 150, 104],
+    "facing": "left",
+    "hue": "#5aa9ff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Kayn": {
+    "w": 1600,
+    "h": 990,
+    "face": [711, 411, 74],
+    "facing": "front",
+    "hue": "#d02a3a",
+    "src": "s",
+    "cut": "b"
+  },
+  "Janna": {
+    "w": 1600,
+    "h": 1191,
+    "face": [1362, 571, 110],
+    "facing": "left",
+    "hue": "#7fd8e8",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Kayle": {
+    "w": 1600,
+    "h": 898,
+    "face": [917, 380, 88],
+    "facing": "front",
+    "hue": "#f0c23c",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "XinZhao": {
+    "w": 1600,
+    "h": 846,
+    "face": [829, 192, 63],
+    "facing": "right",
+    "hue": "#6f7bff",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Quinn": {
+    "w": 1600,
+    "h": 1257,
+    "face": [832, 425, 78],
+    "facing": "left",
+    "hue": "#5a78ff",
+    "src": "s",
+    "cut": "t"
+  },
+  "Shen": {
+    "w": 1522,
+    "h": 1600,
+    "face": [852, 183, 149],
+    "facing": "left",
+    "hue": "#8a6bff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Milio": {
+    "w": 1600,
+    "h": 1186,
+    "face": [629, 351, 103],
+    "facing": "left",
+    "hue": "#ffab2e",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Illaoi": {
+    "w": 1600,
+    "h": 1220,
+    "face": [754, 79, 77],
+    "facing": "right",
+    "hue": "#2fe08a",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Sylas": {
+    "w": 1600,
+    "h": 1541,
+    "face": [903, 314, 145],
+    "facing": "front",
+    "hue": "#5b8cff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Maokai": {
+    "w": 1600,
+    "h": 1314,
+    "face": [960, 576, 119],
+    "facing": "left",
+    "hue": "#35c7d6",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Renata": {
+    "w": 1191,
+    "h": 1600,
+    "face": [325, 240, 118],
+    "facing": "right",
+    "hue": "#ff3fae",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Tryndamere": {
+    "w": 1600,
+    "h": 944,
+    "face": [1097, 227, 70],
+    "facing": "left",
+    "hue": "#35d0b0",
+    "src": "s",
+    "cut": "lrtb"
+  },
+  "Skarner": {
+    "w": 1600,
+    "h": 843,
+    "face": [824, 635, 108],
+    "facing": "front",
+    "hue": "#e0702e",
+    "src": "s",
+    "cut": "lrtb"
+  },
+  "KogMaw": {
+    "w": 1600,
+    "h": 1205,
+    "face": [794, 877, 236],
+    "facing": "left",
+    "hue": "#a6e22e",
+    "src": "s",
+    "cut": "rt"
+  },
+  "Fiddlesticks": {
+    "w": 1600,
+    "h": 1000,
+    "face": [798, 290, 81],
+    "facing": "left",
+    "hue": "#2fe07a",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Annie": {
+    "w": 1506,
+    "h": 1600,
+    "face": [797, 409, 208],
+    "facing": "left",
+    "hue": "#ff7a2e",
+    "src": "s",
+    "cut": "b"
+  },
+  "Ryze": {
+    "w": 1600,
+    "h": 1045,
+    "face": [1445, 330, 85],
+    "facing": "right",
+    "hue": "#6a5cff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Khazix": {
+    "w": 1600,
+    "h": 1160,
+    "face": [1112, 668, 95],
+    "facing": "left",
+    "hue": "#b23cf0",
+    "src": "s",
+    "cut": "t"
+  },
+  "Hecarim": {
+    "w": 1600,
+    "h": 1073,
+    "face": [1212, 154, 56],
+    "facing": "left",
+    "hue": "#2fe0b8",
+    "src": "s",
+    "cut": "t"
+  },
+  "Rengar": {
+    "w": 1600,
+    "h": 1111,
+    "face": [1001, 406, 125],
+    "facing": "right",
+    "hue": "#3fd6b4",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Galio": {
+    "w": 1600,
+    "h": 1115,
+    "face": [586, 135, 56],
+    "facing": "front",
+    "hue": "#d9b25a",
+    "src": "s",
+    "cut": "rt"
+  },
+  "Renekton": {
+    "w": 1600,
+    "h": 1275,
+    "face": [828, 311, 169],
+    "facing": "left",
+    "hue": "#d8a038",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Kled": {
+    "w": 1600,
+    "h": 956,
+    "face": [1300, 237, 101],
+    "facing": "front",
+    "hue": "#2fae8c",
+    "src": "s",
+    "cut": "ltb"
+  },
+  "Nautilus": {
+    "w": 1600,
+    "h": 907,
+    "face": [1107, 300, 166],
+    "facing": "left",
+    "hue": "#2fe0c0",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Syndra": {
+    "w": 1600,
+    "h": 1359,
+    "face": [537, 289, 83],
+    "facing": "left",
+    "hue": "#b46bff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Elise": {
+    "w": 1320,
+    "h": 1233,
+    "face": [666, 384, 96],
+    "facing": "front",
+    "hue": "#ff2f4f",
+    "src": "s",
+    "cut": "b"
+  },
+  "Jax": {
+    "w": 1600,
+    "h": 1042,
+    "face": [1184, 337, 76],
+    "facing": "left",
+    "hue": "#8a6bff",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Brand": {
+    "w": 1600,
+    "h": 1506,
+    "face": [1044, 362, 100],
+    "facing": "right",
+    "hue": "#ff8a1f",
+    "src": "s",
+    "cut": "b"
+  },
+  "Velkoz": {
+    "w": 1600,
+    "h": 930,
+    "face": [939, 392, 126],
+    "facing": "left",
+    "hue": "#e64bff",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Karthus": {
+    "w": 1600,
+    "h": 1113,
+    "face": [843, 285, 68],
+    "facing": "left",
+    "hue": "#2fd9c8",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Vladimir": {
+    "w": 1600,
+    "h": 1402,
+    "face": [1007, 280, 78],
+    "facing": "left",
+    "hue": "#e0142e",
+    "src": "s",
+    "cut": "trb"
+  },
+  "Shyvana": {
+    "w": 1600,
+    "h": 1466,
+    "face": [827, 274, 98],
+    "facing": "front",
+    "hue": "#ff7a2e",
+    "src": "s",
+    "cut": "b"
+  },
+  "Teemo": {
+    "w": 1600,
+    "h": 1039,
+    "face": [671, 356, 160],
+    "facing": "front",
+    "hue": "#b7d433",
+    "src": "s",
+    "cut": "t"
+  },
+  "Chogath": {
+    "w": 1600,
+    "h": 1464,
+    "face": [532, 448, 193],
+    "facing": "left",
+    "hue": "#e0407c",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Fiora": {
+    "w": 1600,
+    "h": 955,
+    "face": [1028, 108, 68],
+    "facing": "right",
+    "hue": "#e2447f",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Varus": {
+    "w": 1600,
+    "h": 1058,
+    "face": [769, 204, 91],
+    "facing": "front",
+    "hue": "#b03cff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Caitlyn": {
+    "w": 1600,
+    "h": 861,
+    "face": [1158, 219, 59],
+    "facing": "left",
+    "hue": "#7a5cff",
+    "src": "s",
+    "cut": "trb"
+  },
+  "Pantheon": {
+    "w": 1600,
+    "h": 882,
+    "face": [870, 219, 86],
+    "facing": "right",
+    "hue": "#ffc23d",
+    "src": "s",
+    "cut": "b"
+  },
+  "Lillia": {
+    "w": 1600,
+    "h": 1488,
+    "face": [836, 326, 104],
+    "facing": "right",
+    "hue": "#c46bff",
+    "src": "s",
+    "cut": "tb"
+  },
+  "TahmKench": {
+    "w": 1600,
+    "h": 1347,
+    "face": [895, 541, 357],
+    "facing": "left",
+    "hue": "#9bc53d",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Nunu": {
+    "w": 1600,
+    "h": 976,
+    "face": [1031, 421, 178],
+    "facing": "left",
+    "hue": "#4fb8ff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Lissandra": {
+    "w": 1517,
+    "h": 1600,
+    "face": [489, 322, 94],
+    "facing": "left",
+    "hue": "#5fc8ff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Yasuo": {
+    "w": 1600,
+    "h": 1244,
+    "face": [1036, 404, 83],
+    "facing": "left",
+    "hue": "#4a86f0",
+    "src": "s",
+    "cut": ""
+  },
+  "Akshan": {
+    "w": 1600,
+    "h": 1223,
+    "face": [1284, 645, 89],
+    "facing": "front",
+    "hue": "#f0a02e",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Camille": {
+    "w": 1600,
+    "h": 1083,
+    "face": [1521, 216, 76],
+    "facing": "right",
+    "hue": "#4fc3ff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Sion": {
+    "w": 1600,
+    "h": 925,
+    "face": [1064, 187, 73],
+    "facing": "left",
+    "hue": "#e0203a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Mel": {
+    "w": 1510,
+    "h": 1600,
+    "face": [832, 285, 120],
+    "facing": "right",
+    "hue": "#ffcf5a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Hwei": {
+    "w": 1600,
+    "h": 1461,
+    "face": [959, 310, 132],
+    "facing": "right",
+    "hue": "#20b8a6",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Sett": {
+    "w": 1600,
+    "h": 1536,
+    "face": [819, 200, 123],
+    "facing": "front",
+    "hue": "#e8a13c",
+    "src": "s",
+    "cut": "b"
+  },
+  "TwistedFate": {
+    "w": 1488,
+    "h": 1600,
+    "face": [949, 384, 102],
+    "facing": "left",
+    "hue": "#e0483e",
+    "src": "s",
+    "cut": "b"
+  },
+  "MonkeyKing": {
+    "w": 1530,
+    "h": 1600,
+    "face": [412, 423, 126],
+    "facing": "left",
+    "hue": "#e8632f",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Vi": {
+    "w": 1508,
+    "h": 1600,
+    "face": [643, 453, 69],
+    "facing": "front",
+    "hue": "#ff4f8b",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Talon": {
+    "w": 1600,
+    "h": 1330,
+    "face": [760, 485, 81],
+    "facing": "left",
+    "hue": "#7d5bd6",
+    "src": "s",
+    "cut": "tr"
+  },
+  "Seraphine": {
+    "w": 1600,
+    "h": 1382,
+    "face": [495, 245, 83],
+    "facing": "front",
+    "hue": "#ff7ac8",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Vex": {
+    "w": 1600,
+    "h": 1252,
+    "face": [1004, 418, 141],
+    "facing": "front",
+    "hue": "#8a5cf0",
+    "src": "s",
+    "cut": "t"
+  },
+  "Kalista": {
+    "w": 1600,
+    "h": 1095,
+    "face": [980, 252, 72],
+    "facing": "left",
+    "hue": "#2fd6c6",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Irelia": {
+    "w": 1600,
+    "h": 1327,
+    "face": [697, 154, 85],
+    "facing": "front",
+    "hue": "#e8476f",
+    "src": "s",
+    "cut": "t"
+  },
+  "Smolder": {
+    "w": 1600,
+    "h": 1432,
+    "face": [282, 442, 150],
+    "facing": "left",
+    "hue": "#f0603f",
+    "src": "s",
+    "cut": "b"
+  },
+  "Sona": {
+    "w": 1600,
+    "h": 1266,
+    "face": [858, 251, 81],
+    "facing": "left",
+    "hue": "#2fb6ff",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "JarvanIV": {
+    "w": 1600,
+    "h": 735,
+    "face": [1123, 242, 57],
+    "facing": "left",
+    "hue": "#ffb52e",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Garen": {
+    "w": 1600,
+    "h": 818,
+    "face": [1266, 334, 72],
+    "facing": "left",
+    "hue": "#4d7dff",
+    "src": "s",
+    "cut": "lt"
+  },
+  "Gragas": {
+    "w": 1600,
+    "h": 1421,
+    "face": [539, 407, 140],
+    "facing": "left",
+    "hue": "#c58bff",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Yorick": {
+    "w": 1600,
+    "h": 1345,
+    "face": [793, 158, 75],
+    "facing": "left",
+    "hue": "#5fd6b0",
+    "src": "s",
+    "cut": "trb"
+  },
+  "Singed": {
+    "w": 1600,
+    "h": 1042,
+    "face": [1120, 259, 73],
+    "facing": "left",
+    "hue": "#8fd63f",
+    "src": "s",
+    "cut": "trb"
+  },
+  "Aurora": {
+    "w": 1575,
+    "h": 1600,
+    "face": [744, 267, 97],
+    "facing": "left",
+    "hue": "#7cc4ff",
+    "src": "s",
+    "cut": "t"
+  },
+  "Heimerdinger": {
+    "w": 1600,
+    "h": 1402,
+    "face": [910, 622, 235],
+    "facing": "front",
+    "hue": "#ffc53d",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Leblanc": {
+    "w": 1600,
+    "h": 1266,
+    "face": [883, 231, 95],
+    "facing": "front",
+    "hue": "#e0354f",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Soraka": {
+    "w": 1600,
+    "h": 895,
+    "face": [803, 168, 59],
+    "facing": "left",
+    "hue": "#9a6bff",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Belveth": {
+    "w": 1600,
+    "h": 1433,
+    "face": [478, 170, 80],
+    "facing": "left",
+    "hue": "#c04bff",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Azir": {
+    "w": 1508,
+    "h": 1600,
+    "face": [981, 307, 92],
+    "facing": "left",
+    "hue": "#f0b82e",
+    "src": "s",
+    "cut": "b"
+  },
+  "Nasus": {
+    "w": 1600,
+    "h": 932,
+    "face": [1044, 246, 64],
+    "facing": "left",
+    "hue": "#45c8ff",
+    "src": "s",
+    "cut": "lt"
+  },
+  "Gwen": {
+    "w": 1600,
+    "h": 986,
+    "face": [836, 188, 55],
+    "facing": "front",
+    "hue": "#2fd0e8",
+    "src": "s",
+    "cut": "ltb"
+  },
+  "Kennen": {
+    "w": 1600,
+    "h": 1305,
+    "face": [945, 511, 151],
+    "facing": "right",
+    "hue": "#9a78ff",
+    "src": "s",
+    "cut": ""
+  },
+  "Nidalee": {
+    "w": 1600,
+    "h": 1167,
+    "face": [961, 288, 85],
+    "facing": "front",
+    "hue": "#4fd08a",
+    "src": "s",
+    "cut": ""
+  },
+  "Taric": {
+    "w": 1600,
+    "h": 999,
+    "face": [1335, 98, 75],
+    "facing": "right",
+    "hue": "#b05cf5",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Malphite": {
+    "w": 1600,
+    "h": 995,
+    "face": [978, 741, 97],
+    "facing": "left",
+    "hue": "#c98b74",
+    "src": "s",
+    "cut": "t"
+  },
+  "Morgana": {
+    "w": 1501,
+    "h": 1600,
+    "face": [654, 515, 83],
+    "facing": "left",
+    "hue": "#b431e6",
+    "src": "s",
+    "cut": "tr"
+  },
+  "Zaahen": {
+    "w": 1600,
+    "h": 944,
+    "face": [909, 147, 66],
+    "facing": "left",
+    "hue": "#e0453a",
+    "src": "s",
+    "cut": "lrtb"
+  },
+  "Ambessa": {
+    "w": 1374,
+    "h": 1600,
+    "face": [821, 153, 112],
+    "facing": "right",
+    "hue": "#d8283c",
+    "src": "s",
+    "cut": "b"
+  },
+  "Evelynn": {
+    "w": 1600,
+    "h": 797,
+    "face": [815, 197, 69],
+    "facing": "right",
+    "hue": "#ff3fbf",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Jayce": {
+    "w": 1600,
+    "h": 1276,
+    "face": [1086, 381, 71],
+    "facing": "left",
+    "hue": "#f2b23e",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Zilean": {
+    "w": 1600,
+    "h": 993,
+    "face": [954, 235, 64],
+    "facing": "left",
+    "hue": "#4fc3e8",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Mordekaiser": {
+    "w": 1600,
+    "h": 883,
+    "face": [809, 129, 71],
+    "facing": "right",
+    "hue": "#3fd9a4",
+    "src": "s",
+    "cut": "ltb"
+  },
+  "Nilah": {
+    "w": 1600,
+    "h": 1158,
+    "face": [877, 357, 68],
+    "facing": "left",
+    "hue": "#58c8f0",
+    "src": "s",
+    "cut": "t"
+  },
+  "Poppy": {
+    "w": 1600,
+    "h": 866,
+    "face": [1033, 231, 101],
+    "facing": "front",
+    "hue": "#4f8df0",
+    "src": "s",
+    "cut": "b"
+  },
+  "Neeko": {
+    "w": 1600,
+    "h": 1124,
+    "face": [666, 304, 108],
+    "facing": "left",
+    "hue": "#3fd6a0",
+    "src": "s",
+    "cut": "t"
+  },
+  "Rakan": {
+    "w": 1600,
+    "h": 1576,
+    "face": [361, 284, 123],
+    "facing": "left",
+    "hue": "#e8b04a",
+    "src": "s",
+    "cut": "rb"
+  },
+  "Nami": {
+    "w": 1600,
+    "h": 810,
+    "face": [1286, 282, 50],
+    "facing": "left",
+    "hue": "#2fd0e0",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Anivia": {
+    "w": 1600,
+    "h": 770,
+    "face": [795, 375, 58],
+    "facing": "left",
+    "hue": "#5fd8ff",
+    "src": "s",
+    "cut": "ltr"
+  },
+  "Kindred": {
+    "w": 1600,
+    "h": 1054,
+    "face": [792, 479, 92],
+    "facing": "right",
+    "hue": "#6fb0ff",
+    "src": "s",
+    "cut": "b"
+  },
+  "Ivern": {
+    "w": 1600,
+    "h": 876,
+    "face": [1049, 309, 182],
+    "facing": "right",
+    "hue": "#8fd23f",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Olaf": {
+    "w": 1600,
+    "h": 1006,
+    "face": [879, 279, 79],
+    "facing": "front",
+    "hue": "#f0922e",
+    "src": "s",
+    "cut": "rb"
+  },
+  "RekSai": {
+    "w": 1600,
+    "h": 1200,
+    "face": [550, 350, 175],
+    "facing": "left",
+    "hue": "#b03fe0",
+    "src": "s",
+    "cut": "b"
+  },
+  "Naafiri": {
+    "w": 1600,
+    "h": 1232,
+    "face": [371, 567, 129],
+    "facing": "left",
+    "hue": "#d8364a",
+    "src": "s",
+    "cut": "tb"
+  },
+  "Alistar": {
+    "w": 1600,
+    "h": 1215,
+    "face": [764, 529, 161],
+    "facing": "left",
+    "hue": "#8a5cff",
+    "src": "s",
+    "cut": "rtb"
+  },
+  "Riven": {
+    "w": 1600,
+    "h": 1115,
+    "face": [1205, 269, 64],
+    "facing": "left",
+    "hue": "#3fe08a",
+    "src": "s",
+    "cut": "b"
+  },
+  "Locke": {
+    "w": 1600,
+    "h": 1261,
+    "face": [902, 158, 118],
+    "facing": "left",
+    "hue": "#4f6cf5",
+    "src": "s",
+    "cut": "b"
+  },
+  "Udyr": {
+    "w": 1600,
+    "h": 1349,
+    "face": [931, 191, 94],
+    "facing": "right",
+    "hue": "#3f9ff0",
+    "src": "s",
+    "cut": "b"
+  },
+  "Bard": {
+    "w": 1600,
+    "h": 1090,
+    "face": [918, 280, 71],
+    "facing": "front",
+    "hue": "#f0b33a",
+    "src": "s",
+    "cut": "b"
+  }
+}

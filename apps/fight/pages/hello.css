@@ -1,0 +1,253 @@
+/* The first visit: your poster is printed, then it hangs. Only transform and opacity move. */
+.hl {
+  position: relative;
+  height: calc(100dvh - 60px - 62px);
+  min-height: 540px;
+  overflow: hidden;
+  background: #17120f;
+}
+.hl:not(.hl-go, .hl-end) .hl-sheet {
+  visibility: hidden;
+}
+.hl-wall {
+  opacity: 0;
+}
+.hl-end .hl-wall {
+  opacity: 1;
+}
+.hl-sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.hl-end .hl-sheet {
+  transform: translate(var(--x), var(--y)) scale(var(--k)) rotate(-1.5deg);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8);
+}
+.hl-wipe {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.hl-wiped {
+  position: absolute;
+  inset: 0;
+}
+.hl-roller {
+  left: -20px !important;
+  top: -20px !important;
+  visibility: hidden;
+}
+.hl-new {
+  position: absolute !important;
+  visibility: hidden;
+}
+.hl-name {
+  z-index: 3;
+}
+.hl-stick {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  z-index: 4;
+}
+.hl-tape {
+  padding: 12px 16px 10px;
+}
+.hl-skip {
+  position: absolute;
+  right: 20px;
+  top: 18px;
+  z-index: 6;
+  padding: 12px 16px 11px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 17px / 1 Arc;
+}
+.hl-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 26px 4vw 28px;
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(101%);
+  visibility: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 44px;
+  align-items: center;
+}
+.hl-end .hl-foot {
+  transform: none;
+  visibility: visible;
+}
+.hl-foot p {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.38;
+  margin-top: 16px;
+  max-width: 44em;
+  text-wrap: pretty;
+}
+.hl-do {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 470px;
+}
+.hl-do .btn:not(.gold) {
+  background: #2f282b;
+}
+.hl-do .btn:not(.gold):hover {
+  background: var(--paper);
+}
+.hl-do .btn.gold {
+  flex: 1 1 100%;
+  min-height: 60px;
+  font-size: 20px;
+}
+.hl-do .btn {
+  flex: 1 1 auto;
+}
+.hl-not {
+  min-height: 44px;
+  padding: 0 12px;
+  font: 800 17px / 1 Arc;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.hl-not:hover {
+  color: var(--gold);
+}
+.hl-foot :focus-visible {
+  outline: 4px solid var(--paper);
+  outline-offset: 3px;
+}
+.hl-foot .gold:focus:not(:focus-visible) {
+  outline: 0;
+}
+@media (max-width: 760px) {
+  .hl {
+    height: calc(100dvh - 52px - 60px);
+  }
+  .hl-foot {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 16px 18px;
+    gap: 14px;
+  }
+  .hl-foot p {
+    font-size: 17px;
+    margin-top: 12px;
+  }
+  .hl-do {
+    max-width: none;
+    justify-content: flex-start;
+  }
+  .hl-do .btn.gold {
+    min-height: 54px;
+    font-size: 18px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .hl-skip {
+    right: 12px;
+    top: 12px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hl-go .hl-wipe {
+    animation: hl-w 0.9s cubic-bezier(0.45, 0.05, 0.4, 1) 0.28s backwards;
+  }
+  .hl-go .hl-wiped {
+    animation: hl-i 0.9s cubic-bezier(0.45, 0.05, 0.4, 1) 0.28s backwards;
+  }
+  .hl-go .hl-roller {
+    visibility: visible;
+    animation: hl-r 0.9s cubic-bezier(0.45, 0.05, 0.4, 1) 0.28s both;
+  }
+  .hl-go .hl-new {
+    visibility: visible;
+    animation: slam 0.26s cubic-bezier(0.2, 0.85, 0.3, 1.12) backwards;
+  }
+  .hl-go .hl-man {
+    animation: hl-man 0.34s cubic-bezier(0.2, 0.85, 0.3, 1.08) 1.1s backwards;
+  }
+  .hl-go .hl-name {
+    animation: slam 0.32s cubic-bezier(0.2, 0.85, 0.3, 1.12) 1.62s backwards;
+  }
+  .hl-go .hl-tape {
+    animation: slam 0.28s cubic-bezier(0.2, 0.85, 0.3, 1.15) var(--d) backwards;
+  }
+  .hl-go .hl-sheet {
+    animation:
+      shake 0.3s linear 1.28s,
+      shake 0.3s linear 1.8s;
+  }
+  .hl-skip {
+    animation: hl-in 0.3s linear 0.9s backwards;
+  }
+  .hl-sheet {
+    transition: transform 0.6s cubic-bezier(0.6, 0.02, 0.2, 1);
+  }
+  .hl-wall {
+    transition: opacity 0.3s;
+  }
+  .hl-foot {
+    transition:
+      transform 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) 0.4s,
+      visibility 0s 0.4s;
+  }
+}
+@keyframes hl-w {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes hl-i {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes hl-r {
+  0% {
+    transform: translateX(-160px);
+  }
+  100% {
+    transform: translateX(calc(100vw + 60px));
+  }
+}
+@keyframes hl-man {
+  0% {
+    transform: translateX(70%) scale(1.15);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes hl-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}

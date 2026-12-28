@@ -69,6 +69,7 @@ function links(expanded: string | null): StatsLinks {
     showAll: (id) => `/g/x/stats?all=${id}#${id}`,
     showFewer: (id) => `/g/x/stats#${id}`,
     expanded,
+    lanes: null,
     roasts: false,
   };
 }

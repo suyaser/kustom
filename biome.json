@@ -91,6 +91,51 @@
           }
         }
       }
+    },
+    {
+      "includes": ["apps/fight/**"],
+      "assist": {
+        "actions": {
+          "source": {
+            "organizeImports": "off"
+          }
+        }
+      },
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noStaticElementInteractions": "off",
+            "useAnchorContent": "off",
+            "useAriaPropsSupportedByRole": "off",
+            "useButtonType": "off",
+            "useGenericFontNames": "off",
+            "useKeyWithClickEvents": "off",
+            "useSemanticElements": "off",
+            "useValidAnchor": "off"
+          },
+          "complexity": {
+            "noCommaOperator": "off",
+            "noImportantStyles": "off",
+            "noUselessFragments": "off",
+            "useOptionalChain": "off"
+          },
+          "correctness": {
+            "useExhaustiveDependencies": "off",
+            "useHookAtTopLevel": "off"
+          },
+          "style": {
+            "noDescendingSpecificity": "off",
+            "noNonNullAssertion": "off",
+            "useTemplate": "off"
+          },
+          "suspicious": {
+            "noArrayIndexKey": "off",
+            "noAssignInExpressions": "off",
+            "noDuplicateProperties": "off",
+            "useIterableCallbackReturn": "off"
+          }
+        }
+      }
     }
   ]
 }

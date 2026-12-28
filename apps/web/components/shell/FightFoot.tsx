@@ -12,19 +12,19 @@ import {
 } from '@/lib/skin/copy';
 import { KUSTOM_PAGES } from '@/lib/skin/places';
 import { STATS_LABEL } from '@/lib/stats/copy';
-import { RiotNotice } from './RiotNotice';
+import { FightNotice } from './FightNotice';
 
 const BASE = `/g/${ORIGINAL_GROUP.slug}`;
 
 /**
  * The foot of the group's front page: Riot's notice, the host's two pages for a host, and every page that
- * is not one of the six places. `Mode` is a plain link so it opens as the page: a soft navigation would lay
+ * is not one of the seven places. `Mode` is a plain link so it opens as the page: a soft navigation would lay
  * it over this one (`@panel/(.)mode`).
  */
 export function FightFoot({ isAdmin }: { isAdmin: boolean }) {
   return (
     <footer className="skin-foot">
-      <RiotNotice />
+      <FightNotice />
       <div className="skin-foot-links">
         {isAdmin ? (
           <nav aria-label={HOST_LABEL} className="skin-host">

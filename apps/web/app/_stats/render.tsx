@@ -3,10 +3,11 @@ import { WINDOW_LABELS } from '@/lib/board/copy';
 import { windowHref as boardWindowHref } from '@/lib/board/window';
 import { GAMES_MODE_LABELS } from '@/lib/games/copy';
 import { gamesListHref } from '@/lib/games/filters';
-import type { PageGroup } from '@/lib/groups/pageGroup';
+import { isOriginalGroup, type PageGroup } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
 import { groupBase, groupHref } from '@/lib/nav';
 import { groupPageTitle } from '@/lib/og/titles';
+import { CLASSIC_PARAM, PLACES } from '@/lib/skin/places';
 import { cachedStatsSegment, statsCacheKey } from '@/lib/stats/cached';
 import { SEGMENT_LABELS, STATS_LABEL, type StatsSegment } from '@/lib/stats/copy';
 import { NO_RECORDS_YET, RECORD_BEFORE, RECORD_NEXT } from '@/lib/stats/funCopy';
@@ -58,7 +59,7 @@ export async function statsMetadata(segment: StatsSegment, props: StatsRouteProp
   return { title: groupPageTitle(group, ...parts, SEGMENT_LABELS[segment], STATS_LABEL) };
 }
 
-function statsLinks(group: PageGroup, base: string, state: StatsUrlState): StatsLinks {
+function statsLinks(group: PageGroup, base: string, state: StatsUrlState, classic: boolean): StatsLinks {
   const gamesBase = groupHref(group, { page: 'games' }) ?? `${groupBase(group)}/games`;
   return {
     // The window follows you onto the player page (M14.42, scene-walk gap 13).
@@ -78,6 +79,7 @@ function statsLinks(group: PageGroup, base: string, state: StatsUrlState): Stats
     showAll: (listId) => showAllHref(base, state, listId),
     showFewer: (listId) => showFewerHref(base, state, listId),
     expanded: state.all,
+    lanes: isOriginalGroup(group) && !classic ? PLACES.lanes : null,
     roasts: groupHasRoasts(group),
   };
 }
@@ -85,8 +87,9 @@ function statsLinks(group: PageGroup, base: string, state: StatsUrlState): Stats
 export async function renderStatsSegment(segment: StatsSegment, props: StatsRouteProps) {
   const group = await requirePageGroup((await props.params).slug);
   const base = groupHref(group, { page: 'stats' }) ?? `${groupBase(group)}/stats`;
-  const state = parseStatsParams(segment, await props.searchParams);
-  const links = statsLinks(group, base, state);
+  const query = await props.searchParams;
+  const state = parseStatsParams(segment, query);
+  const links = statsLinks(group, base, state, query[CLASSIC_PARAM] === '1');
   const key = { groupId: group.id, window: state.window, timeZone: nightTimeZone() };
   const frame = {
     segment,

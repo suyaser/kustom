@@ -1,0 +1,200 @@
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--ink);
+}
+.who h2 {
+  font: 900 34px / 0.9 Any;
+  font-stretch: 88%;
+}
+.who p {
+  font: 600 16px / 1.35 Arc;
+}
+.who input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  background: #fff;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  font: 700 17px / 1 Arc;
+}
+.who input::placeholder {
+  color: #5d544c;
+  opacity: 1;
+}
+.who ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.who li button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 10px 5px 6px;
+  background: var(--paper);
+  text-align: left;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.12s,
+    background 0.12s;
+}
+.who li b {
+  flex: 1 1 0;
+  min-width: 0;
+  font: 800 17px / 1.3 Arc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.who li button:hover,
+.who li button[aria-pressed="true"] {
+  background: var(--gold);
+}
+.who li button:active {
+  transform: scale(0.97);
+}
+.who-more {
+  align-self: start;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 16px / 1 Arc;
+}
+.who-more:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+.who button:focus-visible,
+.who input:focus-visible,
+.who-you button:focus-visible {
+  outline: 3px solid #1673ff;
+  outline-offset: 2px;
+}
+.who-you {
+  font: 600 15px / 1.4 Arc;
+}
+.who-you button {
+  min-height: 32px;
+  margin-left: 8px;
+  font: 800 15px / 1.2 Arc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .who li button {
+    transition: none;
+  }
+}
+.who-sheet {
+  z-index: 90;
+  background: rgba(13, 11, 12, 0.86);
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: text;
+}
+.who-sheet.corner {
+  position: absolute;
+  inset: 0;
+  contain: none;
+  background: #e9dcc0;
+}
+.who-sheet.page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.who-paper {
+  position: relative;
+  padding: 16px 14px 20px;
+  background: #e9dcc0;
+}
+.who-sheet.page .who-paper {
+  width: min(760px, 100%);
+  padding: 28px 28px 32px;
+}
+.who-sheet .who-x {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 800 16px / 1 Arc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  z-index: 2;
+}
+@media (max-width: 760px) {
+  .who-sheet.page {
+    padding: 12px;
+  }
+  .who-sheet.page .who-paper {
+    padding: 22px 14px 24px;
+  }
+}
+.who-hi {
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px 9px 10px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 600 17px / 1.25 Arc;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  animation: who-hi 0.28s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.who-hi b {
+  font-weight: 900;
+}
+.who-hi .face {
+  flex: none;
+}
+.who-hi button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 6px;
+  font: 800 16px / 1 Arc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.who-hi.on-page {
+  position: fixed;
+  right: 0;
+  top: 60px;
+  max-width: min(560px, 100%);
+}
+.who-hi.on-window {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  font-size: 16px;
+}
+@keyframes who-hi {
+  from {
+    transform: translateY(-110%);
+  }
+}
+@media (max-width: 760px) {
+  .who-hi.on-page {
+    left: 0;
+    top: 52px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .who-hi {
+    animation: none;
+  }
+}

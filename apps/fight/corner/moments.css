@@ -1,0 +1,612 @@
+/* The moments of the window: the door, the draw, the teams, the result, a quiet evening, and the line on top of the picks.
+   Prefix cm-. Everything that moves is a finished picture and moves with transform only. */
+.cm-fit {
+  position: relative;
+  display: block;
+  flex: none;
+  font-family: Arc;
+  line-height: 1.12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.cm-light .cm-gold.line,
+.cm-gold,
+.cm-gold.line {
+  color: var(--gold);
+}
+.cm-lines {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  text-align: left;
+}
+.cm-light,
+.cm-light .line {
+  color: var(--paper);
+}
+/* on top of the picks */
+.corner button.cm-strip {
+  position: relative;
+  z-index: 12;
+  display: block;
+  color: var(--ink);
+  text-align: left;
+  overflow: visible;
+}
+.cm-strip svg {
+  position: absolute;
+  right: 13px;
+  top: 13px;
+}
+.cm-strip .cm-num {
+  position: absolute !important;
+}
+.cm-strip .cm-lines {
+  gap: 1px;
+  bottom: 3px;
+}
+.cm-strip.cm-draws .cm-lines {
+  gap: 5px;
+  top: 5px;
+  bottom: 2px;
+}
+.cm-draws .cm-shine {
+  left: 58px;
+  inset-block: 0 3px;
+}
+.cm-strip:hover svg {
+  transform: translateX(3px);
+}
+.cm-strip:active .cm-lines {
+  transform: translateY(1px);
+}
+/* a person on a strip of paper */
+.cm-plate {
+  position: absolute;
+}
+.cm-words {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.cm-words.cm-light {
+  color: var(--paper);
+}
+.cm-has {
+  position: absolute;
+  z-index: 3;
+  display: block;
+}
+.cm-you {
+  position: absolute;
+  z-index: 4;
+  padding: 4px 6px 3px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 800 14px / 1 Arc;
+  rotate: -4deg;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+}
+/* the sign of a dominator, stuck on the edge of the paper their name is on */
+.cm-dom {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  rotate: -7deg;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+}
+.cm-paper {
+  position: absolute;
+}
+.cm-paper > .cm-lines {
+  padding-top: 4px;
+}
+.cm-floor {
+  z-index: 30;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cm-strip .cm-lines .cm-fit {
+    animation: cm-say 0.22s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+}
+@keyframes cm-say {
+  0% {
+    transform: translateX(10px);
+    opacity: 0;
+  }
+}
+/* the card */
+.cm-scene {
+  background: #171213;
+}
+.cm-main {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  overflow: hidden;
+}
+.cm-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  overflow: hidden;
+}
+.cm-lane {
+  position: absolute;
+  z-index: 12;
+  top: -3px;
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 8px 8px;
+  rotate: -1.4deg;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+.cm-you-big {
+  font-size: 18px;
+  padding: 6px 9px 5px;
+  z-index: 11;
+}
+.cm-head {
+  position: absolute !important;
+}
+.cm-plays {
+  position: absolute;
+  left: 0;
+  right: 0;
+  color: var(--paper);
+  z-index: 3;
+}
+.cm-plays-l {
+  position: absolute;
+  left: 14px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--gold);
+}
+.cm-play {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cm-play > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.cm-play .face {
+  flex: none;
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 2px 5px rgba(0, 0, 0, 0.6);
+}
+.cm-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.corner button.cm-press {
+  position: absolute;
+  top: 0;
+  display: block;
+}
+.cm-press > .cm-plate {
+  left: 0;
+  top: 0;
+}
+.cm-press:hover {
+  z-index: 5;
+}
+.cm-press:hover > .cm-plate,
+.cm-press[data-said] > .cm-plate {
+  transform: translateY(-2px);
+}
+.cm-press[data-said] {
+  z-index: 6;
+  outline: 3px solid var(--gold);
+  outline-offset: 1px;
+}
+.cm-mid {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--paper);
+  text-align: center;
+  pointer-events: none;
+}
+.cm-col {
+  position: absolute;
+  top: 0;
+}
+.cm-q {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #cfc4b2;
+  font-family: Arc;
+  font-weight: 800;
+  line-height: 1;
+}
+.cm-spine,
+.cm-under {
+  font-style: normal;
+}
+.cm-spine {
+  position: absolute;
+  bottom: 10px;
+  transform: rotate(-90deg);
+  transform-origin: 0 100%;
+  background: var(--ink);
+  color: var(--paper);
+  z-index: 3;
+}
+.cm-under {
+  position: absolute;
+  background: var(--ink);
+  color: var(--paper);
+  z-index: 3;
+  rotate: -1.5deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cm-in-l {
+    animation: cm-in-l 0.34s cubic-bezier(0.2, 0.85, 0.3, 1.05) backwards;
+  }
+  .cm-in-r {
+    animation: cm-in-r 0.34s cubic-bezier(0.2, 0.85, 0.3, 1.05) backwards;
+  }
+  .cm-up {
+    animation: cm-up 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) var(--d, 0s) backwards;
+  }
+  .cm-jolt {
+    animation: cr-jolt 0.32s linear 0.1s;
+  }
+}
+@keyframes cm-in-l {
+  0% {
+    transform: translateX(-108%) rotate(-3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cm-in-r {
+  0% {
+    transform: translateX(108%) rotate(3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cm-up {
+  0% {
+    transform: translateY(26px);
+    opacity: 0;
+  }
+}
+/* the door */
+.cm-count {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 8;
+}
+.corner button.cm-press.cm-wait {
+  visibility: hidden;
+}
+.cm-empty {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 14px;
+  border: 2px dashed rgba(255, 248, 230, 0.34);
+  color: #e9dfcd;
+}
+.corner button.cm-that {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  margin-top: -19px;
+  height: 42px;
+  padding: 0;
+  background: var(--gold);
+  color: var(--ink);
+  font: 800 16px / 1 Arc;
+  text-align: center;
+}
+.corner button.cm-that:hover {
+  background: var(--paper);
+}
+/* the host's press: a whole sheet of gold, and the light runs over it now and then */
+.corner button.cm-call {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  z-index: 31;
+  display: block;
+  color: var(--ink);
+  text-align: center;
+  overflow: visible;
+}
+.cm-call .cm-lines {
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.cm-call:active .cm-lines {
+  transform: translateY(2px);
+}
+.cm-call[disabled] {
+  cursor: progress;
+}
+.cm-call .cm-lines .line {
+  width: 100%;
+}
+.cm-shine {
+  position: absolute;
+  inset: 4px 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cm-shine i {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 26%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.75),
+    rgba(255, 255, 255, 0)
+  );
+  transform: translateX(-140%) skewX(-18deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cm-shine i {
+    animation: cm-shine 2.8s cubic-bezier(0.4, 0, 0.3, 1) 0.5s infinite;
+  }
+}
+@keyframes cm-shine {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translateX(520%) skewX(-18deg);
+  }
+}
+/* the result */
+.corner button.cm-whole {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cm-result .cm-gone {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cm-gone > div {
+  display: flex;
+}
+.cm-gone .face {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 2px 5px rgba(0, 0, 0, 0.6);
+  filter: grayscale(0.55);
+}
+.corner button.cm-go {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--gold);
+  color: var(--ink);
+  z-index: 9;
+}
+.cm-go:hover {
+  background: var(--paper);
+}
+.cm-go .cm-fit {
+  text-align: center;
+}
+/* a title went to somebody else in this round */
+.cm-newdom {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--paper);
+}
+/* a quiet evening */
+.corner button.cm-poster {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100%;
+  display: block;
+  overflow: hidden;
+}
+.cm-rounds {
+  display: flex;
+  justify-content: flex-start;
+}
+.cm-rounds i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  color: var(--ink);
+}
+.cm-rounds i.blue {
+  background: linear-gradient(180deg, #6cecff, #1fa2ff);
+}
+.cm-rounds i.red {
+  background: linear-gradient(180deg, #ffb52e, #ff5a1f);
+}
+.cm-rounds b {
+  font: 800 17px / 1 Arc;
+}
+.cm-photo {
+  position: absolute;
+  z-index: 2;
+  box-shadow:
+    0 0 0 4px var(--paper),
+    0 5px 10px rgba(0, 0, 0, 0.55);
+}
+.cm-photo .face {
+  display: block;
+}
+.cr-q-tag.cm-q-tag {
+  left: auto;
+  right: 8px;
+  top: 10px;
+  max-width: 50%;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.15;
+  rotate: 1.5deg;
+  z-index: 3;
+}
+.cm-tag {
+  position: absolute;
+  z-index: 4;
+  top: -12px;
+  padding: 3px 6px 2px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 14px / 1 Arc;
+  rotate: -2deg;
+}
+/* which lane is yours */
+.cm-asks {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  background: var(--ink);
+}
+.corner button.cm-asks-say {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 8px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  border-left: 8px solid #2f8bff;
+}
+.corner button.cm-asks-say.red {
+  border-left-color: var(--r3);
+}
+.corner .ask-lanes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 3px;
+  padding: 3px 3px 4px;
+}
+.corner .ask-lanes button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 39px;
+  background: #3a322e;
+  color: var(--paper);
+  font: 800 16px / 1 Arc;
+  font-stretch: 78%;
+  text-align: center;
+}
+.corner .ask-lanes button:hover {
+  background: #574b44;
+}
+.corner .ask-lanes .guess {
+  background: var(--gold);
+  color: var(--ink);
+}
+.corner .ask-lanes .guess:hover {
+  background: var(--paper);
+}
+.corner .ask-lanes .taken {
+  color: #a0968c;
+}
+.corner .ask-lanes i {
+  font-style: normal;
+}
+.corner .ask-lanes[data-done] button {
+  background: #241f1d;
+  color: #a0968c;
+}
+.corner .ask-lanes[data-done] button[data-now] {
+  background: var(--gold);
+  color: var(--ink);
+}
+.corner .ask-lanes [data-now] i {
+  display: none;
+}
+/* the two of the top fight can be pressed too */
+.corner button.cm-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 10;
+  background: none;
+}
+.cm-half[data-said] {
+  outline: 4px solid var(--gold);
+  outline-offset: -4px;
+}
+.corner button.cm-hostdraw {
+  position: absolute;
+  top: 8px;
+  z-index: 13;
+  padding: 8px 10px 7px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 800 15px / 1 Arc;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.corner button.cm-hostdraw:hover {
+  background: var(--paper);
+}

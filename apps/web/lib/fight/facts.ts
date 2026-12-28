@@ -13,6 +13,7 @@ import { isRemake } from '../games/remake';
 import type { HistorySeat } from '../games/types';
 import { historyGameOf } from '../games/view';
 import type { PageGroup } from '../groups/pageGroup';
+import { gameScores } from '../ingest/fold';
 import { LANE_ORDER } from '../laneOrder';
 import { printedName } from '../names/distinct';
 import { loadRosterLabels, type NameLabels } from '../names/roster';
@@ -29,9 +30,9 @@ import { nightTimeZone } from '../tonight/night';
  * browser, never here.
  *
  * No number is made here. Every one is what the game page and the Board already print, by the same functions:
- * `historyGameOf` (lanes, MVP and ACE), `displayDelta` (the change), `playedOddsOf` through the stats loader
- * (blue's chance), `loadBoard` (Rating, place, won, lost), `nightStart` (which night). Anon key only, the same
- * answer for every viewer, and no Discord id, tag line or e-mail in it.
+ * `historyGameOf` (lanes, MVP and ACE), `gameScores` (who played how well), `displayDelta` (the change),
+ * `playedOddsOf` through the stats loader (blue's chance), `loadBoard` (Rating, place, won, lost), `nightStart`
+ * (which night). Anon key only, the same answer for every viewer, and no Discord id, tag line or e-mail in it.
  *
  * Left out: ARAM, a remake (it has no result) and anything that was not five against five.
  */
@@ -53,6 +54,11 @@ export type PackedRow = [
   change: number | null,
   /** 1 MVP, 2 ACE. */
   mark: 0 | 1 | 2,
+  /**
+   * The performance score the MVP is picked by, times 10,000: which of the two in a lane played better. `null`
+   * when the page does not know the lane, or the round has no numbers for it.
+   */
+  score: number | null,
 ];
 
 /** Rating, place, won and lost as on the Board; no place while settling. */
@@ -97,7 +103,7 @@ export interface Packed {
 
 const ABOUT = 'Packed. Do not read this by hand: import facts.ts, it unpacks it.';
 const ROW =
-  'player, side 0 blue 1 red, lane 0 to 4 or -1 unknown, champion, kills, deaths, assists, damage, gold, cs, vision, rating change, 1 MVP 2 ACE';
+  'player, side 0 blue 1 red, lane 0 to 4 or -1 unknown, champion, kills, deaths, assists, damage, gold, cs, vision, rating change, 1 MVP 2 ACE, performance score times 10000';
 
 const CUT =
   'Ahri Akali Amumu Aphelios Ashe AurelionSol Braum Briar Corki Darius Diana DrMundo Ekko Ezreal Fizz Gangplank Gnar Janna Jhin Jinx Kaisa Karma Kassadin Katarina Kayle Kayn KSante Leona Lulu Lux Malzahar MissFortune Nocturne Orianna Pyke Qiyana Rell Rumble Samira Shaco Sivir Swain Thresh Trundle Twitch Urgot Viego Viktor Volibear Warwick Xayah Xerath Yunara Yuumi Zac Zed Zeri Ziggs Zoe Zyra'.split(
@@ -111,7 +117,7 @@ const FULL_NAMES: Readonly<Record<string, string>> = { Nunu: 'Nunu & Willump' };
 const REVALIDATE_S = 120;
 
 const cachedFacts = cachedRead(
-  'fight-facts-v3',
+  'fight-facts-v4',
   (groupId: string, timeZone: string) => readFightFacts(createPublicClient(), groupId, timeZone),
   {
     tags: (groupId) => [
@@ -182,6 +188,7 @@ export function packFightFacts({
   const rounds = fights.map((game): PackedRound => {
     const card = historyGameOf(game, roster, null, timeZone, { award: true });
     const rows = new Map(game.rows.map((row) => [row.puuid, row]));
+    const scores = scoresOf(game, [...card.blue.seats, ...card.red.seats]);
     const pack =
       (side: 0 | 1) =>
       (seat: HistorySeat): PackedRow => {
@@ -200,6 +207,7 @@ export function packFightFacts({
           seat.vision,
           changeOf(row),
           seat.award === 'mvp' ? 1 : seat.award === 'ace' ? 2 : 0,
+          scores.get(seat.puuid) ?? null,
         ];
       };
     const round: PackedRound = [
@@ -227,6 +235,22 @@ function isFight(game: StatsGame): boolean {
     !isRemake(game.durationS) &&
     game.rows.length === 10 &&
     game.rows.filter((row) => row.side === 100).length === 5
+  );
+}
+
+/**
+ * The performance score of everybody whose lane the page prints, times 10,000: the same function and the same
+ * numbers that name the MVP. A score is somebody's own line against the best of the ten, weighed by their own
+ * lane and by nobody else's. So one unknown lane does not cost the other nine theirs: it goes in under a
+ * stand-in, and its own score is left out.
+ */
+function scoresOf(game: StatsGame, seats: readonly HistorySeat[]): ReadonlyMap<string, number> {
+  const lanes = new Map(seats.map((seat) => [seat.puuid, seat.role]));
+  const scores = gameScores(game.rows.map((row) => ({ ...row, role: lanes.get(row.puuid) ?? 'mid' })));
+  return new Map(
+    (scores ?? [])
+      .filter(({ puuid }) => (lanes.get(puuid) ?? null) !== null)
+      .map(({ puuid, score }) => [puuid, Math.round(score * 10_000)]),
   );
 }
 

@@ -1,0 +1,51 @@
+/* the switch for the sound: gold as long as it takes a press to hear anything */
+.bar-sound {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.bar-sound svg {
+  flex: none;
+}
+.bar-sound.ask {
+  color: var(--gold);
+}
+.bar-sound.ask:hover {
+  color: var(--paper);
+}
+@media (max-width: 760px) {
+  .bar .bar-sound {
+    padding: 0 10px;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .bar-sound span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.corner .cr-mute {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  z-index: 50;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  color: var(--paper);
+  opacity: 0.7;
+}
+.corner .cr-mute:hover {
+  opacity: 1;
+}
+.corner .cr-mute.ask {
+  color: var(--gold);
+  opacity: 1;
+}
+.corner .cr-foot {
+  padding-right: 58px;
+}

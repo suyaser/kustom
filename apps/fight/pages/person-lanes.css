@@ -1,0 +1,269 @@
+/* How somebody stands in each lane (person-lanes.tsx): the lane they are best in is the poster, the others are pasted on beside it. */
+.pl {
+  position: relative;
+  color: var(--ink);
+}
+.pl a {
+  color: inherit;
+  text-decoration: none;
+}
+.pl .btn {
+  color: var(--ink);
+}
+.pl-stage {
+  position: relative;
+}
+.pl-stage > .dom-mark,
+.pl-stage > .ft-place {
+  position: absolute;
+}
+.pl-stage > .pl-tag {
+  position: absolute;
+  left: 34px;
+  top: 26px;
+  font-size: 17px;
+}
+.pl-strip {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  font-weight: inherit;
+  pointer-events: none;
+}
+.pl-go {
+  position: absolute;
+  left: 34px;
+}
+.pl-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  padding: 26px 0 40px;
+}
+.pl-under {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 6px 14px 74px 4%;
+}
+.pl .ft-leaf-in {
+  padding: 20px 26px 22px;
+}
+/* the others on somebody's page */
+.pl-other {
+  display: block;
+}
+.pl-other:nth-child(even) {
+  align-self: flex-end;
+}
+.pl-other .ft-leaf-in {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 14px 20px 15px 16px;
+}
+.pl .ft-photo {
+  flex: none;
+}
+.pl-other.top .ft-leaf-in {
+  gap: 36px;
+}
+.pl-other .ft-photo {
+  rotate: -2deg;
+}
+.pl-other .ft-photo .dom-mark {
+  position: absolute;
+  right: -20px;
+  bottom: -14px;
+}
+.pl-other:hover .ft-photo {
+  rotate: 1deg;
+}
+.pl-other:hover .line {
+  text-decoration: underline;
+  text-decoration-thickness: 4px;
+  text-underline-offset: 6px;
+}
+.pl-words {
+  min-width: 0;
+}
+.pl-words > span {
+  display: block;
+  font: 650 18px / 1.3 Arc;
+  margin-top: 8px;
+  text-wrap: pretty;
+}
+.pl-words > span + span {
+  margin-top: 1px;
+}
+/* the own page */
+.pl-next {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.pl-next a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 7px 0;
+  font: 600 18px / 1.3 Arc;
+}
+.pl-next b {
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+.pl-next li + li a {
+  border-top: 2px solid rgba(13, 11, 12, 0.14);
+}
+.pl-next.slim a {
+  gap: 10px;
+  font-size: 17px;
+}
+.pl-next.slim b {
+  font-stretch: 92%;
+}
+.pl-next a:hover b,
+.pl-tiles a:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+}
+.pl-plus {
+  font: 900 30px / 1 Any;
+  font-style: normal;
+  background: var(--ink);
+  color: var(--gold);
+  padding: 8px 11px 6px;
+  white-space: nowrap;
+}
+.pl-next.slim .pl-plus {
+  font-size: 24px;
+  padding: 7px 8px 5px;
+}
+.pl .pl-has {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 16px 0 0;
+  font: 750 18px / 1.32 Arc;
+}
+.pl-has .dom-mark {
+  margin: -2px 0;
+}
+.pl-has span {
+  text-wrap: pretty;
+}
+.pl .pl-has:first-child {
+  margin-top: 0;
+}
+.pl .pl-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  font: 800 18px / 1 Arc;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+.pl-all:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.pl-rest {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 34px 2%;
+  padding: 34px 0 88px;
+}
+.pl .pl-mine h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0 0;
+}
+.pl-mine p {
+  font: 650 18px / 1.35 Arc;
+  margin: 12px 0 0;
+  max-width: 34em;
+}
+.pl-tiles {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+}
+.pl-tiles a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.pl-tiles b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin-top: 6px;
+  font-weight: inherit;
+}
+.pl-tiles i {
+  font: 650 16px / 1.2 Arc;
+  font-stretch: 90%;
+  font-style: normal;
+}
+.pl a:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 4px;
+}
+.pl .btn:focus-visible {
+  outline-color: var(--paper);
+}
+@media (max-width: 759px) {
+  .pl-stage > .pl-tag {
+    left: 14px;
+    top: 14px;
+    font-size: 16px;
+  }
+  .pl-go {
+    left: 14px;
+  }
+  .pl .ft-leaf-in {
+    padding: 16px 16px 18px;
+  }
+  .pl-other .ft-leaf-in {
+    gap: 20px;
+    padding: 12px 14px 13px 12px;
+  }
+  .pl-other.top .ft-leaf-in {
+    gap: 34px;
+  }
+  .pl-under {
+    padding: 4px 14px 62px;
+  }
+  .pl-words > span,
+  .pl-next a,
+  .pl-mine p,
+  .pl .pl-has {
+    font-size: 17px;
+  }
+  .pl-rest {
+    padding: 24px 0 70px;
+    gap: 22px;
+  }
+  .pl-tiles i {
+    font-size: 15px;
+    font-stretch: 84%;
+  }
+}

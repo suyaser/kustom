@@ -69,6 +69,7 @@ if (stack === null) {
     showAll: (id: string) => `/g/a/stats?all=${id}#${id}`,
     showFewer: (id: string) => `/g/a/stats#${id}`,
     expanded: null,
+    lanes: null,
     roasts: false,
   };
 

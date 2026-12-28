@@ -1,0 +1,10 @@
+.dom-mark {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.2em;
+  overflow: visible;
+}
+.dom-mark text {
+  font: 900 36px Any;
+  fill: #0d0b0c;
+}
