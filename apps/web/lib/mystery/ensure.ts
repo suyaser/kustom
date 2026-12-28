@@ -5,7 +5,7 @@ import { inChunks } from '../chunks';
 import { formatMinutes } from '../games/duration';
 import { gameModeFromRaw, matchesQueue } from '../games/queue';
 import { civilDayKey, civilDayStart, nextCivilMidnight } from '../night';
-import { resolveFacts } from '../stats/gameFacts';
+import { factsForSeats, resolveFacts } from '../stats/gameFacts';
 import { emptyRawFacts, type RawGameFacts } from '../stats/rawFacts';
 import type { ServiceClient } from '../supabase';
 import { type BuildGame, type BuildSeat, type BuiltChallenge, planChallenge } from './build';
@@ -195,13 +195,17 @@ async function buildToday(
   }
 
   const built: BuildGame[] = games.map((game) => {
-    const raw = game.facts;
+    const inGame = seatsByGame.get(game.id) ?? [];
+    const raw = factsForSeats(
+      game.facts,
+      inGame.map((seat) => puuids.get(seat.player_id) ?? seat.player_id),
+    );
     return {
       id: game.id,
       startedAt: new Date(game.started_at),
       durationS: game.duration_s,
       isRift: matchesQueue(gameModeFromRaw({ gameMode: game.gameMode }), 'sr'),
-      seats: (seatsByGame.get(game.id) ?? []).map((seat) => {
+      seats: inGame.map((seat) => {
         const facts = raw.byPuuid[puuids.get(seat.player_id) ?? ''] ?? raw.byPuuid[seat.player_id];
         return {
           playerId: seat.player_id,

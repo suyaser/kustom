@@ -2,8 +2,10 @@ import type { Calibration } from '@customs/core';
 import type { ReceiptNames, StoredSplit } from '@/components/receipt/types';
 import { formatNightLabel, nightStart } from '../night';
 import { isGameId } from '../og/load';
+import { ofPerson } from '../people/samePerson';
 import type { PublicClient } from '../publicClient';
 import { displayDelta } from '../ratingDisplay';
+import { factsForSeats } from '../stats/gameFacts';
 import { rawFactsFromUnknown } from '../stats/rawFacts';
 import type { StatsGame, StatsPlayer } from '../stats/types';
 import { renderWebName } from '../tonight/copy';
@@ -121,7 +123,10 @@ export async function loadGameDetail(
     durationS: game.duration_s,
     winningSide,
     gameMode: gameModeFromRaw(game.raw),
-    rawFacts: rawFactsFromUnknown(game.raw),
+    rawFacts: factsForSeats(
+      rawFactsFromUnknown(game.raw),
+      rows.map((row) => puuidOf(row.playerId)),
+    ),
     rows: rows.map((row) => ({
       playerId: row.playerId,
       puuid: puuidOf(row.playerId),
@@ -182,9 +187,13 @@ export async function loadGameDetail(
 
   const names: Record<string, string> = {};
   for (const player of players.values()) names[player.puuid] = renderWebName(player.name);
-  const missing = run
-    .flatMap((split) => [...split.blue, ...split.red].map((a) => a.puuid))
-    .filter((p) => !(p in names));
+  const drawn = run.flatMap((split) => [...split.blue, ...split.red].map((a) => a.puuid));
+  // Drawn on the other account of somebody on the scoreboard: one person, so one name on the page.
+  for (const puuid of drawn) {
+    const name = names[ofPerson(statsGame.rows, puuid)?.puuid ?? ''];
+    if (name !== undefined) names[puuid] = name;
+  }
+  const missing = drawn.filter((p) => !(p in names));
   if (missing.length > 0) {
     for (const [puuid, name] of await readNamesByPuuid(client, missing)) names[puuid] = renderWebName(name);
   }

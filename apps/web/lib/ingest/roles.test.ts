@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import type { Role } from '@customs/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { SameAccount } from '../people/sameAccounts';
 import { fillGuardFlags, type SplitSeat, stillFilled } from './roles';
 
 /**
@@ -9,6 +11,9 @@ import { fillGuardFlags, type SplitSeat, stillFilled } from './roles';
  * Ten players `p0..p9`, every one a mid main with a top backup, so every seat but mid and top is a
  * fill. The split puts `p0..p4` on blue and `p5..p9` on red, in lane order.
  */
+
+const list = vi.hoisted(() => [] as SameAccount[]);
+vi.mock('../people/sameAccounts', () => ({ SAME_ACCOUNTS: list }));
 
 const LANES: readonly Role[] = ['top', 'jungle', 'mid', 'adc', 'support'];
 const puuid = (i: number) => `p${i}`;
@@ -107,5 +112,23 @@ describe('stillFilled (the refold of a stored false)', () => {
   it('releases a false with no split or a player the split does not name', () => {
     expect(stillFilled(null, played(), 'id1')).toBe(false);
     expect(stillFilled(SPLIT, played(), 'nobody')).toBe(false);
+  });
+});
+
+describe('a round drawn on the other account of somebody on the list (lib/people)', () => {
+  const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+  list.push({ from: sha(puuid(1)), to: sha('main'), together: true });
+  /** The draw named p1; their round is the main account's now. */
+  const moved = (as: string) =>
+    played().map((seat) => (seat.playerId === 'id1' ? { ...seat, puuid: as } : seat));
+
+  it('keeps every fill mark, theirs and the other five', () => {
+    expect(filled(fillGuardFlags(SPLIT, moved('main')))).toEqual(ROLLED_FILLS);
+    for (const id of ROLLED_FILLS) expect(stillFilled(SPLIT, moved('main'), id)).toBe(true);
+  });
+
+  it('keeps none when that seat was somebody else', () => {
+    expect(fillGuardFlags(SPLIT, moved('stranger'))).toEqual(new Map());
+    for (const id of ROLLED_FILLS) expect(stillFilled(SPLIT, moved('stranger'), id)).toBe(false);
   });
 });

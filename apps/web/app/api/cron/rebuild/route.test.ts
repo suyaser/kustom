@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { rebuildCronResponseSchema } from '@customs/db/schemas';
+import { type RebuildCronAccount, rebuildCronResponseSchema } from '@customs/db/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from './route';
 
@@ -9,7 +9,13 @@ import { GET } from './route';
  * `lib/ingest/rebuildCron.test.ts`; the fold against a database is the integration file.
  */
 
-const stub = vi.hoisted(() => ({ calls: 0, fail: false, expired: [] as [string, string][] }));
+const stub = vi.hoisted(() => ({
+  calls: 0,
+  fail: false,
+  expired: [] as [string, string][],
+  order: [] as string[],
+  accounts: [] as RebuildCronAccount[],
+}));
 
 vi.mock('@/lib/cache/tags', () => ({
   expireGroupTag: (kind: string, groupId: string) => {
@@ -23,6 +29,7 @@ vi.mock('@/lib/cache/tags', () => ({
 vi.mock('@/lib/ingest/rebuildCron', () => ({
   runRebuildCron: async () => {
     stub.calls += 1;
+    stub.order.push('folds');
     if (stub.fail) throw new Error('database down');
     return [
       {
@@ -33,6 +40,14 @@ vi.mock('@/lib/ingest/rebuildCron', () => ({
         reason: null,
       },
     ];
+  },
+}));
+
+/** One record for two accounts: its own loop is `lib/people/moveRounds.test.ts`. */
+vi.mock('@/lib/people/moveRounds', () => ({
+  moveRounds: async (_: unknown, { startBudgetMs }: { startBudgetMs: number }) => {
+    stub.order.push(`accounts within ${startBudgetMs}`);
+    return stub.accounts;
   },
 }));
 
@@ -57,6 +72,8 @@ describe('GET /api/cron/rebuild', () => {
     stub.calls = 0;
     stub.fail = false;
     stub.expired = [];
+    stub.order = [];
+    stub.accounts = [];
   });
 
   afterEach(() => {
@@ -99,6 +116,32 @@ describe('GET /api/cron/rebuild', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await GET(get('Bearer secret-value'))).status).toBe(500);
     expect(stub.expired).toEqual([]);
+    error.mockRestore();
+  });
+
+  it('looks after the people with two accounts last, on the same clock, and answers and expires their groups', async () => {
+    expect(await (await GET(get('Bearer secret-value'))).json()).not.toHaveProperty('accounts');
+    expect(stub.order).toEqual(['folds', 'accounts within 30000']);
+
+    stub.expired = [];
+    const groupId = '00000000-0000-4000-8000-00000000000c';
+    stub.accounts = [{ groupId, status: 'moved', rounds: 5, reason: null }];
+    const body = rebuildCronResponseSchema.parse(await (await GET(get('Bearer secret-value'))).json());
+    expect(body.groups).toHaveLength(1);
+    expect(body.accounts).toEqual(stub.accounts);
+    expect(stub.expired).toEqual([
+      ['stats', '00000000-0000-4000-8000-00000000000b'],
+      ['games', '00000000-0000-4000-8000-00000000000b'],
+      ['stats', groupId],
+      ['games', groupId],
+    ]);
+  });
+
+  it('does not start with the accounts when the folds failed', async () => {
+    stub.fail = true;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await GET(get('Bearer secret-value'))).status).toBe(500);
+    expect(stub.order).toEqual(['folds']);
     error.mockRestore();
   });
 

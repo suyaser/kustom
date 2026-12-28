@@ -16,8 +16,9 @@ import type { PageGroup } from '../groups/pageGroup';
 import { gameScores } from '../ingest/fold';
 import { LANE_ORDER } from '../laneOrder';
 import { printedName } from '../names/distinct';
-import { loadRosterLabels, type NameLabels } from '../names/roster';
+import { loadRosterLabels, type NameLabels, readRosterInputs } from '../names/roster';
 import { civilDayKey, nightStart } from '../night';
+import { samePairs } from '../people/samePerson';
 import { createPublicClient, type PublicClient } from '../publicClient';
 import { displayDelta } from '../ratingDisplay';
 import { loadWindowGames } from '../stats/load';
@@ -99,6 +100,11 @@ export interface Packed {
   people: PackedPerson[];
   /** Oldest first. */
   rounds: PackedRound[];
+  /**
+   * Somebody's old account and the main one that carries its rounds, so an old link or a remembered name can lead
+   * there. Absent when there is nobody like that, and while the old account still has rounds of its own.
+   */
+  same?: [old: string, main: string][];
 }
 
 const ABOUT = 'Packed. Do not read this by hand: import facts.ts, it unpacks it.';
@@ -117,7 +123,7 @@ const FULL_NAMES: Readonly<Record<string, string>> = { Nunu: 'Nunu & Willump' };
 const REVALIDATE_S = 120;
 
 const cachedFacts = cachedRead(
-  'fight-facts-v4',
+  'fight-facts-v5',
   (groupId: string, timeZone: string) => readFightFacts(createPublicClient(), groupId, timeZone),
   {
     tags: (groupId) => [
@@ -147,13 +153,25 @@ export async function readFightFacts(
   const window = { window: 'all-time' as const, groupId, timeZone };
   // The loader's own two switches beside the mode: lanes of old games (the facts) and blue's chance.
   const extras = { withGameMode: true, withRawFacts: true, withOdds: true };
-  const [{ games, players }, board, labels, stamps] = await Promise.all([
+  // The group's accounts, read once: for the names and for whose two accounts are one.
+  const inputs = readRosterInputs(client, groupId);
+  const [{ games, players }, board, labels, stamps, roster] = await Promise.all([
     loadWindowGames(client, window, extras),
     loadBoard(client, window),
-    loadRosterLabels(client, groupId),
+    loadRosterLabels(client, groupId, [], { inputs }),
     readStamps(client, groupId),
+    // A failed read is logged by the labels: plain names, and no old link leads anywhere for a while.
+    inputs.then(({ roster }) => roster.map(({ puuid }) => puuid)).catch((): string[] => []),
   ]);
-  return packFightFacts({ games, players, board: board.rows, labels, ...stamps, timeZone });
+  const facts = packFightFacts({ games, players, board: board.rows, labels, ...stamps, timeZone });
+  return { ...facts, ...oneRecord(facts.people, roster) };
+}
+
+/** {@link Packed.same}: the pairs of this group whose rounds have moved. */
+export function oneRecord(people: readonly PackedPerson[], roster: readonly string[]): Pick<Packed, 'same'> {
+  const fought = new Set(people.map(([puuid]) => puuid));
+  const same = samePairs(roster).filter(([old, main]) => !fought.has(old) && fought.has(main));
+  return same.length === 0 ? {} : { same };
 }
 
 export interface FightInput {

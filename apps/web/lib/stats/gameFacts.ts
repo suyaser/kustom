@@ -6,6 +6,7 @@ import {
   type StoredPlayerFacts,
 } from '@customs/db';
 import { mapChunks } from '../chunks';
+import { personKey } from '../people/samePerson';
 import type { PublicClient } from '../publicClient';
 import type { ServiceClient } from '../supabase';
 import { type RawGameFacts, type RawPlayerFacts, rawFactsFromUnknown } from './rawFacts';
@@ -132,6 +133,24 @@ export async function resolveFacts(
     for (const [id, value] of await factsFromRaw(client, missing)) facts.set(id, value);
   }
   return facts;
+}
+
+/**
+ * A game's facts as its seats ask for them, by PUUID. The block names the account that played; the seat of
+ * somebody with two accounts on the list may carry their other one, which then answers with the same line. The
+ * block's own names stay, and nobody gets a line whose own account has a seat in the game.
+ */
+export function factsForSeats(facts: RawGameFacts, puuids: readonly string[]): RawGameFacts {
+  const seated = new Set(puuids);
+  const spare = Object.keys(facts.byPuuid).filter((puuid) => !seated.has(puuid));
+  const added: Record<string, RawPlayerFacts> = {};
+  for (const puuid of spare.length === 0 ? [] : puuids) {
+    if (facts.byPuuid[puuid] !== undefined) continue;
+    const played = spare.find((other) => personKey(other) === personKey(puuid));
+    const line = played === undefined ? undefined : facts.byPuuid[played];
+    if (line !== undefined) added[puuid] = line;
+  }
+  return Object.keys(added).length === 0 ? facts : { ...facts, byPuuid: { ...facts.byPuuid, ...added } };
 }
 
 /**

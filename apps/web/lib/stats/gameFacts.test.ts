@@ -1,14 +1,19 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { storedGameFactsSchema } from '@customs/db/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SameAccount } from '../people/sameAccounts';
 import { recordingClient } from '../testing/recordingClient';
-import { currentFacts, GAME_FACTS_VERSION, gameFactsInsert, resolveFacts } from './gameFacts';
+import { currentFacts, factsForSeats, GAME_FACTS_VERSION, gameFactsInsert, resolveFacts } from './gameFacts';
 import { rawFactsFromUnknown } from './rawFacts';
 
 /**
  * `game_facts` (0041): the stored row is `rawFactsFromUnknown(raw)` exactly, and a reader takes it
  * only when it parses and is current; anything else is a raw read, never a wrong number.
  */
+
+const list = vi.hoisted(() => [] as SameAccount[]);
+vi.mock('../people/sameAccounts', () => ({ SAME_ACCOUNTS: list }));
 
 function fixture(name: string): unknown {
   const url = new URL(`../../../../packages/lcu/fixtures/16.17/${name}.json`, import.meta.url);
@@ -129,5 +134,42 @@ describe('resolveFacts', () => {
     const facts = rawFactsFromUnknown(loud);
     await resolveFacts(client, [{ id: 'g-1', game_facts: [{ facts_version: GAME_FACTS_VERSION, facts }] }]);
     expect(recording.count()).toBe(0);
+  });
+});
+
+describe('factsForSeats', () => {
+  const facts = rawFactsFromUnknown(loud);
+  const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+
+  beforeEach(() => {
+    list.push({ from: sha('p-1'), to: sha('main'), together: true });
+  });
+  afterEach(() => {
+    list.length = 0;
+  });
+
+  it("answers for the seat's account with the line of the one that played, and keeps the old name", () => {
+    const seen = factsForSeats(facts, ['main', 'p-2']);
+    expect(Object.keys(seen.byPuuid).sort()).toEqual(['main', 'p-1', 'p-2']);
+    expect(seen.byPuuid.main).toEqual(facts.byPuuid['p-1']);
+    expect(seen.byPuuid.main?.championName).toBe('Ahri');
+    expect(seen.bans).toEqual(facts.bans);
+    // The stored facts are shared between readers: they stay as they were.
+    expect(Object.keys(facts.byPuuid)).toEqual(['p-1', 'p-2']);
+  });
+
+  it('answers the same way after the rounds were given back', () => {
+    const played = { ...facts, byPuuid: { main: facts.byPuuid['p-1'], 'p-2': facts.byPuuid['p-2'] } };
+    expect(factsForSeats(played as typeof facts, ['p-1', 'p-2']).byPuuid['p-1']).toEqual(
+      facts.byPuuid['p-1'],
+    );
+  });
+
+  it('changes nothing when both accounts sat in the game, or when nobody on the list did', () => {
+    expect(factsForSeats(facts, ['p-1', 'main'])).toBe(facts);
+    expect(factsForSeats(facts, ['p-1', 'p-2'])).toBe(facts);
+    expect(factsForSeats(facts, ['stranger', 'p-2'])).toBe(facts);
+    list.length = 0;
+    expect(factsForSeats(facts, ['main', 'p-2'])).toBe(facts);
   });
 });

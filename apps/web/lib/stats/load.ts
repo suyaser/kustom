@@ -14,7 +14,7 @@ import { versusView } from '../versus/view';
 import { type AwardRender, awardPeriod, awardsView, WEB_AWARD_RENDER } from './awards';
 import { countedGames, playerStreaks } from './fold';
 import { assembleFunFacts } from './funView';
-import { resolveFacts } from './gameFacts';
+import { factsForSeats, resolveFacts } from './gameFacts';
 import { playerStatsView } from './player';
 import { emptyRawFacts, type RawGameFacts } from './rawFacts';
 import type {
@@ -378,6 +378,14 @@ async function readWindow(
 
   const games: StatsGame[] = newest.map(({ lobbyId, ...game }) => ({
     ...game,
+    ...(game.rawFacts == null
+      ? {}
+      : {
+          rawFacts: factsForSeats(
+            game.rawFacts,
+            (byGame.get(game.id) ?? []).map((row) => row.puuid),
+          ),
+        }),
     // Absent, not `null`, on every read that did not ask: `/stats` has no odds to be missing.
     ...(extras.withOdds === true
       ? {

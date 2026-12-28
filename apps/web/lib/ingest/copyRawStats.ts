@@ -1,3 +1,4 @@
+import { factsForSeats } from '../stats/gameFacts';
 import { rawFactsFromUnknown } from '../stats/rawFacts';
 import type { ServiceClient } from '../supabase';
 import { storedStat } from './statValue';
@@ -148,7 +149,10 @@ export async function copyRawStats(
           for (const row of rows) countLeftovers(row, null);
           continue;
         }
-        const facts = rawFactsFromUnknown(raw).byPuuid;
+        const facts = factsForSeats(
+          rawFactsFromUnknown(raw),
+          rows.map((row) => row.puuid),
+        ).byPuuid;
         const patches = rows.map((row) => ({ row, patch: patchFor(row, facts[row.puuid]) }));
         for (const entry of patches) countLeftovers(entry.row, entry.patch);
 

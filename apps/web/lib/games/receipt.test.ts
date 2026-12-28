@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { calibration } from '@customs/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { StoredSplit } from '@/components/receipt/types';
+import type { SameAccount } from '../people/sameAccounts';
 import {
   type CalibrationCandidate,
   calibrationGameOf,
@@ -16,6 +18,9 @@ import {
   splitSidesOf,
   teamsMatchSplit,
 } from './receipt';
+
+const list = vi.hoisted(() => [] as SameAccount[]);
+vi.mock('../people/sameAccounts', () => ({ SAME_ACCOUNTS: list }));
 
 const ROLES = ['top', 'jungle', 'mid', 'adc', 'support'] as const;
 const BLUE = ['b1', 'b2', 'b3', 'b4', 'b5'];
@@ -430,5 +435,29 @@ describe('the after-game rule (M21.7)', () => {
       expect(flipped?.blueWon).toBe(true);
       expect(calibrationGameOf(candidate(traded()))).toBeNull();
     });
+  });
+});
+
+describe('a round drawn on the other account of somebody on the list (lib/people)', () => {
+  const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+  list.push({ from: sha('b2'), to: sha('b2-main'), together: true });
+  const moved = ['b1', 'b2-main', 'b3', 'b4', 'b5'];
+
+  it('is still the draw that was played: its odds, its pick and its lanes', () => {
+    expect(splitSidesOf(split(1), seats(moved, RED))).toBe('same');
+    expect(splitSidesOf(split(1), seats(RED, moved))).toBe('swapped');
+    expect(teamsMatchSplit(split(1), seats(moved, RED))).toBe(true);
+    expect(
+      playedOddsOf({ aram: false, rated: true, seats: seats(moved, RED), chosen: split(1) }),
+    ).toMatchObject({ kind: 'rolled', blueWinProb: 0.54, rank: 1 });
+    // Under the account the scoreboard names, which is the one the readers look up.
+    expect(splitRolesFor(split(1), seats(moved, RED)).get('b2-main')).toBe('jungle');
+  });
+
+  it('is another round when that seat was somebody else, or on the other team', () => {
+    expect(splitSidesOf(split(1), seats(['b1', 'stranger', 'b3', 'b4', 'b5'], RED))).toBe('different');
+    const traded = seats(['b1', 'r2', 'b3', 'b4', 'b5'], ['r1', 'b2-main', 'r3', 'r4', 'r5']);
+    expect(splitSidesOf(split(1), traded)).toBe('different');
+    expect(splitRolesFor(split(1), traded).has('b2-main')).toBe(false);
   });
 });
