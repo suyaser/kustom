@@ -495,6 +495,10 @@ export function latestLabel(what: string): string {
   return `Latest: ${what}`;
 }
 
+/** The one row of `By role` in a group whose front page has the lanes (`StatsLinks.lanes`). */
+export const LANES_ROW = 'Who is best in each lane';
+export const LANES_ROW_LINE = 'A ladder for every lane, on the Lanes page.';
+
 /** By role on Records shows this many per role (the lead's ruling, M14.17 design round 1). */
 export const ROLE_TOP_SHOWN = 3;
 

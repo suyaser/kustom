@@ -4,6 +4,8 @@ import {
   AWARDS_HEADING,
   averageGameLine,
   blueWinLine,
+  LANES_ROW,
+  LANES_ROW_LINE,
   LONGEST_LOSS,
   LONGEST_WIN,
   latestLabel,
@@ -103,7 +105,11 @@ export function RecordsSegment({
       ) : null}
       <Records id="luck" heading={FATES_HEADING} records={fun.fates} links={links} />
       <AgainstTheOdds odds={fun.odds} links={links} />
-      {rift ? <Roles stats={stats} links={links} /> : null}
+      {!rift ? null : links.lanes === null ? (
+        <Roles stats={stats} links={links} />
+      ) : (
+        <LanesInstead href={links.lanes} roasts={links.roasts} />
+      )}
       {rift ? <Streaks stats={stats} links={links} /> : null}
       <Records id="habit" heading={HABITS_HEADING} records={habits} links={links} />
     </>
@@ -337,6 +343,21 @@ function AgainstTheOdds({ odds, links }: { odds: FunOdds; links: StatsLinks }) {
             href={links.playerGames(row.puuid)}
           />
         ))}
+      </RecordList>
+    </RecordSection>
+  );
+}
+
+/**
+ * By role in a group that has a page for it ({@link StatsLinks.lanes}): one row that leads there. The list
+ * of `Roles` ranks people by win rate from five games on, that page by who beat whom in the lane from ten on.
+ * Side by side they would name two different people as the best of one lane.
+ */
+function LanesInstead({ href, roasts }: { href: string; roasts: boolean }) {
+  return (
+    <RecordSection roasts={roasts} id="roles" title={ROLE_RECORD_HEADING} count={1} open>
+      <RecordList>
+        <RecordRow title={LANES_ROW} line={LANES_ROW_LINE} href={href} />
       </RecordList>
     </RecordSection>
   );

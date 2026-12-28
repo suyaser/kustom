@@ -1,0 +1,53 @@
+/* the little browser window that carries the one on top */
+.own {
+  display: flex;
+  flex-direction: column;
+}
+.own-in {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.own-pin {
+  flex: none;
+  width: 100%;
+  min-height: 54px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 800 19px / 1 Arc;
+  cursor: pointer;
+}
+.own-pin:hover {
+  background: var(--paper);
+}
+.own-pin:active {
+  transform: translateY(2px);
+}
+.own-pin:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -6px;
+}
+.own-card {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px 22px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.own-card h1 {
+  margin: 0;
+  font: 900 34px / 0.95 Any;
+  font-stretch: 75%;
+  text-transform: uppercase;
+}
+.own-card p {
+  margin: 0;
+  font: 600 18px / 1.35 Arc;
+}
+.own-card .btn {
+  align-self: flex-start;
+}

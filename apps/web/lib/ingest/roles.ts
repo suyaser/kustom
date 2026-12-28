@@ -1,5 +1,6 @@
 import { inferRoles, type Role, type RoleGame, resolveRoles } from '@customs/core';
 import { readAssignments } from '../discord/assemble';
+import { ofPerson, personKey } from '../people/samePerson';
 import type { ServiceClient } from '../supabase';
 
 /**
@@ -84,9 +85,8 @@ export function fillGuardFlags(
   if (split === null || split.length === 0) return flags;
   if (!sameTeams(split, players)) return flags;
 
-  const assigned = new Map(split.map((seat) => [seat.puuid, seat.role]));
   for (const player of players) {
-    const role = assigned.get(player.puuid);
+    const role = ofPerson(split, player.puuid)?.role;
     if (role === undefined) continue;
     if (player.role !== null && player.role !== role) continue;
     const tonight = resolveRoles(player);
@@ -96,12 +96,24 @@ export function fillGuardFlags(
   return flags;
 }
 
-/** The split's two teams are the two teams that played, on the same sides or swapped. */
+/**
+ * The split's two teams are the two teams that played, on the same sides or swapped: the same accounts, or the
+ * same people (somebody with two accounts on the list may sit in the split with the one and on the scoreboard
+ * with the other).
+ */
 function sameTeams(
   split: readonly SplitSeat[],
   players: readonly { puuid: string; side: number }[],
 ): boolean {
-  const key = (puuids: string[]) => [...puuids].sort().join(' ');
+  return sameTeamsBy((puuid) => puuid, split, players) || sameTeamsBy(personKey, split, players);
+}
+
+function sameTeamsBy(
+  idOf: (puuid: string) => string,
+  split: readonly SplitSeat[],
+  players: readonly { puuid: string; side: number }[],
+): boolean {
+  const key = (puuids: string[]) => puuids.map(idOf).sort().join(' ');
   const splitBlue = key(split.filter((seat) => seat.side === 100).map((seat) => seat.puuid));
   const splitRed = key(split.filter((seat) => seat.side === 200).map((seat) => seat.puuid));
   const blue = key(players.filter((p) => p.side === 100).map((p) => p.puuid));
@@ -255,7 +267,7 @@ export function stillFilled(
   if (!sameTeams(split, seats)) return false;
   const seat = seats.find((s) => s.playerId === playerId);
   if (seat === undefined) return false;
-  const assigned = split.find((s) => s.puuid === seat.puuid)?.role;
+  const assigned = ofPerson(split, seat.puuid)?.role;
   if (assigned === undefined) return false;
   return seat.role === null || seat.role === assigned;
 }

@@ -15,6 +15,7 @@ import { championTable } from '../mode/champions';
 import { isPlayableStatus, lockLobbyAtStart } from '../mode/lock';
 import { type ModeRecord, stampColumns } from '../mode/record';
 import { GROUP_TABLE, modeTableOfLobby, readTableModeRow } from '../mode/table';
+import { rowOwners } from '../people/rowOwners';
 import { gameFactsInsert, writeGameFacts } from '../stats/gameFacts';
 import { mergeDraftBans, rawFactsFromUnknown } from '../stats/rawFacts';
 import type { ServiceClient } from '../supabase';
@@ -464,6 +465,10 @@ async function upsertGamePlayers(
     },
   );
 
+  // Somebody with a second account on the list has one record: their row goes to the main account, and
+  // only the row (the names above stayed with the account that played).
+  const owners = await rowOwners(client, gameId, playerIds);
+
   // Vision score, damage mitigated and damage to objectives come off the posted block, not off
   // the mapped participant (M7.7 and M7.14, `04-decisions.md` 2026-09-15): every companion the
   // group has ever run already carries all three numbers in `raw` on both shapes, so no
@@ -476,7 +481,7 @@ async function upsertGamePlayers(
 
   const rows: GamePlayerInsert[] = [];
   for (const participant of payload.participants) {
-    const playerId = playerIds.get(participant.puuid);
+    const playerId = owners.get(participant.puuid);
     if (playerId === undefined) continue;
     const facts = rawStats[participant.puuid];
     rows.push({

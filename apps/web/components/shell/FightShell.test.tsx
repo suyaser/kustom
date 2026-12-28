@@ -1,7 +1,8 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ORIGINAL_GROUP } from '@/lib/groups/pageGroup';
+import { RIOT_NOTICE } from '@/lib/shellCopy';
 import { FightShell } from './FightShell';
 import { MovedPage } from './MovedPage';
 
@@ -37,7 +38,7 @@ describe('the original group’s shell', () => {
     expect(screen.getByRole('contentinfo').textContent).toMatch(/isn't endorsed by Riot Games/);
   });
 
-  it('leads to the six places of the front page and marks the one this page belongs to', () => {
+  it('leads to the seven places of the front page and marks the one this page belongs to', () => {
     shell();
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
@@ -45,7 +46,9 @@ describe('the original group’s shell', () => {
       ['Picks', '/g/customs#picks'],
       ['Fighters', '/g/customs#fighters'],
       ['Nights', '/g/customs#nights'],
-      ['The belt', '/g/customs#belt'],
+      ['Lanes', '/g/customs#lanes'],
+      // The long name and the one for a phone: the stylesheet shows one of them.
+      ['The beltBelt', '/g/customs#belt'],
       ['You', '/g/customs#you'],
     ]);
     expect(links.filter((link) => link.getAttribute('aria-current') === 'page')).toEqual([links[1]]);
@@ -62,6 +65,20 @@ describe('the original group’s shell', () => {
       ['Nights', '/g/customs/games?classic=1'],
       ['You', '/g/customs/you?classic=1'],
     ]);
+  });
+
+  it('has Riot’s notice in one line for a phone, and the whole of it in the page and behind a press', () => {
+    shell();
+    const foot = screen.getByRole('contentinfo');
+    expect(foot.textContent).toContain(RIOT_NOTICE);
+    const line = within(foot).getByRole('button', {
+      name: "Kustom isn't endorsed by Riot Games. Full notice",
+    });
+    expect(line.getAttribute('aria-expanded')).toBe('false');
+    expect(foot.querySelector('.skin-notice')?.hasAttribute('data-all')).toBe(false);
+    fireEvent.click(line);
+    expect(foot.querySelector('.skin-notice')?.hasAttribute('data-all')).toBe(true);
+    expect(document.activeElement).toBe(foot.querySelector('.skin-notice'));
   });
 
   it('offers the host’s pages to a host only', () => {

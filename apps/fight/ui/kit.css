@@ -1,0 +1,330 @@
+:root {
+  --ink: #0d0b0c;
+  --paper: #fffdf6;
+  --gold: #ffc629;
+  --b1: #19e3ff;
+  --b2: #1673ff;
+  --b3: #1b22c8;
+  --r1: #ffd21a;
+  --r2: #ff5a1f;
+  --r3: #e4002e;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--ink);
+  color: var(--ink);
+  font:
+    500 17px / 1.4 Arc,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.line {
+  font-family: Any;
+  font-weight: 900;
+  line-height: 0.74;
+  white-space: pre;
+  overflow: visible;
+}
+.line > span {
+  display: block;
+  transform: translateY(0.012em);
+}
+.blue {
+  --c1: var(--b1);
+  --c2: var(--b2);
+  --c3: var(--b3);
+}
+.red {
+  --c1: var(--r1);
+  --c2: var(--r2);
+  --c3: var(--r3);
+}
+.blend {
+  background: linear-gradient(178deg, var(--c1) 4%, var(--c2) 58%, var(--c3) 100%);
+}
+.rays,
+.pr-paper,
+.pr-fold,
+.pr-speck,
+.dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pr-paper {
+  background: url(../ui/tex/paper.webp);
+  mix-blend-mode: multiply;
+}
+.pr-fold {
+  background: url(../ui/tex/fold.webp) center / 100% 100%;
+  mix-blend-mode: hard-light;
+}
+.pr-speck {
+  background: url(../ui/tex/speck.webp);
+  opacity: 0.55;
+}
+.tape {
+  display: inline-block;
+  font: 800 15px / 1 Arc;
+  font-stretch: 100%;
+  padding: 8px 12px 7px;
+  white-space: nowrap;
+}
+.tape.ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+.tape.paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+.tape.gold {
+  background: var(--gold);
+  color: var(--ink);
+}
+.box {
+  font-family: Box;
+  font-weight: 400;
+  line-height: 0.9;
+}
+.faceoff {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  isolation: isolate;
+}
+.half {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.blue.deep {
+  background: linear-gradient(180deg, #0f3df0 0%, #1673ff 38%, #19b9ff 72%, #19e3ff 100%);
+}
+.red.deep {
+  background: linear-gradient(180deg, #e4002e 0%, #ff3d1c 34%, #ff8a1c 68%, #ffd21a 100%);
+}
+.core {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  filter: drop-shadow(-5px 3px 7px rgba(0, 0, 0, 0.5));
+}
+.strip {
+  position: absolute;
+}
+.strip > i {
+  position: absolute;
+  inset: 0;
+}
+.strip {
+  filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.38));
+}
+.strip-core {
+  background: #fff;
+}
+.strip.blue .strip-ink {
+  background: linear-gradient(90deg, #19e3ff, #7df3ff 55%, #19e3ff);
+}
+.strip.red .strip-ink {
+  background: linear-gradient(90deg, #ffd21a, #ffe95c 50%, #ffc21a);
+}
+.strip-name {
+  position: absolute !important;
+}
+.pr-speck.soft {
+  opacity: 0.32;
+}
+.fighter {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.poster {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
+}
+.poster-in,
+.poster-bg {
+  position: absolute;
+  inset: 0;
+}
+.poster-in {
+  overflow: hidden;
+}
+/* how things arrive: a poster is slammed on the wall, a line is printed, the wall shakes */
+@media (prefers-reduced-motion: no-preference) {
+  .slam {
+    animation: slam 0.34s cubic-bezier(0.2, 0.85, 0.3, 1.12) var(--d, 0s) backwards;
+  }
+  .print > span,
+  .print.tape {
+    animation: print 0.3s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0s) backwards;
+  }
+  .shake {
+    animation: shake 0.32s linear var(--d, 0s);
+  }
+  .from-left {
+    animation: fl 0.42s cubic-bezier(0.16, 0.9, 0.25, 1.06) var(--d, 0s) backwards;
+  }
+  .from-right {
+    animation: fr 0.42s cubic-bezier(0.16, 0.9, 0.25, 1.06) var(--d, 0s) backwards;
+  }
+}
+@keyframes slam {
+  0% {
+    transform: scale(1.55) rotate(var(--spin, 5deg));
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  72% {
+    transform: scale(0.975) rotate(-0.6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes print {
+  0% {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  100% {
+    clip-path: inset(-20% -5% -20% 0);
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  15% {
+    translate: -7px 4px;
+  }
+  35% {
+    translate: 6px -5px;
+  }
+  55% {
+    translate: -4px 3px;
+  }
+  75% {
+    translate: 3px -1px;
+  }
+}
+@keyframes fl {
+  0% {
+    translate: -110% 0;
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes fr {
+  0% {
+    translate: 110% 0;
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+/* buttons: a block of ink on paper */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 24px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 18px / 1 Arc;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+.btn:active {
+  transform: translateY(2px);
+}
+.btn.gold {
+  background: var(--gold);
+  color: var(--ink);
+}
+.btn.gold:hover {
+  background: var(--paper);
+}
+.btn.red {
+  background: var(--r3);
+  color: #fff;
+}
+
+/* finished pictures: each is its own layer, so moving it never repaints it */
+.bake {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.fill {
+  position: absolute;
+  inset: 0;
+}
+.strip,
+.fighter,
+.fill,
+.poster {
+  will-change: auto;
+}
+.slam,
+.from-left,
+.from-right,
+.shake,
+.moves {
+  will-change: transform, translate;
+}
+.strip {
+  filter: none !important;
+  pointer-events: none;
+}
+.strip-name {
+  display: flex;
+  align-items: center;
+  height: auto !important;
+}
+.strip.ink .strip-name {
+  color: var(--paper);
+}
+.tight {
+  font-stretch: 72% !important;
+  overflow-wrap: normal !important;
+}

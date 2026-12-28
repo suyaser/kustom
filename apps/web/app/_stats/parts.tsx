@@ -49,6 +49,12 @@ export interface StatsLinks {
   /** The list `?all=` names, or `null`. */
   expanded: string | null;
   /**
+   * Where this group says who is best in each lane, on a page of its own: the original group's Lanes page.
+   * Records then links there instead of ranking the roles a second time by another rule. `null` everywhere
+   * else, and on `?classic=1`, whose links stay among the older pages: there the ranked list is the answer.
+   */
+  lanes: string | null;
+  /**
    * Whether section titles carry the Egyptian Arabic roast line. Not a link, but it rides here
    * because every section's caller already holds this object. The roasts were the original
    * group's own request (decision row 2026-09-12), so only `customs` gets them, by id

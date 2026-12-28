@@ -5,7 +5,7 @@ import { inChunks } from '../chunks';
 import { formatDamage } from '../discord/embeds';
 import { formatMinutes } from '../games/duration';
 import { formatDayMonth, nextCivilMidnight } from '../night';
-import { resolveFacts } from '../stats/gameFacts';
+import { factsForSeats, resolveFacts } from '../stats/gameFacts';
 import { emptyRawFacts } from '../stats/rawFacts';
 import type { ServiceClient } from '../supabase';
 import { clueView } from './clues';
@@ -481,7 +481,7 @@ async function loadPerformance(
     .maybeSingle();
   const raw =
     game === null ? emptyRawFacts() : ((await resolveFacts(client, [game])).get(game.id) ?? emptyRawFacts());
-  const facts = identity?.puuid ? raw.byPuuid[identity.puuid] : undefined;
+  const facts = identity?.puuid ? factsForSeats(raw, [identity.puuid]).byPuuid[identity.puuid] : undefined;
   const kills = seat?.kills ?? 0;
   const deaths = seat?.deaths ?? 0;
   const assists = seat?.assists ?? 0;

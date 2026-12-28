@@ -1,0 +1,461 @@
+/* You: your own fight poster. What is printed is painted once (Bake); the text flows, so a long name or a long sentence makes the paper longer. */
+.yu {
+  position: relative;
+  width: 100%;
+  background: var(--ink);
+  overflow: hidden;
+}
+.yu h1,
+.yu h2,
+.yu h3 {
+  margin: 0;
+  font-weight: inherit;
+}
+.yu a {
+  text-decoration: none;
+}
+.yu-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: clamp(560px, calc(100dvh - 60px - 84px), 1180px);
+  padding: 34px 0 66px;
+}
+.yu-man {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.yu-man .ft-cut:first-child {
+  transform: translate(-11px, 9px);
+}
+.yu-bill {
+  position: relative;
+  margin-left: 34px;
+  width: max-content;
+}
+.yu-bill .tape {
+  font-size: 17px;
+  margin-bottom: 16px;
+}
+.yu-bill .btn {
+  margin-top: 18px;
+}
+.yu-say {
+  font: 600 19px / 1.42 Arc;
+  margin: 16px 0 0;
+  max-width: 40em;
+  text-wrap: pretty;
+}
+.yu-say + .yu-say {
+  margin-top: 8px;
+}
+.yu-cells {
+  display: flex;
+  gap: 26px;
+  margin-top: 18px;
+}
+.yu-cells b {
+  display: block;
+  font: 900 38px / 0.9 Any;
+  font-stretch: 86%;
+}
+.yu-cells span {
+  display: block;
+  font: 700 16px / 1.15 Arc;
+  margin-top: 6px;
+}
+.yu-name {
+  position: relative;
+}
+.yu-name h1 {
+  position: relative;
+}
+.yu-name p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0 34px;
+  min-height: 44px;
+}
+.yu-name .tape {
+  font-size: 18px;
+  padding: 12px 15px 11px;
+}
+.yu-name button {
+  min-height: 44px;
+  padding: 0 15px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 17px / 1 Arc;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.yu-name button:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+/* a sheet across the page, torn along its upper edge */
+.yu-layer {
+  position: relative;
+}
+.yu-layer > .bake {
+  z-index: 0;
+}
+.yu-in {
+  position: relative;
+  z-index: 1;
+  padding: 26px 4% 84px;
+}
+.yu-title {
+  position: relative;
+  margin: 0 0 4px -4.35% !important;
+}
+.yu-wait {
+  opacity: 0;
+}
+.yu-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.yu h3 {
+  font: 800 21px / 1.2 Arc;
+  margin: 30px 0 0;
+}
+.yu-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.yu-tiles {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 12px;
+}
+.yu-tiles.small {
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  margin-top: 14px;
+  gap: 10px;
+}
+.yu-tile {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  background: var(--paper);
+  padding: 7px;
+  box-shadow: 0 4px 10px rgba(60, 20, 0, 0.34);
+}
+.yu-tile .face {
+  flex: none;
+}
+.yu-tile span {
+  min-width: 0;
+}
+.yu-tile b {
+  display: block;
+  font: 800 20px / 1.1 Arc;
+  font-stretch: 92%;
+  overflow-wrap: anywhere;
+}
+.yu-tile i {
+  display: block;
+  font: 600 17px / 1.2 Arc;
+  margin-top: 4px;
+}
+.yu-tile em {
+  display: block;
+  font: 700 16px / 1.2 Arc;
+  margin-top: 3px;
+  color: #a4001f;
+}
+.yu-tile .yu-nm {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.yu-tile.gone {
+  background: #f1e6c9;
+  box-shadow: none;
+}
+.yu-tile.gone b {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.small .yu-tile b {
+  font-size: 18px;
+}
+.small .yu-tile i {
+  font-size: 16px;
+}
+/* the one thing worth chasing */
+.yu-chase {
+  color: var(--paper);
+}
+.yu-chase .line.gold {
+  color: var(--gold);
+}
+.yu-two {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  padding-top: 26px;
+}
+.yu-pair {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: var(--ink);
+  border: 8px solid #fffdf6;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  rotate: -1deg;
+}
+.yu-pair:hover {
+  outline: 5px solid var(--gold);
+}
+.yu-chase h2 {
+  min-height: 120px;
+}
+/* the switch of this device */
+.yu-switch {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 18px 48px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 44px 4% 0;
+}
+.yu-switch h2 {
+  font: 800 26px / 1.15 Arc;
+}
+.yu-switch p {
+  font: 500 18px / 1.5 Arc;
+  color: #d9d1c7;
+  margin: 10px 0 0;
+  max-width: 46em;
+  text-wrap: pretty;
+}
+.yu-switch .yu-said {
+  color: var(--gold);
+  font-weight: 700;
+}
+.yu-switch button {
+  flex: none;
+  display: flex;
+  padding: 4px;
+  background: #2f282b;
+}
+.yu-switch button:hover {
+  background: #4a4044;
+}
+.yu-switch button i {
+  display: grid;
+  place-items: center;
+  min-width: 66px;
+  height: 46px;
+  font: 800 18px / 1 Arc;
+  color: #d9d1c7;
+}
+.yu-switch button:not(.on) i:first-child {
+  background: var(--paper);
+  color: var(--ink);
+}
+.yu-switch button.on i:last-child {
+  background: var(--gold);
+  color: var(--ink);
+}
+/* the account */
+.yu-account {
+  position: relative;
+  z-index: 1;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 44px 4% 52px;
+}
+.yu-account h2 {
+  font: 800 26px / 1.15 Arc;
+}
+.yu-account p {
+  font: 500 18px / 1.5 Arc;
+  color: #d9d1c7;
+  margin: 10px 0 0;
+  max-width: 46em;
+  text-wrap: pretty;
+}
+.yu-account > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.yu-account .dim {
+  background: #2f282b;
+}
+.yu-account .dim:hover {
+  background: var(--gold);
+}
+.yu-account .yu-said {
+  flex: 1 1 100%;
+  color: var(--gold);
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+/* nobody known yet */
+.yu-who {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  gap: 3%;
+  min-height: clamp(560px, calc(100dvh - 60px - 96px), 1180px);
+  padding: 44px 4% 60px;
+}
+.yu-ask {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.yu-nobody {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 20px 0 -60px;
+}
+.yu-nobody > div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.yu-sheet {
+  position: relative;
+  flex: 0 1 52%;
+  min-width: 0;
+}
+.yu-sheet .ft-leaf {
+  width: 100%;
+}
+.yu-sheet .who > p {
+  font-size: 18px;
+  text-wrap: pretty;
+}
+@media (max-width: 759px) {
+  .yu-hero {
+    min-height: 0;
+    padding: 236px 0 54px;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+  .yu-name {
+    order: 1;
+  }
+  .yu-bill {
+    order: 2;
+    margin-left: 14px;
+  }
+  .yu-bill .ft-leaf-in {
+    padding: 16px 18px 18px;
+  }
+  .yu-bill .tape {
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+  .yu-say {
+    font-size: 17px;
+    margin-top: 12px;
+  }
+  .yu-cells {
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .yu-cells b {
+    font-size: 29px;
+  }
+  .yu-name p {
+    margin: 6px 0 0 14px;
+  }
+  .yu-name .tape {
+    font-size: 16px;
+  }
+  .yu-in {
+    padding: 20px 14px 66px;
+  }
+  .yu-title {
+    margin-left: -14px !important;
+  }
+  .yu h3 {
+    font-size: 18px;
+    margin-top: 24px;
+  }
+  .yu-tiles,
+  .yu-tiles.small {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .yu-tile {
+    gap: 9px;
+    padding: 6px;
+  }
+  .yu-tile b,
+  .small .yu-tile b {
+    font-size: 17px;
+    font-stretch: 84%;
+  }
+  .yu-tile i,
+  .small .yu-tile i {
+    font-size: 16px;
+    font-stretch: 84%;
+  }
+  .yu-tile em {
+    font-stretch: 82%;
+  }
+  .yu-two {
+    flex-direction: column;
+    gap: 26px;
+    padding-top: 20px;
+  }
+  .yu-chase h2 {
+    min-height: 100px;
+  }
+  .yu-do .btn {
+    flex: 1 1 100%;
+  }
+  .yu-switch {
+    flex-wrap: wrap;
+    padding: 34px 14px 0;
+  }
+  .yu-account {
+    padding: 34px 14px 40px;
+  }
+  .yu-account .btn {
+    flex: 1 1 auto;
+  }
+  .yu-who {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 18px;
+    padding: 22px 16px 46px;
+    min-height: 0;
+  }
+  .yu-sheet {
+    flex: none;
+  }
+}

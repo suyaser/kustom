@@ -51,6 +51,7 @@ export function KitStats({ segment, search }: { segment: StatsSegment; search: S
     showAll: (listId) => `${href({ all: listId })}#${listId}`,
     showFewer: (listId) => `${href({ all: null })}#${listId}`,
     expanded: state.all,
+    lanes: null,
     roasts: true,
   };
   const frame = {

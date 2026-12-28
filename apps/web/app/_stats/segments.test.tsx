@@ -70,6 +70,7 @@ function links(expanded: string | null = null, roasts = false): StatsLinks {
     showAll: (id) => `/g/x/stats?all=${id}#${id}`,
     showFewer: (id) => `/g/x/stats#${id}`,
     expanded,
+    lanes: null,
     roasts,
   };
 }
@@ -214,6 +215,22 @@ describe('Stats segments (M14.17)', () => {
     // A name is one line, the full name in its title.
     const name = within(bogus.container.querySelector('#role-mid') as HTMLElement).getByTitle('Mid0');
     expect(name).toHaveTextContent('Mid0');
+  });
+
+  it('says who is best in each lane once: a group with a page for it gets the way there, not a second list', () => {
+    const { stats, fun } = views();
+    const { container } = render(
+      <RecordsSegment stats={stats} fun={fun} links={{ ...links(), lanes: '/g/customs#lanes' }} />,
+    );
+    const roles = container.querySelector('details#roles') as HTMLDetailsElement;
+    expect(roles.open).toBe(true);
+    expect(within(roles).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(roles).getByRole('link', { name: /Who is best in each lane/ })).toHaveAttribute(
+      'href',
+      '/g/customs#lanes',
+    );
+    expect(container.querySelector('#role-mid')).toBeNull();
+    expect(roles.textContent).not.toMatch(/%/);
   });
 
   it("links a role row to the group's player page", () => {

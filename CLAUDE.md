@@ -14,6 +14,8 @@ apps/web         Next.js app: the API (route handlers), tonight page, leaderboar
 apps/companion   Desktop app: Host mode (token, lobby/game watchers) and Overlay mode (champ-select panel, no token).
                  M17 rewrites it in Rust (Tauri 2, Windows only, auto-updates, no overlay); see docs/02-milestones.md.
                  Node engine + Tauri tray shell (`Kustom.exe`). Packaged as a Windows exe.
+apps/fight       Source of Fight Night, the original group's front page (`/g/customs`) and its small window. Built by hand into
+                 apps/web/public/fight and committed there; Vercel does not build it. See apps/fight/README.md.
 apps/overlay     Retired as a product (M12 folded into companion Host/Overlay). Source kept for reference; do not ship.
 packages/core    Pure TypeScript: balancer, rating, role model. No I/O. 100% unit-tested.
 packages/lcu     League client developer kit: smoke, record-ws, fixtures; the TS companion's bridge until M17.14.
@@ -41,6 +43,8 @@ pnpm lint                    # biome check .
 pnpm format                  # biome format --write .
 pnpm --filter web dev        # http://localhost:3000
 pnpm --filter web build      # next build (also typechecks the app)
+pnpm --filter fight build    # Fight Night: apps/fight -> apps/web/public/fight/app.js, app.css and lib/fight/build.ts; commit all three with the source
+pnpm --filter fight check    # writes nothing, exits 1 when the committed files were not built from this source
 pnpm --filter web mint-token <puuid> [label] [--group <slug>]
                              # mints a companion token for a PUUID and prints it once.
                              # Reads apps/web/.env.local. Replaced by /admin in M1.6.

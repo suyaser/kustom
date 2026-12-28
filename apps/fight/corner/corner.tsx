@@ -1,0 +1,226 @@
+// THE CORNER: the small window that stays on top while you play. It has two sides. "Picks" is what you need before a round:
+// what is still open and which of it is yours. "Tonight" is the evening itself, and it follows the evening (night.ts) alone.
+// The right side comes up by itself; one press at the foot turns it over at any time. Nobody has to sign in for it.
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { BLIND, night, PLAYING, seats, useNight, type Phase } from '../night';
+import { cx, useBox } from '../ui/kit';
+import { LATE, LIVE } from '../data/facts';
+import { usePool } from '../data/pool';
+import { PASTE, poster, viewOf, WALL, type Size } from './bits';
+import { picture } from '../ui/paint';
+import { cutFile } from '../ui/fighter';
+import { SHOT } from './belt';
+import { Door } from './door';
+import { Draw } from './draw';
+import { Ready } from './ready';
+import { On } from './on';
+import { Over } from './over';
+import { Again } from './again';
+import { Quiet } from './quiet';
+import { Picks } from './picks';
+import { PLAYS_BLIND, Stands } from './stands';
+import { Strip } from './strip';
+import { Ask, ASK, asks } from './ask';
+import { useDraw } from './pieces';
+import { shows } from '../live';
+import { Mute } from '../ui/mute';
+import { Safe } from '../ui/safe';
+import { Hi, WhoSheet } from '../ui/who';
+import { hands } from '../sound/hands';
+import { arrival, cue } from '../sound/evening';
+import './corner.css';
+import './bar.css';
+
+/** Somebody who does not play this round has no "who got you": they sit in the stands, see every hit and throw along. */
+const SCENES: Record<Phase, (s: Size) => React.ReactNode> = {
+  quiet: Quiet,
+  door: Door,
+  teams: Draw,
+  ready: Ready,
+  on: PLAYING && !BLIND ? On : Stands,
+  over: Over,
+  again: Again,
+};
+type Turned = 'picks' | 'tonight';
+/** Which side a moment opens on. Before a round everybody needs the open champions; the draw, the round and the result are the evening's. */
+const opens = (p: Phase): Turned => (p === 'teams' || p === 'on' || p === 'over' ? 'tonight' : 'picks');
+/** What somebody turned to by hand holds for that moment, also when the page starts again in place. */
+const kept = globalThis as { __SIDE?: { on: string; side: Turned } },
+  BAR = 46,
+  STRIP = 48;
+const moment = () => `${LIVE?.lobby ?? ''}|${night.get().phase}`;
+
+/** Every picture of every scene, fetched before the first one is slammed on: nothing may arrive late. */
+let all: Promise<unknown> | null = null,
+  warm = false;
+export const fetchCorner = () =>
+  (all ??= Promise.allSettled(
+    [...new Set(seats.flatMap((s) => [s.champ, poster(s.id)]))]
+      .map((c) => cutFile(c))
+      .concat(WALL, PASTE, SHOT.small, 'ui/tex/paper.webp', 'ui/tex/speck.webp', 'ui/tex/fold.webp')
+      .map(picture),
+  ).then(() => {
+    warm = true;
+  }));
+
+/** Fills whatever box it is put in, from 320 x 420 to 430 x 930. */
+export function Corner() {
+  const [ref, { w, h }] = useBox<HTMLDivElement>(),
+    n = useNight(),
+    pool = usePool(),
+    [, tidy] = useState(0),
+    at = useSyncExternalStore(night.sub, moment),
+    scene = `${n.phase}@${n.since}`;
+  const chosen = kept.__SIDE?.on === at ? kept.__SIDE.side : null,
+    side = chosen ?? opens(n.phase),
+    host = useDraw(),
+    dark = side === 'tonight' && n.phase === 'on' && (PLAYS_BLIND || (PLAYING && !BLIND)),
+    turn = (to: Turned) => {
+      kept.__SIDE = { on: at, side: to };
+      tidy((x) => x + 1);
+    };
+  // the small window is a document of its own: a press in it is answered like one on the page
+  useEffect(() => {
+    const v = viewOf(ref.current);
+    return (v as Window) === window ? undefined : hands(v);
+  }, []);
+  // the result has been read: what is open for the next round is the news now. Not while somebody is still looking at it with the mouse
+  useEffect(() => {
+    if (n.phase !== 'over' || chosen) return;
+    const v = viewOf(ref.current);
+    let t = v.setTimeout(() => turn('picks'), 45000);
+    const again = () => {
+        v.clearTimeout(t);
+        t = v.setTimeout(() => turn('picks'), 45000);
+      },
+      e = ref.current;
+    e?.addEventListener('pointerdown', again);
+    return () => {
+      v.clearTimeout(t);
+      e?.removeEventListener('pointerdown', again);
+    };
+  }, [at, chosen]);
+  // one more is here: heard from the picks as well (the evening's side says it with its picture)
+  const most = useRef(n.here.length);
+  useEffect(() => {
+    if (n.phase === 'door' && side === 'picks' && n.here.length > most.current)
+      arrival(n.here.length).forEach(cue);
+    most.current = n.phase === 'door' ? Math.max(most.current, n.here.length) : 0;
+  }, [n.here.length, n.phase]);
+  // news about the lanes waits when nobody has them in front of them
+  useEffect(() => {
+    shows(side);
+    return () => shows(null);
+  }, [side]);
+  // a new scene is slammed over the old one; the old one goes when it is covered
+  const stack = useRef<string[]>([]);
+  useEffect(() => {
+    if (warm) return;
+    let live = true;
+    const go = () => {
+        warm = true;
+        if (live) tidy((x) => x + 1);
+      },
+      v = viewOf(ref.current),
+      t = v.setTimeout(go, 6000);
+    void fetchCorner().then(go);
+    return () => {
+      live = false;
+      v.clearTimeout(t);
+    };
+  }, []);
+  if (stack.current.at(-1) !== scene) stack.current = [...stack.current.slice(-1), scene];
+  useEffect(() => {
+    const v = viewOf(ref.current),
+      t = v.setTimeout(() => {
+        if (stack.current.length > 1) {
+          stack.current = stack.current.slice(-1);
+          tidy((x) => x + 1);
+        }
+      }, 900);
+    return () => v.clearTimeout(t);
+  }, [scene]);
+  // on top of the picks only what cannot wait: your lane, whom you play, the host's button, the result. Everything else is one press away, and the list gets the room
+  const H = Math.max(0, h - BAR),
+    asked = asks(n),
+    top = asked
+      ? ASK
+      : LATE || n.phase === 'ready' || n.phase === 'over' || (n.phase === 'door' && host)
+        ? STRIP
+        : 0,
+    here =
+      n.phase === 'door'
+        ? `${n.here.length} of 10`
+        : n.phase === 'on'
+          ? 'round on'
+          : n.phase === 'over'
+            ? 'result'
+            : n.phase === 'teams'
+              ? 'the draw'
+              : n.phase === 'ready'
+                ? 'teams'
+                : '';
+  return (
+    <div ref={ref} className={cx('corner', dark && 'cr-is-dark', w > 0 && w < 350 && 'cr-tiny')}>
+      {w > 0 && (
+        <>
+          <div className="cr-side" style={{ height: H }}>
+            {side === 'picks' ? (
+              <Safe small key="picks">
+                {asked ? (
+                  <Ask w={w} onPress={() => turn('tonight')} />
+                ) : (
+                  top > 0 && <Strip w={w} onPress={() => turn('tonight')} />
+                )}
+                <Picks w={w} h={H - top} />
+              </Safe>
+            ) : warm ? (
+              stack.current.map((m) => {
+                const S = SCENES[m.split('@')[0] as Phase];
+                return S ? (
+                  <Safe small key={m}>
+                    <S w={w} h={H} />
+                  </Safe>
+                ) : null;
+              })
+            ) : (
+              <>
+                {!dark && <div className="cr-ground" />}
+                <Strip w={w} />
+              </>
+            )}
+          </div>
+          <div
+            className="cr-bar"
+            role="tablist"
+            aria-label="Two sides of this window"
+            style={{ height: BAR }}
+          >
+            <button type="button" role="tab" aria-selected={side === 'picks'} onClick={() => turn('picks')}>
+              <b>Picks</b>
+              <span>
+                {!pool.known
+                  ? 'no list'
+                  : pool.fearless || pool.rule
+                    ? `${pool.open.length} open`
+                    : 'all open'}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={side === 'tonight'}
+              onClick={() => turn('tonight')}
+            >
+              <b>Tonight</b>
+              {here && <span>{here}</span>}
+            </button>
+            <Mute className="cr-bar-mute" />
+          </div>
+          <WhoSheet at="corner" />
+          <Hi at="corner" />
+        </>
+      )}
+    </div>
+  );
+}

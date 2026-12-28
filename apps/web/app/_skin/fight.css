@@ -164,6 +164,9 @@
   color: var(--k-ink);
   background: var(--k-gold);
 }
+.skin-short {
+  display: none;
+}
 .skin-bar form {
   display: flex;
   margin-left: auto;
@@ -184,6 +187,23 @@
 }
 .skin-bar nav a[aria-current]:focus-visible {
   outline-color: var(--k-ink);
+}
+/* A tablet, upright: seven places and `Sign in` in one row. */
+@media (max-width: 920px) and (min-width: 761px) {
+  .skin-bar {
+    padding-left: 14px;
+  }
+  .skin-brand {
+    margin-right: 10px;
+    font-size: 21px;
+  }
+  .skin-bar nav a {
+    padding: 0 8px;
+    font-size: 16px;
+  }
+  .skin-bar button {
+    padding: 0 14px;
+  }
 }
 @media (max-width: 760px) {
   .skin-bar {
@@ -209,8 +229,21 @@
   .skin-bar nav a {
     flex: 1 1 auto;
     justify-content: center;
-    padding: 0 4px;
+    min-width: 44px;
+    padding: 0 3px;
     font-size: 15px;
+  }
+  .skin-long {
+    display: none;
+  }
+  .skin-short {
+    display: inline;
+  }
+}
+/* Seven places on the narrowest phones: the same letters, drawn narrower. */
+@media (max-width: 374px) {
+  .skin-bar nav a {
+    font-stretch: 86%;
   }
 }
 @media (max-width: 760px) and (pointer: coarse) {
@@ -261,6 +294,12 @@
 .skin-foot [data-slot="riot-notice"] {
   max-width: 82rem;
 }
+.skin-notice {
+  outline: none;
+}
+.skin-notice button {
+  display: none;
+}
 .skin-foot-links,
 .skin-foot-links nav {
   display: flex;
@@ -292,6 +331,30 @@
 @media (max-width: 760px) {
   .skin-foot {
     padding: 14px 14px calc(76px + env(safe-area-inset-bottom));
+  }
+}
+/* The notice on a phone: one line, and a press opens the rest (`FightNotice`). */
+@media (max-width: 760px) and (scripting: enabled) {
+  .skin-foot:has(.skin-notice:not([data-all])) {
+    padding-top: 6px;
+  }
+  .skin-notice:not([data-all]) [data-slot="riot-notice"] {
+    display: none;
+  }
+  .skin-notice:not([data-all]) button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+    color: var(--muted-foreground);
+    cursor: pointer;
+  }
+  .skin-notice u {
+    color: var(--k-paper);
+    text-underline-offset: 3px;
+    white-space: nowrap;
   }
 }
 

@@ -3,7 +3,14 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { MAIN_NAV_LABEL, SIGN_IN_LABEL, WORDMARK } from '@/lib/shellCopy';
-import { CLASSIC_PARAM, CLASSIC_PLACES, PLACE_LABELS, PLACES, placeOf } from '@/lib/skin/places';
+import {
+  CLASSIC_PARAM,
+  CLASSIC_PLACES,
+  PHONE_LABELS,
+  PLACE_LABELS,
+  PLACES,
+  placeOf,
+} from '@/lib/skin/places';
 import type { ShellAccount } from './TopBar';
 
 /** Inputs that raise the phone keyboard (`TabBar`'s rule). A checkbox or a button does not. */
@@ -16,7 +23,7 @@ function raisesKeyboard(target: EventTarget | null): boolean {
 }
 
 /**
- * The black bar of the group's front page: KUSTOM, the six places, `Sign in`. The places are plain links,
+ * The black bar of the group's front page: KUSTOM, its places, `Sign in`. The places are plain links,
  * not `next/link`: they are on a page outside this app's router. On a phone they sit at the foot of the
  * screen, and go away while the keyboard is up. On a page of `?classic=1` they are the older pages.
  */
@@ -46,7 +53,14 @@ export function FightBar({ account }: { account: ShellAccount }) {
         {PLACE_LABELS.map(([key, label]) =>
           places[key] === undefined ? null : (
             <a key={key} href={places[key]} aria-current={key === here ? 'page' : undefined}>
-              {label}
+              {PHONE_LABELS[key] === undefined ? (
+                label
+              ) : (
+                <>
+                  <span className="skin-long">{label}</span>
+                  <span className="skin-short">{PHONE_LABELS[key]}</span>
+                </>
+              )}
             </a>
           ),
         )}

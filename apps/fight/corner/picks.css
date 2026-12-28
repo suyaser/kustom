@@ -1,0 +1,575 @@
+/* The picks side of the window. Prefix cp- (the page of the picks has pk-). Paper bills on a wall; gold is yours, red is gone. */
+.cp {
+  position: absolute;
+  inset: auto 0 0 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: Arc, sans-serif;
+}
+.cp-measure {
+  position: absolute;
+  visibility: hidden;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+}
+.cp-measure span {
+  position: absolute;
+  font: 800 100px Arc;
+}
+.corner .cp button {
+  text-align: center;
+}
+/* search and spin */
+.cp-top {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  padding: 6px 6px 4px;
+  background: var(--ink);
+}
+.cp-find {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 10px;
+  background: var(--paper);
+  color: var(--ink);
+  clip-path: polygon(
+    0 2px,
+    34% 0,
+    70% 1.5px,
+    100% 0,
+    99.4% 100%,
+    61% calc(100% - 1.5px),
+    22% 100%,
+    .6% calc(100% - 1px)
+  );
+}
+.cp-find:focus-within {
+  background: var(--gold);
+}
+.cp-find input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: 800 19px / 1 Arc;
+  user-select: text;
+  -webkit-user-select: text;
+  padding: 0;
+}
+.cp-find input::placeholder {
+  color: #5f574e;
+  opacity: 1;
+  font-weight: 700;
+}
+.corner .cp-x {
+  flex: none;
+  width: 40px;
+  height: 100%;
+  font: 800 26px / 1 Arc;
+}
+.corner .cp-spin {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px 0 10px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 800 16px / 1 Arc;
+  font-stretch: 88%;
+  white-space: nowrap;
+}
+.corner .cp-spin:hover {
+  background: var(--paper);
+}
+.cp-spin:hover g {
+  fill: var(--paper);
+}
+.cp-spin:active {
+  transform: translateY(1px);
+}
+/* the lanes, and how many are left in each */
+.cp-lanes {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 3px;
+  padding: 0 6px 5px;
+  background: var(--ink);
+}
+.corner .cp-lanes button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: #2b2523;
+  color: var(--paper);
+  font: 700 14px / 1 Arc;
+  font-stretch: 74%;
+}
+.cp-lanes b {
+  font: 900 23px / 0.8 Any;
+  font-stretch: 96%;
+}
+.corner .cp-lanes .cp-all {
+  flex: 1.5 1 0;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 5px;
+  padding-top: 4px;
+  align-items: center;
+  font: 800 15px / 1 Arc;
+  font-stretch: 80%;
+}
+.cp-lanes .cp-all b {
+  font-size: 34px;
+}
+.cp-lanes .cp-all.long b {
+  font-size: 27px;
+  font-stretch: 72%;
+}
+.cp-lanes .low b {
+  color: #ff6a4d;
+}
+.corner .cp-lanes button:hover {
+  background: #463c37;
+}
+.corner .cp-lanes button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--ink);
+}
+.cp-lanes button[aria-pressed="true"] b {
+  color: var(--ink);
+}
+.cp-lanes button.low[aria-pressed="true"] b {
+  color: var(--r3);
+}
+.tiny .cp-lanes b {
+  font-size: 19px;
+}
+.tiny .cp-lanes .cp-all b {
+  font-size: 28px;
+}
+.tiny .cp-lanes .cp-all.long b {
+  font-size: 23px;
+  font-stretch: 64%;
+}
+.tiny .cp-lanes .cp-all {
+  gap: 3px;
+  font-stretch: 72%;
+}
+/* the lines above the wall */
+.cp-body {
+  position: relative;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+}
+.corner .cp-line {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 5px 9px 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 15px / 1.2 Arc;
+  font-stretch: 88%;
+  text-align: left;
+}
+.cp-line + .cp-line {
+  margin-top: 2px;
+}
+.cp-line b {
+  font-weight: 800;
+}
+.corner .cp-line.gold {
+  background: var(--gold);
+}
+.corner .cp-line.red {
+  background: var(--r3);
+  color: #fff;
+}
+.corner .cp-ask {
+  padding: 9px 32px 10px 10px;
+  background: var(--gold);
+  font-size: 16px;
+}
+.cp-ask i {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  font: 800 24px / 0 Arc;
+  font-style: normal;
+}
+.corner .cp-ask:hover {
+  background: var(--paper);
+}
+.corner .cp-card {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--paper);
+  border: 2px solid var(--paper);
+  color: var(--ink);
+}
+.cp-card > .face {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.cp-q0 {
+  clip-path: polygon(0 1px, 100% 0, calc(100% - 1px) 100%, 1px calc(100% - 1px));
+}
+.cp-q1 {
+  clip-path: polygon(1px 0, calc(100% - 1px) 1px, 100% calc(100% - 1px), 0 100%);
+}
+.cp-q2 {
+  clip-path: polygon(0 0, 100% 1.5px, calc(100% - 1px) calc(100% - 1px), 1px 100%);
+}
+.cp-q3 {
+  clip-path: polygon(1px 1px, calc(100% - 0.5px) 0, 100% 100%, 0 calc(100% - 1.5px));
+}
+.cp-q4 {
+  clip-path: polygon(0 1.5px, calc(100% - 1.5px) 0, 100% calc(100% - 0.5px), 0.5px 100%);
+}
+.cp-name {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  min-height: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 2px 2px;
+  background: var(--paper);
+  text-align: center;
+  clip-path: polygon(
+    0 3px,
+    9% 1px,
+    21% 2.5px,
+    33% 0.5px,
+    46% 2px,
+    58% 0,
+    71% 2px,
+    84% 0.5px,
+    93% 2.5px,
+    100% 1px,
+    100% 100%,
+    0 100%
+  );
+}
+.cp-q1 .cp-name,
+.cp-q3 .cp-name {
+  clip-path: polygon(
+    0 1px,
+    12% 2.5px,
+    26% 0.5px,
+    39% 2.5px,
+    52% 1px,
+    66% 3px,
+    79% 1px,
+    90% 2px,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+.cp-word {
+  display: block;
+  font: 800 15px / 1.02 Arc;
+  white-space: nowrap;
+}
+.cp-word.two {
+  line-height: 0.95;
+}
+.cp-card.mine .cp-name {
+  background: var(--gold);
+}
+.cp-card.mine {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.cp-name em {
+  font: 700 14px / 1 Arc;
+  font-stretch: 78%;
+  font-style: normal;
+  white-space: nowrap;
+}
+.cp-card.gone .cp-name {
+  background: #c9c2b6;
+}
+.cp-card.gone {
+  border-color: #c9c2b6;
+  background: #c9c2b6;
+}
+.cp-card:hover .face img {
+  filter: brightness(1.14) saturate(1.06);
+}
+.cp-card.gone:hover .face img {
+  filter: grayscale(1) brightness(0.95);
+}
+.cp-card:active {
+  transform: scale(0.97);
+}
+.corner .cp button.cp-card:focus-visible {
+  outline-offset: -5px;
+}
+.cp-stamp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  padding: 0.16em 0.2em 0.12em;
+  background: var(--r3);
+  color: #fff;
+  font-family: Any;
+  font-weight: 900;
+  font-stretch: 88%;
+  font-style: normal;
+  line-height: 0.78;
+  letter-spacing: 0.01em;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+/* the answer */
+.cp-sheet {
+  position: relative;
+  overflow: hidden;
+}
+.cp-bill {
+  position: absolute;
+  left: 10px;
+  top: 7px;
+  padding: 4px;
+  background: #fff;
+  rotate: -2.2deg;
+}
+.cp-say {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+}
+.cp-word-box {
+  display: block;
+  padding: 8px 9px 7px;
+  background: var(--ink);
+  color: var(--gold);
+}
+.cp-answer.no .cp-word-box {
+  background: var(--r3);
+  color: #fff;
+  rotate: -1.6deg;
+}
+.cp-answer.dunno .cp-word-box {
+  background: var(--ink);
+  color: var(--paper);
+}
+.cp-facts {
+  padding: 9px 12px 11px;
+  background: var(--paper);
+  font: 600 16px / 1.28 Arc;
+  font-stretch: 90%;
+}
+.cp-facts p + p {
+  margin-top: 3px;
+}
+.cp-facts .lead {
+  font-weight: 800;
+  font-size: 17px;
+  font-stretch: 88%;
+}
+.cp-facts b {
+  font-weight: 800;
+}
+.cp h4 {
+  padding: 9px 6px 5px;
+  font: 800 15px / 1 Arc;
+  color: var(--paper);
+}
+.cp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-bottom: 3px;
+}
+.cp-instead .cp-row,
+.cp-others .cp-row {
+  padding: 0 5px;
+}
+.cp-none {
+  margin: 12px 8px;
+  padding: 16px;
+  background: var(--paper);
+  font: 600 16px / 1.35 Arc;
+}
+.cp-none b {
+  display: block;
+  font: 800 19px / 1.2 Arc;
+  margin-bottom: 6px;
+}
+.cp-card-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: #17110f;
+}
+.cp-card-sheet > div {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+  padding-bottom: 6px;
+}
+.corner .cp-shut {
+  flex: none;
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  background: var(--paper);
+  border-top: 3px solid #17110f;
+}
+.corner .cp-shut:hover {
+  background: #fff;
+}
+/* one of them, by chance */
+.cp-reel {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+}
+.cp-reel h2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font: 900 26px / 1 Any;
+  font-stretch: 90%;
+  text-align: center;
+}
+.cp-window {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+.cp-track {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  display: flex;
+  will-change: transform;
+}
+.cp-track span.off {
+  opacity: 0.32;
+}
+.cp-arrow {
+  position: absolute;
+  left: 50%;
+  margin-left: -15px;
+  border: 15px solid transparent;
+  z-index: 2;
+}
+.cp-arrow.up {
+  border-top: 17px solid var(--r3);
+  border-bottom: 0;
+}
+.cp-arrow.down {
+  border-bottom: 17px solid var(--r3);
+  border-top: 0;
+}
+.cp-won {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  z-index: 3;
+}
+.cp-won-in {
+  padding: 15px 16px 13px;
+  background: var(--paper);
+  --spin: -4deg;
+  clip-path: polygon(
+    0 3px,
+    18% 0,
+    41% 4px,
+    66% 1px,
+    87% 4px,
+    100% 0,
+    99.4% calc(100% - 2px),
+    79% 100%,
+    52% calc(100% - 4px),
+    27% 100%,
+    .8% calc(100% - 3px)
+  );
+}
+.cp-won .line,
+.cp-won p {
+  text-align: center;
+}
+.cp-won p {
+  margin-top: 10px;
+  font: 700 17px / 1.2 Arc;
+}
+.cp-do {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 6px;
+}
+.corner .cp-do .btn {
+  flex: 1;
+  display: flex;
+  min-height: 46px;
+  padding: 0 6px;
+  font-size: 17px;
+  text-align: center;
+}
+.cp-do .btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cp:not(.cp-still) .cp-word-box {
+    animation: cp-hit 0.2s cubic-bezier(0.2, 0.85, 0.3, 1.1) backwards;
+  }
+}
+@keyframes cp-hit {
+  0% {
+    transform: scale(1.7) rotate(6deg);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.cp-still * {
+  animation: none !important;
+  transition: none !important;
+}

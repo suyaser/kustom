@@ -1,0 +1,1190 @@
+/* Choose your fighter, one fighter, the tape, You. Everything printed is painted once (Bake); only transform, translate, scale and opacity move. */
+.ft-select,
+.ft-page,
+.ft-nobody {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 100%;
+}
+.ft-select {
+  position: relative;
+  height: calc(100dvh - 60px - var(--replay, 62px));
+  min-height: 520px;
+  overflow: hidden;
+  background: var(--ink);
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ft-select.tall {
+  height: calc(100dvh - 52px - 60px);
+  min-height: 600px;
+}
+.ft-cut {
+  position: absolute;
+  display: block;
+}
+.ft-hold,
+.ft-man {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.ft-hold {
+  overflow: hidden;
+}
+.ft-man {
+  inset: 0;
+}
+.ft-man .ft-cut:first-child {
+  transform: translate(11px, 9px);
+}
+.ft-man.red .ft-cut:first-child {
+  transform: translate(-11px, 9px);
+}
+.ft-man .ft-cut {
+  will-change: transform;
+}
+/* the number beside the face, in front of the picture */
+.ft-place {
+  position: absolute;
+  color: var(--paper);
+  pointer-events: none;
+}
+.ft-place .line {
+  text-shadow:
+    -0.012em -0.012em 0 #0a0f86,
+    0.014em -0.012em 0 #0a0f86,
+    -0.012em 0.014em 0 #0a0f86,
+    0.03em 0.03em 0 #0a0f86;
+}
+/* paper strips */
+.ft-pasted {
+  position: absolute;
+  pointer-events: none;
+}
+.ft-pasted-in {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ft-pasted.ink {
+  color: var(--paper);
+}
+.ft-bill {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ft-ground {
+  position: absolute;
+}
+.ft-row {
+  position: absolute;
+  transform-origin: 50% 60%;
+}
+.ft-name {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.ft-name.gold {
+  background: var(--gold);
+}
+.ft-name.blue {
+  background: var(--b1);
+}
+.ft-name.red {
+  background: var(--r1);
+}
+.ft-nm {
+  display: block;
+  text-align: center;
+  white-space: pre;
+  font: 800 14px / 1 Arc;
+}
+.ft-nm > span {
+  display: block;
+}
+.ft-nm.caps {
+  font: 900 14px / 0.74 Any;
+}
+.ft-nm.caps.two {
+  line-height: 0.9;
+}
+.ft-nm.caps > span {
+  transform: translateY(0.012em);
+}
+.ft-head {
+  position: absolute;
+  margin: 0;
+  font-weight: inherit;
+}
+.ft-head .line > span {
+  animation: none;
+}
+.ft-under {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  margin: 0;
+  font: 800 16px / 1 Arc;
+  font-stretch: 92%;
+  color: var(--paper);
+  z-index: 1;
+}
+.ft-under span {
+  display: inline-block;
+  background: var(--ink);
+  padding: 7px 11px 6px;
+}
+.ft-none {
+  position: absolute;
+  left: 0;
+  top: 26px;
+  margin: 0;
+  font: 800 22px / 1.2 Arc;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 14px 18px 13px;
+}
+.ft-spot {
+  position: absolute;
+  touch-action: pan-y;
+  cursor: pointer;
+  outline: 0;
+}
+.ft-spot:focus-visible {
+  outline: 0;
+}
+/* find a name, sort the wall */
+.ft-tools {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  z-index: 6;
+}
+.ft-find {
+  position: relative;
+  flex: 1 1 150px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.ft-find svg {
+  flex: none;
+}
+.ft-find input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 18px / 1 Arc;
+  outline: 0;
+}
+.ft-find input::placeholder {
+  color: #5d5552;
+  opacity: 1;
+}
+.ft-find:focus-within {
+  box-shadow:
+    inset 0 0 0 3px var(--ink),
+    0 0 0 4px var(--b1);
+}
+.ft-find button {
+  width: 38px;
+  height: 38px;
+  font: 800 24px / 1 Arc;
+  color: var(--ink);
+}
+.ft-sort {
+  display: flex;
+  flex: none;
+  background: var(--ink);
+}
+.ft-sort button {
+  padding: 0 13px;
+  color: var(--paper);
+  font: 800 16px / 1 Arc;
+  white-space: nowrap;
+}
+.ft-sort button:hover {
+  color: var(--gold);
+}
+.ft-sort button[aria-pressed="true"] {
+  background: var(--b1);
+  color: var(--ink);
+}
+.ft-any {
+  flex: none;
+  width: 46px;
+  background: var(--ink);
+  color: var(--gold);
+  font: 900 27px / 1 Any;
+}
+.ft-any:hover {
+  background: var(--b1);
+  color: var(--ink);
+}
+.ft-tools button:focus-visible,
+.ft-do .btn:focus-visible {
+  outline: 0;
+  box-shadow:
+    0 0 0 4px var(--paper),
+    0 0 0 8px var(--ink);
+}
+.ft-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.ft-chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.ft-chip canvas {
+  display: block;
+}
+.ft-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: 400 14px / 1 Box;
+  padding: 4px 5px 3px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.ft-tag.blue {
+  background: var(--b1);
+  color: var(--ink);
+}
+.ft-tag.red {
+  background: var(--r1);
+  color: var(--ink);
+}
+.ft-tally {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  font: 900 16px / 1 Arc;
+  font-style: normal;
+  font-stretch: 80%;
+  padding: 3px 5px 2px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.ft-tally.up {
+  background: var(--b1);
+}
+.ft-tally.down {
+  background: var(--r1);
+}
+/* a phone: the wall rolls, the buttons under it stay and are no part of it */
+.ft-roll {
+  position: absolute;
+  overflow: hidden auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -webkit-mask: linear-gradient(transparent, #000 12px);
+  mask: linear-gradient(transparent, #000 12px);
+}
+.ft-roll.wide {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
+}
+.ft-roll:not(.wide)::-webkit-scrollbar {
+  display: none;
+}
+.ft-bar {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: var(--ink);
+  z-index: 6;
+}
+.ft-bar > :not(.ft-act) {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  background: #2f282b;
+  color: var(--paper);
+  font: 800 17px / 1 Arc;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ft-act {
+  flex: 1;
+  min-width: 0;
+  background: var(--gold);
+  color: var(--ink);
+  font: 800 18px / 1 Arc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 10px;
+}
+.ft-bar > :active {
+  translate: 0 2px;
+}
+.ft-bar > :focus-visible {
+  outline: 4px solid var(--paper);
+  outline-offset: -8px;
+}
+.ft-smalls {
+  position: absolute;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ft-small {
+  font: 800 16px / 1 Arc;
+  padding: 7px 11px 6px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.ft-place .ft-small {
+  display: inline-block;
+  margin-top: 14px;
+}
+.ft-small.gold {
+  background: var(--gold);
+  color: var(--ink);
+}
+.ft-small.blue {
+  background: var(--b1);
+  color: var(--ink);
+}
+.ft-do a,
+.ft-more a {
+  text-decoration: none;
+}
+/* two of them */
+.ft-red {
+  z-index: 0;
+}
+.ft-score {
+  position: absolute;
+  display: flex;
+  translate: -50% 0;
+  align-items: center;
+  z-index: 3;
+  pointer-events: none;
+}
+.ft-score span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Any;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  box-shadow: 0 4px 9px rgba(0, 0, 0, 0.4);
+}
+.ft-score .blue {
+  background: var(--b1);
+  rotate: -4deg;
+}
+.ft-score .red {
+  background: var(--r1);
+  rotate: 3deg;
+  margin-left: -3px;
+}
+.ft-score em {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% -2px;
+  font: 800 15px / 1 Arc;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 6px 9px 5px;
+  white-space: nowrap;
+  rotate: -1.5deg;
+}
+.ft-score .alone {
+  position: static;
+  translate: none;
+  font-size: 18px;
+  padding: 10px 14px 9px;
+}
+.ft-score em {
+  text-align: center;
+}
+.ft-score em i {
+  display: block;
+  font: 700 14px / 1 Arc;
+  font-style: normal;
+  margin-top: 5px;
+}
+.ft-score .alone i {
+  font-size: 15px;
+  margin-top: 7px;
+}
+.ft-do {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  z-index: 4;
+}
+@media (max-width: 759px) {
+  .ft-score em {
+    font-size: 14px;
+    padding: 5px 8px 4px;
+  }
+  .ft-score .alone {
+    font-size: 15px;
+    padding: 8px 10px 7px;
+  }
+}
+/* one fighter, You */
+.ft-page {
+  position: relative;
+  background: var(--ink);
+  overflow: hidden;
+  overflow: clip;
+}
+.ft-hero {
+  position: relative;
+  height: calc(100dvh - 60px - var(--replay, 62px));
+  min-height: 540px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ft-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ft-wait {
+  opacity: 0;
+}
+.ft-strip {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  font-weight: inherit;
+  pointer-events: none;
+}
+.ft-facts {
+  position: absolute;
+  left: 34px;
+}
+.ft-facts .tape {
+  margin: 0 0 14px;
+}
+.ft-more.ft-hero-do {
+  position: absolute;
+  left: 34px;
+  bottom: 24px;
+}
+.ft-leaf {
+  position: relative;
+  width: max-content;
+}
+.ft-leaf-in {
+  position: relative;
+  padding: 22px 26px 24px;
+}
+.ft-leaf.ink {
+  color: var(--paper);
+}
+.ft-stack {
+  display: flex;
+  flex-direction: column;
+}
+.ft-stack .gold {
+  color: var(--gold);
+}
+.ft-more {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  position: relative;
+}
+.ft-band {
+  position: relative;
+  color: var(--ink);
+}
+.ft-band > .bake {
+  z-index: 0;
+}
+.ft-band > * {
+  z-index: 1;
+}
+.ft-gold {
+  color: var(--paper);
+}
+.ft-belt-in {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 20px 34px;
+}
+.ft-belt {
+  position: relative !important;
+}
+.ft-say {
+  font: 600 20px / 1.45 Arc;
+  margin: 20px 0 0;
+  max-width: 36em;
+  text-wrap: pretty;
+}
+.ft-say.dark {
+  color: var(--ink);
+}
+.ft-say.on-ink {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 18px 11px;
+}
+.ft-from {
+  margin-top: 24px;
+}
+.ft-x {
+  position: absolute;
+  top: -6px;
+  font: 900 16px / 1 Arc;
+  background: var(--gold);
+  color: var(--ink);
+  padding: 4px 6px 3px;
+}
+.ft-link {
+  position: absolute;
+  top: 0;
+}
+.ft-three {
+  position: relative;
+  overflow: hidden;
+}
+.ft-count {
+  position: absolute;
+}
+.ft-pairs {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  padding-top: 10px;
+}
+.ft-pair {
+  position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 10px 22px rgba(60, 20, 0, 0.45);
+  border: 8px solid #fffdf6;
+}
+.ft-pair:hover {
+  outline: 5px solid var(--ink);
+  outline-offset: 0;
+}
+.ft-pair-title {
+  position: absolute;
+  left: -14px;
+  top: -20px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 19px / 1 Arc;
+  padding: 11px 15px 10px;
+  rotate: -1.2deg;
+}
+.ft-ten {
+  position: relative;
+  padding-top: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ft-ten-head {
+  margin: 6px 0 24px;
+}
+.ft-ticket {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.ft-ticket b {
+  font: 900 28px / 1 Any;
+  font-stretch: 80%;
+}
+.ft-ticket i {
+  font: 700 16px / 1 Arc;
+  font-stretch: 80%;
+  margin-top: 4px;
+}
+.ft-exit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  padding: 34px 20px 44px;
+  background: var(--ink);
+}
+.ft-exit .btn:not(.gold) {
+  background: #2a2527;
+}
+.ft-nobody {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--r3);
+}
+.ft-nobody p {
+  margin: 14px 0;
+  font-weight: 600;
+}
+@media (max-width: 759px) {
+  .ft-hero {
+    height: calc(100dvh - 52px - 60px);
+    min-height: 600px;
+  }
+  .ft-facts {
+    left: 14px;
+    bottom: 88px;
+  }
+  .ft-facts .tape {
+    margin: 0 0 10px;
+  }
+  .ft-facts .ft-leaf-in {
+    padding: 13px 18px 15px;
+  }
+  .ft-more.ft-hero-do {
+    left: 14px;
+    bottom: 30px;
+    flex-wrap: nowrap;
+  }
+  .ft-hero-do .btn {
+    min-height: 48px;
+  }
+  .ft-leaf-in {
+    padding: 16px 16px 18px;
+  }
+  .ft-more .btn {
+    padding: 0 18px;
+    font-size: 17px;
+  }
+  .ft-belt-in {
+    flex-direction: column;
+    padding: 34px 20px 40px;
+  }
+  .ft-say {
+    font-size: 18px;
+  }
+  .ft-pairs {
+    flex-direction: column;
+    padding-top: 0;
+  }
+  .ft-pair-title {
+    font-size: 17px;
+    left: -8px;
+  }
+  .ft-ticket {
+    padding-bottom: 7px;
+  }
+  .ft-ticket b {
+    font-size: 21px;
+  }
+  .ft-ticket i {
+    font-size: 14px;
+  }
+  .ft-ten {
+    padding-top: 20px;
+  }
+}
+/* the tape. The two names go along while you read, so nobody has to remember who is blue */
+.ft-names {
+  position: sticky;
+  top: 60px;
+  z-index: 5;
+  display: flex;
+  height: 44px;
+  margin-top: 0;
+}
+.ft-names b {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  font: 800 20px / 1 Arc;
+  color: var(--ink);
+  background: var(--b1);
+  overflow: hidden;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+}
+.ft-names b + b {
+  background: var(--gold);
+}
+@media (max-width: 759px) {
+  .ft-names {
+    top: 52px;
+    height: 36px;
+  }
+  .ft-names b {
+    font-size: 17px;
+  }
+}
+.ft-facing,
+.ft-fought {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.ft-num {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+}
+.ft-num.l .line {
+  text-align: right;
+}
+.ft-never {
+  position: absolute;
+  translate: -50% 0;
+  z-index: 3;
+  font-size: 18px;
+  rotate: -1.2deg;
+}
+.ft-num-label {
+  position: absolute;
+  translate: -50% -50%;
+  width: max-content;
+  max-width: 196px;
+  text-align: center;
+  line-height: 1.15;
+  font-size: 17px;
+  z-index: 2;
+}
+.tape.ft-num-label {
+  white-space: normal;
+}
+.ft-out {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  color: var(--ink);
+}
+.ft-out.l {
+  text-align: right;
+}
+.ft-out b {
+  font: 900 27px / 1 Arc;
+  font-stretch: 88%;
+}
+.ft-out.won b {
+  font-size: 36px;
+}
+.ft-now {
+  position: absolute;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  text-decoration: none;
+  z-index: 2;
+}
+.ft-now .ft-score {
+  position: relative;
+  translate: none;
+}
+.ft-now i {
+  font: 800 15px / 1 Arc;
+  font-style: normal;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 5px 7px 4px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.ft-score.white .blue,
+.ft-score.white .red {
+  background: #fffdf6;
+}
+.ft-end {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px;
+}
+.ft-end .line {
+  text-align: center;
+}
+.ft-end .ft-say {
+  text-align: center;
+}
+.ft-end .ft-more {
+  margin-top: 26px;
+  justify-content: center;
+}
+.ft-end .btn {
+  text-decoration: none;
+}
+.ft-end .btn:not(.gold) {
+  background: #2a2527;
+}
+@media (max-width: 759px) {
+  .ft-num-label {
+    font-size: 16px;
+    padding: 5px 9px 4px;
+    max-width: none;
+  }
+  .tape.ft-num-label {
+    white-space: nowrap;
+  }
+  .ft-out {
+    gap: 0;
+    text-align: center !important;
+  }
+  .ft-out b {
+    font-size: 18px;
+  }
+  .ft-out.won b {
+    font-size: 22px;
+  }
+  .ft-end .ft-more {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+}
+.ft-name {
+  color: var(--ink);
+}
+/* as whom they stand there */
+.ft-as {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ft-turn {
+  position: absolute;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ft-state {
+  position: absolute;
+  right: 22px;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+.ft-state .tape {
+  font-size: 17px;
+  padding: 12px 15px 11px;
+}
+.ft-turn:hover + .ft-state .ink,
+.ft-turn:focus-visible + .ft-state .ink {
+  background: var(--gold);
+  color: var(--ink);
+}
+.ft-turn:focus-visible {
+  outline: 0;
+}
+.ft-turn:active + .ft-state .ink {
+  translate: 0 2px;
+}
+.tape.open {
+  background: var(--b1);
+  color: var(--ink);
+}
+.tape.gone {
+  background: #c9c2b6;
+  color: var(--ink);
+}
+@media (max-width: 759px) {
+  .ft-state {
+    right: 0;
+  }
+  .ft-state .tape {
+    font-size: 16px;
+    padding: 10px 12px 9px;
+  }
+}
+/* you and they, what they play, the finest round */
+.ft-us {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  padding: 30px 20px 34px;
+}
+.ft-us-text {
+  min-width: 0;
+}
+.ft-us .ft-say {
+  margin-top: 14px;
+}
+.ft-us .ft-say + .ft-say {
+  margin-top: 8px;
+}
+.ft-us .ft-more {
+  margin-top: 24px;
+}
+.ft-us .btn,
+.ft-finest .btn,
+.ft-exit .btn,
+.ft-back {
+  text-decoration: none;
+}
+.ft-us .ft-pair {
+  color: var(--ink);
+}
+.ft-us.ask {
+  text-align: center;
+}
+.ft-us.ask .line {
+  text-align: center;
+}
+.ft-us.ask .ft-say {
+  margin-left: auto;
+  margin-right: auto;
+}
+.ft-us.ask .ft-more {
+  justify-content: center;
+}
+.ft-back {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  z-index: 4;
+  background: var(--ink);
+}
+.ft-plays {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  font-weight: inherit;
+  pointer-events: none;
+}
+.ft-plays > .tape {
+  position: absolute;
+  left: 14px;
+  font-size: 18px;
+  padding: 10px 14px 9px;
+  rotate: -0.9deg;
+}
+.ft-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ft-count .tape {
+  font-size: 16px;
+}
+.ft-tiles {
+  position: relative;
+  display: grid;
+}
+.ft-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: var(--ink);
+}
+.ft-photo {
+  position: relative;
+  display: block;
+  background: #fffdf6;
+  padding: 5px;
+  box-shadow: 0 4px 9px rgba(60, 20, 0, 0.38);
+}
+.ft-photo .face {
+  display: block !important;
+}
+.ft-tile b {
+  font: 800 17px / 1.05 Arc;
+  margin-top: 9px;
+  max-width: 100%;
+}
+.ft-tile b.long {
+  font-stretch: 80%;
+}
+.ft-tile i {
+  white-space: nowrap;
+}
+.ft-tile i.long {
+  font-stretch: 80%;
+}
+.ft-tile i.longest {
+  font-stretch: 70%;
+}
+.ft-tile i {
+  font: 600 16px / 1.2 Arc;
+  font-style: normal;
+  margin-top: 3px;
+}
+.ft-tile.gone .ft-photo {
+  background: #c9c2b6;
+}
+.ft-tiles-head {
+  margin: 0;
+  font-weight: inherit;
+  display: flex;
+  align-items: center;
+}
+.ft-tiles-head .tape {
+  font-size: 19px;
+  padding: 11px 15px 10px;
+  rotate: -0.8deg;
+}
+.ft-all {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.ft-all .btn {
+  text-decoration: none;
+}
+.ft-finest-in {
+  position: absolute;
+}
+.ft-finest-in .tape {
+  font-size: 17px;
+  margin-bottom: 18px;
+}
+.ft-finest .ft-more {
+  margin-top: 20px;
+}
+@media (max-width: 759px) {
+  .ft-tile b.long {
+    font-stretch: 68%;
+  }
+  .ft-back {
+    left: 0;
+    top: 14px;
+    min-height: 46px;
+    padding: 0 16px;
+    font-size: 16px;
+  }
+  .ft-us {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 26px;
+    padding: 34px 18px 30px;
+  }
+  .ft-us-text {
+    width: 100%;
+  }
+  .ft-us .btn {
+    width: 100%;
+  }
+  .ft-tile b {
+    font-size: 16px;
+    margin-top: 7px;
+  }
+  .ft-finest-in .tape {
+    margin-bottom: 12px;
+  }
+  .ft-finest .ft-say {
+    margin-top: 14px;
+  }
+  .ft-finest .ft-more {
+    margin-top: 14px;
+  }
+}
+.ft-nobody {
+  overflow: hidden;
+}
+.ft-nobody p {
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.ft-tag.you {
+  z-index: 6;
+  pointer-events: none;
+  background: var(--gold);
+  color: var(--ink);
+  padding: 5px 7px 4px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+/* the best of a lane: the sign beside the name on the wall, and what they are the best of over the picture on a phone */
+.ft-dom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.ft-dom.over {
+  flex-direction: column;
+  gap: 3px;
+}
+.ft-dom.over .ft-nm:not(.caps) {
+  margin-top: -3px;
+}
+.ft-small.dom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px 6px 9px;
+  font-stretch: 90%;
+  line-height: 1.06;
+}
+.ft-has {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-weight: 750;
+  text-align: left !important;
+}
+.ft-has .dom-mark {
+  flex: none;
+}
+.ft-has + .ft-has {
+  margin-top: 8px;
+}

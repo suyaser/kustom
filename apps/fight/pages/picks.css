@@ -1,0 +1,1119 @@
+/* Picks. The stage answers one question, everything below it is a list somebody can press. Printed things are painted once, only transform and opacity move. */
+.pp {
+  width: 100%;
+  min-width: 0;
+  background: var(--ink);
+  color: var(--ink);
+  overflow: hidden;
+  overflow: clip;
+}
+.pp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pp-fill {
+  position: absolute;
+  inset: 0;
+}
+.pp a {
+  color: inherit;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+.pp ul,
+.pp ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.pp .face,
+.pp-over .face {
+  flex: none;
+}
+.pp button:focus-visible,
+.pp a:focus-visible,
+.pp-over button:focus-visible,
+.pp-over a:focus-visible {
+  outline: 4px solid #1673ff;
+  outline-offset: 2px;
+}
+/* the stage */
+.pp-stage {
+  position: relative;
+  height: calc(100dvh - 60px);
+  min-height: 600px;
+  overflow: hidden;
+  background: var(--ink);
+  isolation: isolate;
+}
+.pp-pic {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.pp-word {
+  left: 22px;
+  top: 0;
+}
+.pp-tag {
+  position: absolute;
+  display: block;
+}
+.pp-tag .ft-pasted {
+  pointer-events: none;
+}
+.pp-tag:hover .ft-pasted-in {
+  color: #1b22c8;
+}
+.pp-photo {
+  position: absolute;
+  background: var(--paper);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+  rotate: -2.5deg;
+}
+.pp-photo .face {
+  display: block !important;
+}
+.pp-find {
+  position: absolute;
+  left: 28px;
+  bottom: 68px;
+  width: calc(46% - 28px);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px 12px;
+  align-items: center;
+  z-index: 5;
+}
+.pp-find label {
+  grid-column: 1 / -1;
+  font: 900 28px / 1 Any;
+  font-stretch: 92%;
+  color: var(--paper);
+  text-transform: uppercase;
+}
+.pp-field {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.pp-field.has input {
+  padding-right: 84px;
+}
+.pp-field input {
+  width: 100%;
+  height: 64px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 800 27px / 1 Arc;
+  outline: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pp-field input::placeholder {
+  color: #6b625a;
+  opacity: 1;
+  font-weight: 600;
+}
+.pp-field input:focus {
+  box-shadow: 0 0 0 5px var(--gold);
+}
+.pp-x {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  padding: 0 16px;
+  font: 700 16px / 1 Arc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pp-give {
+  min-height: 64px;
+}
+.pp-give:disabled {
+  opacity: 0.6;
+}
+.pp-give:hover {
+  background: #ffdc73;
+}
+.pp-two-lines {
+  display: block;
+  line-height: 1.12;
+  text-align: center;
+}
+.pp-say {
+  position: absolute;
+  right: 28px;
+  bottom: 46px;
+  left: 48%;
+  height: 152px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  color: var(--paper);
+  font: 500 17.5px / 1.35 Arc;
+  z-index: 4;
+}
+.pp-say p {
+  max-width: 46em;
+  text-wrap: pretty;
+}
+.pp-big {
+  font: 800 23px / 1.2 Arc !important;
+}
+.pp-big.yes {
+  color: var(--b1);
+}
+.pp-big.no {
+  color: #ff6a58;
+}
+.pp-other {
+  font-size: 16.5px;
+  color: #d9d1c6;
+}
+.pp-other button {
+  display: inline-block;
+  padding: 10px 4px;
+  margin: -10px -4px;
+  font: 800 16.5px / 1.35 Arc;
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+.pp-other button:hover {
+  color: var(--gold);
+}
+.pp-last {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+}
+.pp-last:empty {
+  display: none;
+}
+.pp-host {
+  flex: none;
+  min-height: 44px;
+  margin-top: 4px;
+  background: none;
+  box-shadow: inset 0 0 0 2px #6b6064;
+  color: var(--paper) !important;
+  text-decoration: none;
+  font-size: 17px;
+}
+.pp-more {
+  position: absolute;
+  left: 28px;
+  bottom: calc(var(--foot) + 14px);
+  display: flex;
+  gap: 7px;
+  z-index: 6;
+}
+.pp-more button {
+  display: block;
+  border: 4px solid var(--ink);
+  background: var(--ink);
+}
+.pp-more button[aria-pressed="true"] {
+  border-color: var(--gold);
+  translate: 0 -6px;
+}
+.pp-more .face {
+  display: block !important;
+}
+.pp-instead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 3px;
+}
+.pp-instead span {
+  margin-right: 3px;
+  font-weight: 700;
+}
+.pp-instead button {
+  border: 3px solid var(--b1);
+}
+.pp-instead button:hover {
+  border-color: var(--gold);
+}
+.pp-instead .face {
+  display: block !important;
+}
+.pp-rule {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pp-strip {
+  z-index: 4;
+}
+.pp-reel {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+/* parts of the page, sheets of paper, rows somebody can press */
+.pp-part {
+  position: relative;
+}
+.pp-part.over {
+  z-index: 2;
+}
+.pp-part-in {
+  position: relative;
+  padding: 36px max(48px, calc((100% - 1800px) / 2 + 48px)) 96px;
+}
+.pp-part.over .pp-part-in {
+  padding-bottom: 30px;
+}
+.pp-h {
+  position: relative;
+  font-weight: inherit;
+}
+.pp-lead {
+  font: 600 20px / 1.35 Arc;
+  max-width: 44em;
+  margin-top: 18px;
+  text-wrap: pretty;
+}
+.pp-sheet {
+  position: relative;
+}
+.pp-sheet-in {
+  position: relative;
+}
+.pp-sheet.ink {
+  color: var(--paper);
+}
+.pp-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 6px 4px 4px;
+  text-align: left;
+}
+.pp-row span {
+  min-width: 0;
+}
+.pp-row b {
+  display: block;
+  font: 800 18px / 1.1 Arc;
+  overflow-wrap: anywhere;
+}
+.pp-row i {
+  display: block;
+  font: 600 16px / 1.2 Arc;
+  font-style: normal;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.pp-row:hover,
+.pp-row.on {
+  background: var(--gold);
+}
+.pp-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 6px 16px;
+}
+.pp-all {
+  display: block;
+  min-height: 44px;
+  padding: 0 8px;
+  font: 800 17px / 1 Arc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* yours */
+.pp-mine > .pp-tiles {
+  margin-top: 26px;
+}
+.pp-mine > .pp-tiles .pp-row {
+  background: rgba(255, 253, 246, 0.78);
+}
+.pp-mine > .pp-tiles .pp-row:hover {
+  background: var(--gold);
+}
+.pp-best {
+  display: flex;
+  gap: 26px;
+  margin-top: 30px;
+}
+.pp-bill {
+  flex: 1;
+  max-width: 320px;
+}
+.pp-bill .poster {
+  width: 100%;
+  aspect-ratio: 3 / 3.9;
+  outline: 7px solid #fffdf6;
+  outline-offset: -1px;
+  box-shadow: 0 14px 26px rgba(80, 40, 0, 0.38);
+}
+.pp-bill .poster:hover {
+  outline-color: var(--ink);
+}
+.pp-bill > p {
+  position: relative;
+  width: calc(100% - 26px);
+  margin: 4px auto 0;
+  padding: 9px 8px 9px;
+  background: #fffdf6;
+  box-shadow: 0 5px 10px rgba(70, 30, 0, 0.28);
+  font: 700 18px / 1.2 Arc;
+  text-align: center;
+  rotate: 0.6deg;
+}
+.pp-bill:nth-child(even) > p {
+  rotate: -0.7deg;
+}
+.pp-inbill {
+  position: absolute !important;
+  left: 50%;
+  top: 36%;
+  translate: -50% -50%;
+  border: 6px solid var(--paper);
+  box-sizing: content-box;
+}
+.pp-lost {
+  margin-top: 36px;
+}
+.pp-lost .pp-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+}
+.pp-lost .pp-sheet-in {
+  padding: 22px 26px 24px;
+}
+.pp-lost h3 {
+  font: 900 27px / 1 Any;
+  font-stretch: 88%;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.pp-mine.few {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 44px;
+  align-items: start;
+}
+.pp-mine.few .pp-bill {
+  width: 300px;
+  flex: none;
+}
+.pp-mine.few .pp-lost {
+  margin-top: 28px;
+}
+.pp-you {
+  margin-top: 24px;
+}
+.pp-who {
+  margin-top: 16px;
+}
+.pp-who ul {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+/* five lanes */
+.pp-lanes {
+  position: relative;
+  padding: 76px 0 104px;
+  background: #8a8f7a;
+}
+.pp-title {
+  position: relative;
+  margin-bottom: 34px;
+}
+.pp-title .pp-sheet {
+  display: inline-block;
+}
+.pp-title .pp-sheet-in {
+  padding: 20px 24px 16px;
+}
+.pp-five {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+}
+.pp-five > div {
+  flex: none;
+}
+.pp-card .pp-sheet-in {
+  padding: 8px 8px 16px;
+}
+.pp-top {
+  position: relative;
+  overflow: hidden;
+}
+.pp-topface {
+  position: absolute !important;
+  right: 6%;
+  bottom: 8%;
+  border: 5px solid var(--paper);
+  box-sizing: content-box;
+}
+.pp-your {
+  position: absolute;
+  left: -6px;
+  top: -13px;
+  background: var(--gold);
+  font: 800 17px / 1 Arc;
+  padding: 8px 12px 7px;
+  rotate: -2.5deg;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.35);
+}
+.pp-list {
+  padding: 8px 4px 0 !important;
+}
+.pp-list.small .pp-row {
+  min-height: 40px;
+  padding: 3px;
+}
+.pp-said {
+  font: 800 17px / 1.25 Arc;
+  padding: 12px 8px 0;
+}
+.pp-also {
+  font: 600 16px / 1.3 Arc;
+  padding: 14px 8px 0;
+}
+.pp-one {
+  width: calc(100% - 16px);
+  margin: 12px 8px 0;
+  padding: 0 8px;
+}
+/* who took what */
+.pp-when {
+  font: 900 34px / 1.05 Any;
+  font-stretch: 88%;
+  text-transform: uppercase;
+  margin-top: 30px;
+}
+.pp-when a {
+  font: 700 18px / 1 Arc;
+  text-transform: none;
+  margin-left: 18px;
+}
+.pp-corner {
+  display: inline-block;
+  font: 600 19px / 1 Arc;
+  padding: 10px 16px 9px;
+  margin-top: 16px;
+}
+.pp-corner.blue,
+.pp-side.blue > p {
+  background: var(--b1);
+}
+.pp-corner.red,
+.pp-side.red > p {
+  background: var(--r1);
+}
+.pp-tenner ul {
+  display: flex;
+  margin-top: 12px !important;
+}
+.pp-tenner ul + .pp-corner {
+  margin-top: 26px;
+}
+.pp-flyer {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+.pp-fly {
+  position: relative;
+  display: block;
+  transition: transform 0.14s;
+}
+.pp-flyer:hover .pp-fly {
+  transform: rotate(-1.2deg) scale(1.025);
+}
+.pp-fly .face {
+  position: absolute !important;
+  left: 50%;
+  top: 12%;
+  translate: -50% 0;
+  border: 5px solid var(--paper);
+  box-sizing: content-box;
+}
+span.pp-cap {
+  position: relative;
+  display: block;
+  width: calc(100% - 22px);
+  margin: -7px auto 0;
+  padding: 8px 8px 9px;
+  background: #fffdf6;
+  box-shadow: 0 5px 10px rgba(60, 0, 0, 0.34);
+  rotate: 0.6deg;
+}
+.pp-tenner li:nth-child(even) .pp-cap {
+  rotate: -0.7deg;
+}
+.pp-cap b {
+  display: block;
+  font: 800 19px / 1.1 Arc;
+  overflow-wrap: anywhere;
+}
+.pp-cap i {
+  display: block;
+  font: 600 17px / 1.2 Arc;
+  font-style: normal;
+  margin-top: 2px;
+}
+.pp-flyer.out .pp-fly,
+.pp-bill.out .poster {
+  filter: grayscale(1);
+}
+.pp-round {
+  margin-top: 18px;
+}
+.pp-round-in {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 34px;
+  margin-top: 10px;
+}
+.pp-side > p {
+  font: 600 18px / 1 Arc;
+  padding: 9px 12px 8px;
+  margin-bottom: 4px;
+}
+.pp-took {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 5px 6px 5px 0;
+  text-align: left;
+  font: 500 18px / 1.25 Arc;
+}
+.pp-took:hover {
+  background: var(--gold);
+}
+.pp-took span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pp-took i {
+  display: block;
+  font: 600 16px / 1.2 Arc;
+  font-style: normal;
+}
+.pp-rounds {
+  margin-top: 36px !important;
+}
+.pp-rounds .pp-round .pp-sheet-in {
+  padding: 11px 18px;
+}
+.pp-fold {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  text-align: left;
+}
+.pp-fold b {
+  font: 800 20px / 1.2 Arc;
+  flex: 0 0 230px;
+  white-space: nowrap;
+}
+.pp-ten {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.pp-ten .face:nth-child(6) {
+  margin-left: 16px;
+}
+.pp-fold i {
+  font: 800 17px / 1 Arc;
+  font-style: normal;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pp-see {
+  margin-top: 12px;
+  font-weight: 700;
+}
+.pp-older {
+  margin-top: 26px;
+}
+.pp-also-gone {
+  margin-top: 22px;
+  font: 600 17px / 1.4 Arc;
+  color: var(--paper);
+}
+/* everybody else */
+.pp-others {
+  color: var(--paper);
+}
+.pp-two {
+  display: grid;
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+  gap: 46px;
+  align-items: start;
+}
+.pp-two .pp-h + .pp-h {
+  margin-top: 12px;
+}
+.pp-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  margin-top: 22px !important;
+}
+.pp-names button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 4px 12px;
+  background: #2a2527;
+  text-align: left;
+}
+.pp-names b {
+  font: 800 17px / 1.1 Arc;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.pp-names .long {
+  font-stretch: 74%;
+}
+.pp-names i {
+  font: 700 16px / 1 Arc;
+  font-style: normal;
+  color: #d9d1c6;
+  white-space: nowrap;
+}
+.pp-names button:hover {
+  background: #443c3f;
+}
+.pp-names button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--ink);
+}
+.pp-names button[aria-pressed="true"] i {
+  color: var(--ink);
+}
+.pp-right {
+  position: sticky;
+  top: 84px;
+}
+.pp-left {
+  color: var(--ink);
+}
+.pp-left .pp-sheet-in {
+  padding: 26px 28px 30px;
+}
+.pp-left h3 {
+  font: 900 36px / 1 Any;
+  font-stretch: 88%;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.pp-left p {
+  font: 600 18px / 1.35 Arc;
+  margin: 10px 0 18px;
+}
+.pp-left .pp-best {
+  margin-top: 4px;
+  gap: 22px;
+}
+.pp-left .pp-bill {
+  max-width: 290px;
+}
+.pp-left .pp-bill .poster {
+  outline-width: 5px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+}
+.pp-left .pp-bill > p {
+  margin: 4px auto 0;
+}
+.pp-left .pp-tiles {
+  margin-top: 22px;
+}
+.pp-dared .pp-bill {
+  max-width: 270px;
+}
+/* one of them, closer */
+.pp-over {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(13, 11, 12, 0.84);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: auto;
+}
+.pp-closer {
+  position: relative;
+  width: min(1020px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 470px) 1fr;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 8px var(--paper);
+}
+.pp-frame {
+  position: relative;
+  min-height: min(600px, calc(100dvh - 60px));
+  overflow: hidden;
+}
+.pp-closer .pp-say {
+  position: static;
+  z-index: auto;
+  height: auto;
+  padding: 28px 30px 96px;
+  justify-content: flex-start;
+  gap: 13px;
+  font-size: 19px;
+}
+.pp-closer .pp-big {
+  font-size: 31px !important;
+}
+.pp-closer a {
+  color: inherit;
+}
+.pp-fans {
+  margin-top: 8px;
+}
+.pp-fans h3 {
+  font: 900 21px / 1 Any;
+  font-stretch: 92%;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.pp-fans ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.pp-fans li {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid #4a4244;
+  font: 600 18px / 1.2 Arc;
+}
+.pp-fans li a {
+  padding: 9px 0 8px;
+  font-weight: 800;
+  text-decoration-thickness: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pp-fans li span {
+  padding: 9px 0 8px;
+  white-space: nowrap;
+}
+.pp-fans p {
+  margin-top: 8px;
+  font-size: 16px;
+}
+.pp-shut {
+  position: absolute;
+  z-index: 5;
+  right: 30px;
+  bottom: 28px;
+  background: var(--gold);
+  color: var(--ink);
+}
+.pp-shut:hover {
+  background: var(--paper);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pp-closer {
+    animation: pp-up 0.26s cubic-bezier(0.2, 0.85, 0.3, 1.06) backwards;
+  }
+}
+@keyframes pp-up {
+  0% {
+    transform: scale(1.1) rotate(1.2deg);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (max-width: 759px) {
+  .pp-stage {
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    padding-bottom: 40px;
+  }
+  .pp-find {
+    position: relative;
+    left: 0;
+    bottom: 0;
+    order: 0;
+    width: 100%;
+    padding: 10px 14px 12px;
+    background: var(--ink);
+    gap: 8px;
+    grid-template-columns: 1fr auto;
+  }
+  .pp-last {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pp-find label {
+    display: none;
+  }
+  .pp-field input {
+    height: 54px;
+    font-size: 20px;
+    padding: 0 14px;
+  }
+  .pp-field.has input {
+    padding-right: 66px;
+  }
+  .pp-x {
+    padding: 0 12px;
+  }
+  .pp-give {
+    min-height: 54px;
+    padding: 0 14px;
+    font-size: 17px;
+  }
+  .pp-pic {
+    position: relative;
+    order: 2;
+    height: min(450px, calc(100dvh - 340px));
+    min-height: 350px;
+  }
+  .pp-more {
+    position: static;
+    order: 1;
+    background: var(--ink);
+    padding: 0 14px 12px;
+    gap: 5px;
+  }
+  .pp-word {
+    left: 14px;
+  }
+  .pp-say {
+    position: static;
+    order: 3;
+    height: auto;
+    padding: 16px 18px 18px;
+    gap: 8px;
+    font-size: 17px;
+  }
+  .pp-big {
+    font-size: 20px !important;
+  }
+  .pp-asked .pp-pic {
+    height: min(440px, calc(100dvh - 424px));
+    min-height: 290px;
+  }
+  .pp-instead span {
+    flex-basis: 100%;
+  }
+  .pp-rule {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    order: 0;
+    background: var(--gold);
+    color: var(--ink);
+    font: 700 18px / 1.2 Arc;
+    padding: 11px 16px 10px;
+  }
+  .pp-part-in {
+    padding: 22px 18px 74px;
+  }
+  .pp-lead {
+    font-size: 18px;
+    margin-top: 12px;
+  }
+  .pp-best {
+    gap: 18px;
+    margin-top: 22px;
+  }
+  .pp-tiles {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pp-row b {
+    font-size: 17px;
+  }
+  .pp-lost .pp-sheet-in {
+    padding: 18px 14px;
+  }
+  .pp-lost .pp-tiles,
+  .pp-left .pp-tiles {
+    grid-template-columns: 1fr;
+  }
+  .pp-lost h3 {
+    font-size: 22px;
+  }
+  .pp-who ul {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pp-lanes {
+    padding: 60px 0 74px;
+  }
+  .pp-title {
+    margin-bottom: 18px;
+  }
+  .pp-title .pp-sheet-in {
+    padding: 15px 18px 12px;
+  }
+  .pp-title .pp-h + .pp-h {
+    margin-top: 8px;
+  }
+  .pp-round .pp-sheet-in {
+    padding: 14px;
+  }
+  .pp-when {
+    font-size: 25px;
+    margin-top: 22px;
+  }
+  .pp-when a {
+    display: block;
+    margin: 10px 0 0;
+  }
+  .pp-round-in {
+    grid-template-columns: 1fr;
+  }
+  .pp-fold {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .pp-fold b {
+    flex: 1;
+    font-size: 17px;
+  }
+  .pp-fold i {
+    font-size: 16px;
+  }
+  .pp-ten {
+    order: 3;
+    flex-basis: 100%;
+    gap: 3px;
+  }
+  .pp-ten .face:nth-child(6) {
+    margin-left: 7px;
+  }
+  .pp-two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .pp-names {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pp-names button {
+    display: block;
+    padding: 9px 12px 8px;
+  }
+  .pp-names b {
+    display: block;
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  .pp-names i {
+    display: block;
+    margin-top: 5px;
+  }
+  .pp-right {
+    position: static;
+    scroll-margin-top: 70px;
+  }
+  .pp-left .pp-sheet-in {
+    padding: 20px 16px 22px;
+  }
+  .pp-left h3 {
+    font-size: 27px;
+  }
+  .pp-left .pp-best {
+    gap: 14px;
+  }
+  .pp-bill > p {
+    width: calc(100% - 8px);
+    font-size: 16.5px;
+    padding-inline: 4px;
+  }
+  .pp-over {
+    padding: 0;
+    place-items: end stretch;
+  }
+  .pp-closer {
+    grid-template-columns: 1fr;
+    box-shadow: none;
+  }
+  .pp-frame {
+    min-height: 0;
+    height: min(380px, 46dvh);
+  }
+  .pp-closer .pp-say {
+    padding: 18px 18px 92px;
+    font-size: 17px;
+  }
+  .pp-closer .pp-big {
+    font-size: 24px !important;
+  }
+  .pp-shut {
+    left: 18px;
+    right: 18px;
+    bottom: 18px;
+  }
+}
+@media (max-width: 899px) {
+  .pp-five.roll {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-block: 28px 24px;
+  }
+  .pp-five.roll > div {
+    scroll-snap-align: center;
+  }
+  .pp-counts {
+    position: relative;
+    display: flex;
+    gap: 5px;
+    padding: 0 18px;
+  }
+  .pp-counts button {
+    flex: 1;
+    min-width: 0;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 9px 0 8px;
+    font: 700 16px / 1 Arc;
+    font-stretch: 78%;
+  }
+  .pp-counts b {
+    display: block;
+    font: 900 30px / 0.9 Any;
+    margin-bottom: 5px;
+    color: var(--b1);
+  }
+  .pp-counts .hot b {
+    color: var(--r1);
+  }
+}

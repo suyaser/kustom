@@ -1,0 +1,892 @@
+/* The Corner. Prefix cr-. Everything that moves is a finished picture and moves with transform only. */
+.corner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  contain: strict;
+}
+.corner button {
+  display: block;
+  text-align: left;
+}
+.corner button:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: -4px;
+  z-index: 60;
+}
+.corner [hidden] {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+.cr-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+.cr-abs {
+  position: absolute !important;
+}
+.cr-bill {
+  position: relative;
+}
+.cr-sheet {
+  position: absolute;
+  inset: 0;
+}
+.cr-d1 {
+  --d: 0.12s;
+}
+.cr-d2 {
+  --d: 0.26s;
+}
+.cr-d3 {
+  --d: 0.34s;
+}
+.cr-d4 {
+  --d: 0.46s;
+}
+/* the commentator */
+.cr-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 16px 0;
+}
+.cr-foot b {
+  position: relative;
+  font: 800 19px / 1.05 Arc;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cr-foot span {
+  position: relative;
+  font: 600 16px / 1.1 Arc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the door */
+.cr-on-wall {
+  position: absolute;
+}
+.cr-on-wall.cr-wait {
+  visibility: hidden;
+}
+.cr-on-wall:active {
+  transform: translate(1px, 2px) scale(0.985);
+}
+.cr-count {
+  position: absolute;
+  z-index: 8;
+  rotate: -2.2deg;
+}
+.cr-togo {
+  font: 800 17px / 1 Arc;
+  white-space: nowrap;
+}
+.cr-hangs {
+  position: absolute;
+  z-index: 3;
+}
+.cr-hero {
+  position: absolute;
+  z-index: 20;
+  transform-origin: 50% 50%;
+}
+/* the draw */
+.cr-cable {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+}
+.cr-clash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 20;
+}
+.cr-half {
+  position: absolute;
+  top: 0;
+}
+.cr-lane {
+  position: absolute;
+  z-index: 4;
+  font-size: 20px !important;
+}
+.cr-star {
+  position: absolute !important;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+}
+.cr-thrown {
+  position: absolute;
+  top: 0;
+  z-index: 12;
+  overflow: hidden;
+}
+.cr-given {
+  position: absolute;
+  z-index: 3;
+}
+/* the dark */
+.cr-dark {
+  background: #080609;
+  cursor: pointer;
+}
+.cr-lum {
+  position: absolute;
+  color: #86a36c;
+}
+.cr-lum .line {
+  color: inherit;
+}
+.cr-lane-lum {
+  color: #7c9764;
+}
+/* who got you: the faces hang on nails */
+.cr-who {
+  background: var(--ink);
+}
+.cr-shot {
+  position: absolute;
+  display: block;
+}
+.cr-man {
+  position: absolute !important;
+  transform-origin: 50% 6px;
+  transition: translate 0.12s;
+}
+.cr-man:hover {
+  z-index: 5;
+  translate: 0 -3px;
+}
+.cr-man:active {
+  translate: 0 2px;
+}
+.cr-nail {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 11px;
+  height: 11px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #b9b2aa 38%, #4b4642 75%);
+  box-shadow: 0 3px 3px rgba(0, 0, 0, 0.6);
+}
+.cr-flash {
+  position: absolute;
+  inset: 0;
+  background: #fffbe9;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0;
+}
+/* the head of a scene and the buttons at its foot */
+.cr-head {
+  z-index: 8;
+  color: var(--ink);
+  pointer-events: none;
+}
+.cr-under {
+  position: absolute;
+  display: block;
+}
+.cr-acts {
+  position: absolute;
+  inset: 8px 8px 5px;
+  display: flex;
+  gap: 8px;
+}
+.corner .cr-acts button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  font: 800 17px / 1 Arc;
+  text-align: center;
+  background: #2c2523;
+  color: var(--paper);
+  white-space: nowrap;
+}
+.corner .cr-acts button:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+.corner .cr-tell {
+  position: absolute;
+  inset: 7px 8px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: var(--gold);
+  color: var(--ink);
+  text-align: center;
+}
+.corner .cr-tell:hover {
+  background: var(--paper);
+}
+/* the ten faces, corner against corner */
+.cr-all,
+.cr-stands {
+  background: #141011;
+}
+.cr-ten {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.cr-one {
+  position: absolute !important;
+  transition: translate 0.12s;
+}
+.cr-one:hover {
+  z-index: 6 !important;
+}
+.cr-one:hover .cr-shot {
+  filter: brightness(1.07);
+}
+.cr-one:active {
+  translate: 0 2px;
+}
+.cr-has {
+  position: absolute;
+  pointer-events: none;
+}
+.cr-mid {
+  position: absolute;
+  left: 50%;
+  z-index: 7;
+  transform: translateX(-50%) rotate(-1.4deg);
+  padding: 4px 9px 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 15px / 1 Arc;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+.cr-mid[data-belt] {
+  background: var(--gold);
+  color: var(--ink);
+}
+.cr-mid .cr-belt {
+  display: inline-block;
+  vertical-align: middle;
+  margin: -6px 6px -5px -3px;
+}
+.cr-prize2 {
+  position: absolute;
+  left: 50%;
+  z-index: 7;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.cr-sky {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+/* the go */
+.cr-booth {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 40;
+}
+.corner .cr-stop {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 42;
+  min-height: 46px;
+  padding: 0 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 800 17px / 1 Arc;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+.corner .cr-stop:hover {
+  background: var(--gold);
+}
+.cr-score {
+  z-index: 44;
+}
+.cr-stamped {
+  position: absolute;
+  rotate: -3deg;
+  z-index: 24;
+}
+/* over */
+.cr-wins .line {
+  color: var(--gold) !important;
+}
+.cr-out {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: #0a0709;
+  opacity: 0.74;
+}
+.cr-prize {
+  position: absolute;
+  z-index: 14;
+  pointer-events: none;
+}
+.cr-prize:not(.cr-fly) {
+  transform: var(--a);
+}
+.cr-own {
+  position: absolute;
+  z-index: 2;
+}
+.cr-tag {
+  z-index: 6;
+}
+.cr-was {
+  font: 800 19px / 1 Arc;
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
+}
+/* one more */
+.cr-again {
+  background: var(--ink);
+}
+.cr-slot {
+  position: absolute;
+}
+.cr-lampon {
+  opacity: 0;
+}
+.cr-spine {
+  position: absolute;
+  left: 3px;
+  bottom: 36px;
+  transform-origin: 0 100%;
+  transform: rotate(-90deg) translateY(100%);
+  background: var(--ink);
+  color: #7d746c;
+  z-index: 3;
+}
+.cr-spine.cr-low {
+  bottom: 10px;
+}
+.cr-spine.cr-in {
+  background: var(--paper);
+  color: var(--ink);
+}
+.cr-goldname .line {
+  color: var(--gold) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-hero {
+    animation: cr-hero 0.72s linear both;
+    will-change: transform, opacity;
+  }
+  .cr-land {
+    animation: cr-land 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  .cr-jolt,
+  .cr-took {
+    animation: cr-jolt 0.3s linear;
+  }
+  .cr-stick {
+    animation: cr-stick 0.3s cubic-bezier(0.2, 0.85, 0.3, 1.1) 0.52s backwards;
+  }
+  .cr-stamped {
+    animation: cr-stick 0.26s cubic-bezier(0.2, 0.85, 0.3, 1.1) backwards;
+  }
+  .cr-from-top {
+    animation: cr-top 0.38s cubic-bezier(0.2, 0.85, 0.3, 1.04) backwards;
+  }
+  .cr-from-low {
+    animation: cr-low 0.42s cubic-bezier(0.2, 0.85, 0.3, 1.04) 0.06s backwards;
+  }
+  .cr-cut {
+    animation: cr-cut 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .cr-hit-l {
+    animation: cr-hl 0.98s linear both;
+    will-change: transform;
+  }
+  .cr-hit-r {
+    animation: cr-hr 0.98s linear both;
+    will-change: transform;
+  }
+  .cr-star {
+    animation: cr-star 0.2s linear 0.19s backwards;
+  }
+  .cr-lit .cr-star,
+  .cr-hands .cr-star {
+    animation-delay: 0s;
+  }
+  .cr-thrown {
+    animation: cr-thrown 0.42s cubic-bezier(0.3, 0, 0.8, 0.6) both;
+  }
+  .cr-boom {
+    animation: cr-boom 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  .cr-end {
+    animation: cr-jolt 0.34s linear 0.1s;
+  }
+  .cr-given {
+    animation: cr-stick 0.3s cubic-bezier(0.2, 0.85, 0.3, 1.1) 0.46s backwards;
+  }
+  .cr-drop {
+    transform-origin: 50% -60px;
+    animation: cr-drop 1.5s linear backwards;
+  }
+  .cr-swing {
+    transform-origin: 50% -60px;
+    animation: cr-sway 1.1s linear;
+  }
+  .cr-lum {
+    animation: cr-lum 1.3s ease-in 0.25s backwards;
+  }
+  .cr-lum2 {
+    animation-delay: 0.55s;
+  }
+  .cr-lit {
+    animation: cr-jolt 0.32s linear;
+  }
+  .cr-lit .cr-flash {
+    animation: cr-flash 0.2s linear;
+  }
+  .cr-lit .cr-swing0 {
+    animation: cr-s0 0.8s linear;
+  }
+  .cr-lit .cr-swing1 {
+    animation: cr-s1 0.9s linear;
+  }
+  .cr-lit .cr-swing2 {
+    animation: cr-s2 0.7s linear;
+  }
+  .cr-prize-in {
+    animation: cr-stick 0.28s cubic-bezier(0.2, 0.85, 0.3, 1.1) 0.34s backwards;
+  }
+  .cr-fly {
+    animation: cr-fly 0.68s linear;
+  }
+  .cr-takes {
+    animation: cr-low 0.36s cubic-bezier(0.15, 0.8, 0.25, 1) backwards;
+  }
+  .cr-out {
+    animation: cr-fade 0.3s linear;
+  }
+  .cr-lamp {
+    opacity: 0;
+    animation: cr-lamp 0.3s steps(1, end);
+  }
+}
+@keyframes cr-hero {
+  0% {
+    transform: scale(1.75) rotate(9deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.2, 1);
+  }
+  10% {
+    opacity: 1;
+  }
+  26% {
+    transform: scale(1) rotate(-1.6deg);
+    animation-timing-function: linear;
+  }
+  58% {
+    transform: scale(1.03) rotate(-2deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.5);
+  }
+  72%,
+  100% {
+    transform: var(--to);
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes cr-land {
+  0% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-stick {
+  0% {
+    transform: scale(1.5) rotate(8deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-jolt {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  12% {
+    translate: -6px 7px;
+  }
+  32% {
+    translate: 5px -5px;
+  }
+  55% {
+    translate: -3px 3px;
+  }
+  78% {
+    translate: 2px -1px;
+  }
+}
+@keyframes cr-top {
+  0% {
+    transform: translateY(-105%);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-low {
+  0% {
+    transform: translateY(105%);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-cut {
+  0% {
+    transform: scale(1.09);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-hl {
+  0% {
+    transform: translateX(-112%) rotate(-7deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7);
+  }
+  21% {
+    transform: translateX(3%) rotate(0);
+    animation-timing-function: ease-out;
+  }
+  27% {
+    transform: translateX(-2%) rotate(-1.4deg);
+  }
+  34%,
+  72% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translate(-14%, 190%) rotate(-16deg);
+  }
+}
+@keyframes cr-hr {
+  0% {
+    transform: translateX(112%) rotate(7deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7);
+  }
+  21% {
+    transform: translateX(-3%) rotate(0);
+    animation-timing-function: ease-out;
+  }
+  27% {
+    transform: translateX(2%) rotate(1.4deg);
+  }
+  34%,
+  76% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translate(16%, 190%) rotate(18deg);
+  }
+}
+@keyframes cr-star {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-8deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25) rotate(4deg);
+  }
+}
+@keyframes cr-thrown {
+  0% {
+    transform: none;
+  }
+  100% {
+    transform: translate(120%, -30%) rotate(24deg);
+  }
+}
+@keyframes cr-boom {
+  0% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-drop {
+  0% {
+    transform: translateY(-115%) rotate(0);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.8);
+  }
+  20% {
+    transform: translateY(0) rotate(0);
+    animation-timing-function: ease-out;
+  }
+  26% {
+    transform: translateY(-5%) rotate(3.2deg);
+  }
+  34% {
+    transform: translateY(0) rotate(4.6deg);
+    animation-timing-function: ease-in-out;
+  }
+  52% {
+    transform: rotate(-3.4deg);
+    animation-timing-function: ease-in-out;
+  }
+  69% {
+    transform: rotate(2deg);
+    animation-timing-function: ease-in-out;
+  }
+  85% {
+    transform: rotate(-0.9deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-sway {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  18% {
+    transform: rotate(4.4deg);
+    animation-timing-function: ease-in-out;
+  }
+  42% {
+    transform: rotate(-3deg);
+    animation-timing-function: ease-in-out;
+  }
+  66% {
+    transform: rotate(1.7deg);
+    animation-timing-function: ease-in-out;
+  }
+  85% {
+    transform: rotate(-0.7deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-lum {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes cr-flash {
+  0% {
+    opacity: 0.92;
+  }
+  35% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cr-fade {
+  0% {
+    opacity: 0;
+  }
+}
+@keyframes cr-s0 {
+  0% {
+    transform: rotate(0);
+  }
+  14% {
+    transform: rotate(3.4deg);
+  }
+  38% {
+    transform: rotate(-2.4deg);
+  }
+  62% {
+    transform: rotate(1.3deg);
+  }
+  84% {
+    transform: rotate(-0.6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-s1 {
+  0% {
+    transform: rotate(0);
+  }
+  16% {
+    transform: rotate(-3.8deg);
+  }
+  40% {
+    transform: rotate(2.6deg);
+  }
+  66% {
+    transform: rotate(-1.4deg);
+  }
+  86% {
+    transform: rotate(0.6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-s2 {
+  0% {
+    transform: rotate(0);
+  }
+  18% {
+    transform: rotate(2.6deg);
+  }
+  46% {
+    transform: rotate(-1.8deg);
+  }
+  72% {
+    transform: rotate(0.9deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-fly {
+  0% {
+    transform: var(--a);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.7, 0.6);
+  }
+  18% {
+    transform: var(--a) translateY(-14%);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.7);
+  }
+  66% {
+    transform: var(--b);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-lamp {
+  0% {
+    opacity: 0.2;
+  }
+  25% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0;
+  }
+  65% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0;
+  }
+}
+
+/* quiet: pressed, another print is pulled down over the one before */
+.cr-q-wait {
+  transform: translateY(-112%);
+}
+.cr-q-tag {
+  position: absolute;
+  left: 9px;
+  top: 11px;
+  max-width: calc(100% - 18px);
+  padding: 9px 15px 8px 12px;
+  background: #fffdf6;
+  color: var(--ink);
+  font: 800 16px / 1 Arc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  clip-path: polygon(0 9%, 100% 0, 98.7% 100%, 1.3% 93%);
+  rotate: -1.5deg;
+}
+.cr-quiet .cr-foot {
+  gap: 3px;
+  padding-right: 62px;
+  text-align: left;
+}
+.cr-quiet .cr-foot span {
+  white-space: normal;
+  text-wrap: balance;
+  font-size: 14.5px;
+  line-height: 1.13;
+}
+@media (max-height: 540px) {
+  .cr-quiet .cr-foot b {
+    font-size: 17px;
+  }
+  .cr-quiet .cr-foot span {
+    font-size: 13.5px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-q-sheet {
+    animation: cr-q-pull 0.3s cubic-bezier(0.25, 0.8, 0.3, 1) backwards;
+    will-change: transform;
+  }
+}
+@keyframes cr-q-pull {
+  0% {
+    transform: translateY(-104%) rotate(-1.4deg);
+  }
+  100% {
+    transform: none;
+  }
+}

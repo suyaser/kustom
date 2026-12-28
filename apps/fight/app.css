@@ -1,0 +1,45 @@
+.only-corner {
+  position: fixed;
+  inset: 0;
+  background: var(--ink);
+}
+.panel {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+.panel-in {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.panel-x {
+  margin: 0;
+  width: 100%;
+  min-height: 56px;
+}
+@media (min-width: 761px) {
+  .panel {
+    inset: auto 24px 24px auto;
+    width: 400px;
+    height: 656px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+}
+/* a page arrives like a new poster pulled over the old one */
+@media (prefers-reduced-motion: no-preference) {
+  .page {
+    animation: page 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
+  }
+}
+@keyframes page {
+  0% {
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}

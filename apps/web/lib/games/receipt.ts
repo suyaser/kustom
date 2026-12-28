@@ -1,6 +1,7 @@
 import { type CalibrationGame, type KustomBefore, preGameOdds, type Role } from '@customs/core';
 import type { LobbyKickoff } from '@customs/db/schemas';
 import type { RatingsBefore, StoredSplit } from '@/components/receipt/types';
+import { ofPerson, personKey } from '../people/samePerson';
 
 /**
  * Which receipt a stored game gets (M14.16; STRATEGY §4.7, §4.8, §4.10). Pure: the loaders read
@@ -55,7 +56,15 @@ export type GameReceipt =
    */
   | { kind: 'none' };
 
+/**
+ * The same five people. The second look is for somebody with two accounts on the list: the draw names the one
+ * that sat in the lobby, the scoreboard the one that carries their rounds.
+ */
 function sameMembers(left: readonly string[], right: readonly string[]): boolean {
+  return sameIds(left, right) || sameIds(left.map(personKey), right.map(personKey));
+}
+
+function sameIds(left: readonly string[], right: readonly string[]): boolean {
   if (left.length !== right.length) return false;
   const set = new Set(left);
   return set.size === right.length && right.every((puuid) => set.has(puuid));
@@ -328,7 +337,11 @@ export function splitRolesFor(
         puuids,
       ),
     );
-    for (const assignment of match ?? []) roles.set(assignment.puuid, assignment.role);
+    // Under the PUUID on the scoreboard, which is what a caller looks up.
+    for (const puuid of puuids) {
+      const assignment = ofPerson(match ?? [], puuid);
+      if (assignment !== undefined) roles.set(puuid, assignment.role);
+    }
   }
   return roles;
 }

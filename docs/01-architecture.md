@@ -467,6 +467,9 @@ fold). Decision rows: `M18:` in `04-decisions.md`.
 on the same ten and the same performance scores (so one share rank, one MVP and one ACE serve both), in
 `started_at` order (then `lcu_game_id`). It has two callers, as the gate does: the live fold (`rating.ts`) and
 `rebuild-ratings` (`rebuild.ts`); the daily cron (`rebuildCron.ts`) only decides when to run the rebuild.
+After its folds the same cron keeps one record for somebody who played here under two League accounts:
+`lib/people/moveRounds.ts` moves the old account's `game_players` rows to the main one, group by group, and folds
+that group again; `lib/people/sameAccounts.ts` says whose (decision 2026-12-27).
 
 - **All-time track.** From `ratings.r` and `ratings.games` (the rated-games count since the epoch); a player
   with no row in the group is 1200 and 0. Folds only games with `started_at >= groups.ratings_since`, as

@@ -1,0 +1,527 @@
+:root {
+  --m-leather: url(pages/belt-leather.webp);
+  --m-mat: url(pages/belt-mat.webp);
+  --m-bar: url(pages/belt-bar.webp);
+  --m-bars: url(pages/belt-bars.webp);
+  --m-wing: url(pages/belt-wing.webp);
+  --m-wings: url(pages/belt-wings.webp);
+  --m-shield: url(pages/belt-shield.webp);
+  --m-crown: url(pages/belt-crown.webp);
+  --m-tip: url(pages/belt-tip.webp);
+  --m-ruby: url(pages/belt-ruby.webp);
+  --m-tag: url(pages/belt-tag.webp);
+  --m-stud: url(pages/belt-stud.webp);
+}
+/* The ring floor: canvas, paint that was walked over, one belt. One floor for the whole page, everything lies on it. */
+.bl {
+  position: relative;
+  background: #e9e2d2 var(--m-mat) 0 0 / 1080px;
+  color: var(--ink);
+  overflow: clip;
+}
+.bl p {
+  font: 600 18px / 1.4 Arc;
+  margin: 0;
+  overflow-wrap: break-word;
+}
+.bl h1,
+.bl h2 {
+  font: 400 34px / 0.98 Box;
+  margin: 0;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.bl .bl-long {
+  font-family: Arc;
+  font-weight: 850;
+  font-stretch: 62%;
+  letter-spacing: 0;
+  line-height: 1.04;
+}
+.bl .btn {
+  max-width: 100%;
+  text-decoration: none;
+}
+.bl .btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bl-none {
+  padding: 60px 24px 90px;
+  display: grid;
+  gap: 14px;
+}
+
+/* who has it, how you get it, you */
+.bl-hero {
+  position: relative;
+}
+.bl-first {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+.bl-hero > .near {
+  position: relative;
+}
+.bl-text {
+  position: relative;
+  margin-top: -34px;
+  display: grid;
+  gap: 26px;
+  padding: 14px 18px 40px;
+}
+.bl-text > div,
+.bl-col > div {
+  display: grid;
+  gap: 9px;
+  justify-items: start;
+}
+.bl-hero .bl-big {
+  font: 850 23px / 1.18 Arc;
+}
+.bl-hero .btn {
+  margin-top: 5px;
+}
+.bl-now {
+  background: var(--ink);
+  color: var(--gold);
+  padding: 13px 16px;
+  font-weight: 750 !important;
+}
+.bl-down {
+  min-height: 44px;
+  font: 800 18px / 1.2 Arc;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+  justify-self: start;
+  align-self: start;
+}
+.bl-down:hover {
+  background: var(--ink);
+  color: var(--gold);
+  text-decoration: none;
+  box-shadow:
+    -8px 0 0 var(--ink),
+    8px 0 0 var(--ink);
+}
+.bl-hero.beside {
+  display: grid;
+  grid-template-columns: 1fr var(--belt) 1fr;
+  min-height: var(--h);
+}
+.bl-hero.beside > .near {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.bl-col {
+  grid-column: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(24px, 2.1vw, 46px);
+  padding: var(--top) 14px 30px clamp(30px, 2.9vw, 84px);
+}
+.bl-col.right {
+  grid-column: 3;
+  padding: var(--top) clamp(30px, 2.9vw, 84px) 30px 14px;
+}
+.beside p {
+  font-size: clamp(18px, 0.9vw + 5.5px, 28px);
+}
+.beside h1,
+.beside h2 {
+  font-size: clamp(31px, 2.35vw, 60px);
+}
+.beside .bl-big {
+  font-size: clamp(22px, 1.62vw, 40px);
+}
+.beside .bl-long {
+  font-size: clamp(27px, 1.98vw, 50px);
+}
+.beside .btn,
+.beside .bl-down {
+  font-size: clamp(18px, 1vw, 24px);
+}
+
+/* everybody who had it */
+.bl-line {
+  position: relative;
+}
+.wide .bl-line {
+  display: grid;
+}
+.bl-side {
+  position: relative;
+  z-index: 3;
+}
+.wide .bl-stick {
+  position: sticky;
+  top: 60px;
+  max-height: calc(100dvh - 60px);
+  overflow-y: auto;
+  overscroll-behavior: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #8d8069 transparent;
+  padding: 34px 8px 34px clamp(30px, 2.9vw, 84px);
+}
+.bl-index {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.bl-index h2 {
+  font-size: clamp(38px, 2.9vw, 62px);
+  line-height: 0.95;
+  margin-bottom: 4px;
+}
+.bl-index p img {
+  height: 25px;
+  width: 25px;
+  vertical-align: -6px;
+  margin: 0 -3px;
+}
+.bl-index h3 {
+  font: 850 19px / 1.2 Arc;
+  margin-top: 8px;
+}
+.bl-index input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  background: #fff;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  font: 700 17px / 1 Arc;
+}
+.bl-index input::placeholder {
+  color: #5d544c;
+  opacity: 1;
+}
+.bl-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 6px;
+}
+.bl-names button {
+  font: 750 16px / 1.1 Arc;
+  background: #fffdf6;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow:
+    0 1px 0 #b9ae96,
+    0 2px 4px rgba(60, 40, 10, 0.25);
+}
+.bl-names button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bl-names button b {
+  font: 900 19px / 1 Any;
+  color: #b3001f;
+}
+.bl-names button:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.bl-names button:hover b {
+  color: var(--gold);
+}
+.bl-names .me {
+  background: var(--gold);
+}
+.bl-names .more {
+  background: var(--ink);
+  color: var(--paper);
+}
+.bl-names .more:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+.bl-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+.bl-go .btn {
+  padding: 0 16px;
+  font-size: 17px;
+  min-height: 48px;
+  text-decoration: none;
+}
+.beside ~ .bl-line p,
+.beside ~ .bl-line .bl-names button {
+  font-size: clamp(17px, 0.55vw + 10px, 24px);
+}
+
+.bl-strap {
+  position: relative;
+  overflow: hidden;
+}
+.bl-under {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.bl-strap > .near {
+  position: absolute;
+  left: 0;
+}
+.bl-month {
+  mix-blend-mode: multiply;
+}
+.bl-strap ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  inset: 0;
+}
+.bl-strap li {
+  position: absolute;
+}
+.bl-strap li > .near {
+  position: absolute;
+  pointer-events: none;
+}
+.bl-strap li > button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+}
+.bl-strap li > button:focus-visible {
+  outline: 4px solid #4db2ff;
+  outline-offset: 3px;
+}
+.bl-strap li > .near {
+  transition: scale 0.14s;
+}
+.bl-strap li > button:hover {
+  background: none;
+}
+.bl-strap li:hover > .near {
+  scale: 1.018;
+}
+.bl-strap li.on {
+  z-index: 2;
+}
+.bl-strap li.on > .near {
+  scale: 1.03;
+}
+/* the strap comes up through a cut in the floor and, while there is more of it, goes down through another */
+.bl-slit {
+  position: absolute;
+  top: 0;
+  height: 15px;
+  background: linear-gradient(#0a0605, #0a0605 40%, rgba(10, 6, 5, 0));
+  z-index: 1;
+  border-radius: 50% / 0 0 100% 100%;
+}
+.bl-slit.low {
+  top: auto;
+  bottom: 0;
+  rotate: 180deg;
+}
+.bl-older {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 16px 10px;
+}
+
+/* a plate, opened */
+.bl-card {
+  position: relative;
+  background: var(--paper);
+  padding: 0 16px 14px;
+  display: grid;
+  gap: 11px;
+  box-shadow:
+    0 2px 3px rgba(60, 40, 10, 0.3),
+    0 10px 24px rgba(60, 40, 10, 0.34);
+  outline: none;
+}
+.bl-card h3 {
+  font: 400 clamp(27px, 1.45vw, 38px) / 1 Box;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.bl-card p {
+  font: 600 17px / 1.38 Arc;
+}
+.bl-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -16px;
+  padding: 0 6px 0 16px;
+  background: var(--paper);
+  min-height: 50px;
+}
+.bl-card .bl-top p,
+.bl-card .bl-champs {
+  font-weight: 850;
+}
+.bl-x {
+  min-height: 44px;
+  padding: 0 12px;
+  font: 800 17px / 1 Arc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bl-x:hover {
+  background: var(--ink);
+  color: var(--gold);
+}
+.bl-face {
+  height: clamp(150px, 21vh, 330px);
+  position: relative;
+  background: var(--ink);
+}
+.bl-step {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  margin: 0 -16px -14px;
+  padding: 9px 16px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 3px solid var(--ink);
+  font: 750 17px / 1 Arc;
+}
+.bl-step button {
+  min-height: 46px;
+  padding: 0 18px;
+  font: 800 17px / 1 Arc;
+  background: #ece4d0;
+}
+.bl-step button:hover:enabled {
+  background: var(--ink);
+  color: var(--gold);
+}
+.bl-step button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.wide .bl-stick:has(.bl-card) {
+  padding-top: 18px;
+  padding-bottom: 22px;
+}
+.bl-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 60px;
+  z-index: 35;
+  max-height: min(70dvh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 -12px 34px rgba(0, 0, 0, 0.5);
+}
+.bl-sheet .bl-face {
+  height: 122px;
+}
+.bl-sheet .bl-card {
+  gap: 9px;
+}
+.bl-sheet h3 {
+  font-size: 24px;
+}
+.bl-sheet .bl-top {
+  margin-bottom: -6px;
+}
+
+.bl-records {
+  position: relative;
+  padding-block: 56px 90px;
+}
+.bl-records h2 {
+  font-size: clamp(40px, 3.4vw, 66px);
+  line-height: 0.94;
+  margin: 0 0 26px 12px;
+}
+.bl-records ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+.bl-records li {
+  transition: scale 0.16s;
+}
+.bl-records li:hover {
+  scale: 1.03;
+  z-index: 2;
+}
+.bl-records a {
+  display: block;
+}
+.bl-records a:focus-visible {
+  outline: 5px solid var(--b2);
+}
+@media (min-width: 761px) and (max-width: 1239px) {
+  .bl-text {
+    grid-template-columns: 1fr 1fr;
+    padding: 20px 40px 46px;
+    gap: 28px 34px;
+  }
+  .bl-now {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 999px) {
+  .bl-index {
+    padding: 38px 16px 26px;
+  }
+  .bl-index h2 {
+    font-size: 42px;
+  }
+  .bl-side {
+    padding-inline: max(0px, (100% - 700px) / 2);
+  }
+}
+@media (max-width: 760px) {
+  .bl-hero h1,
+  .bl-hero h2 {
+    font-size: 29px;
+  }
+  .bl-text {
+    gap: 22px;
+    padding-top: 10px;
+  }
+}
+@media (min-width: 761px) and (max-width: 999px) {
+  .bl-sheet {
+    bottom: 0;
+    left: 50%;
+    right: auto;
+    width: 640px;
+    translate: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bl-strap li > .near,
+  .bl-records li {
+    transition: none;
+  }
+}

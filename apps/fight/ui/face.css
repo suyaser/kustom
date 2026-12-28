@@ -1,0 +1,60 @@
+/* one champion's face, square. Under it lies its letter on printed paper: it shows where no picture came, or where one takes very long */
+.face {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  background: #2a2322;
+  color: var(--paper);
+}
+.face img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Riot's square has a dark rim of five pixels in 128: out of sight */
+.face.theirs img {
+  transform: scale(1.1);
+}
+.face.small b {
+  position: absolute;
+  inset: 0;
+  background-image: url(../ui/faces.webp);
+  background-repeat: no-repeat;
+}
+.face.gone img {
+  filter: grayscale(1) contrast(1.05) brightness(0.82);
+}
+.face-letter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Any;
+  font-weight: 900;
+  font-stretch: 100%;
+  font-style: normal;
+  line-height: 1;
+  background: #efe4c8 url(../ui/tex/paper.webp);
+  color: var(--ink);
+  padding-bottom: 12%;
+  animation: face-late 2.5s step-end backwards;
+}
+.face.theirs .face-letter {
+  animation-duration: 0.2s;
+}
+.face.gone .face-letter {
+  background-color: #b9b2a6;
+  color: #5b544c;
+}
+@keyframes face-late {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}

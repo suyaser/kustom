@@ -1,0 +1,514 @@
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.shell > main {
+  flex: 1;
+  min-height: 0;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 60px;
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 0 0 0 22px;
+  font: 700 17px / 1 Arc;
+}
+.brand {
+  font: 400 25px / 60px Box;
+  letter-spacing: 0.01em;
+  margin-right: 26px;
+}
+.bar nav {
+  display: flex;
+}
+.bar nav a {
+  color: inherit;
+  text-decoration: none;
+  padding: 0 17px;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.bar nav a:hover {
+  color: var(--gold);
+}
+.bar nav a[aria-current] {
+  background: var(--gold);
+  color: var(--ink);
+}
+.bar nav a,
+.bar-state {
+  white-space: nowrap;
+}
+.bar-short {
+  display: none;
+}
+.bar-state {
+  margin-left: auto;
+  display: block;
+  line-height: 60px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 20px;
+  font-weight: 600;
+  color: #cfc8bf;
+}
+.bar-state.live {
+  color: var(--gold);
+}
+.bar-sound {
+  padding: 0 18px;
+  font-weight: 600;
+  color: #cfc8bf;
+}
+.bar-sound:hover {
+  color: var(--paper);
+}
+.bar-corner {
+  background: var(--r3);
+  color: #fff;
+  padding: 0 24px;
+  font-weight: 800;
+}
+.bar-corner:hover {
+  background: #ff1f4c;
+}
+:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: -4px;
+}
+.replay {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  background: var(--ink);
+  color: #cfc8bf;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 22px;
+  font-size: 15px;
+}
+.replay b {
+  color: var(--paper);
+  font-weight: 700;
+}
+.replay div {
+  display: flex;
+  margin-left: auto;
+  gap: 4px;
+}
+.replay {
+  white-space: nowrap;
+}
+.replay span {
+  white-space: normal;
+}
+@media (max-width: 1430px) and (min-width: 761px) {
+  .replay {
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+  .replay div {
+    margin-left: 0;
+  }
+}
+.replay button {
+  padding: 0 11px;
+  height: 44px;
+  font-weight: 700;
+  color: var(--paper);
+  background: #2a2527;
+}
+.replay button:hover {
+  background: #443c3f;
+}
+.replay button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .bar {
+    height: 52px;
+    padding-left: 14px;
+  }
+  .brand {
+    font-size: 21px;
+    line-height: 52px;
+    margin: 0;
+  }
+  .bar nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 60px;
+    background: var(--ink);
+    z-index: 41;
+    justify-content: stretch;
+  }
+  .bar nav a {
+    flex: 1;
+    justify-content: center;
+    padding: 0;
+    font-size: 15px;
+  }
+  .bar-state {
+    display: none;
+  }
+  .bar-sound {
+    margin-left: auto;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+  .bar-corner {
+    padding: 0 16px;
+    font-size: 15px;
+  }
+  .replay {
+    position: static;
+    flex-wrap: wrap;
+    padding: 12px 14px 72px;
+  }
+  .replay div {
+    margin: 0;
+    flex-wrap: wrap;
+  }
+}
+
+.riot a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.riot {
+  background: var(--ink);
+  color: #a89f96;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 16px 22px;
+  max-width: none;
+}
+.riot p {
+  max-width: none;
+}
+.riot-short {
+  display: none;
+}
+.riot:focus {
+  outline: none;
+}
+.bar-sign {
+  padding: 0 18px;
+  font-weight: 800;
+  color: var(--gold);
+}
+.bar-sign:hover {
+  color: var(--paper);
+}
+.foot {
+  background: var(--ink);
+  color: #cfc8bf;
+  padding: 10px 22px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: center;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+}
+.foot a:hover {
+  color: var(--gold);
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -12px;
+}
+.foot-host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.foot-host b {
+  color: var(--gold);
+  font-weight: 800;
+}
+.foot .btn {
+  min-height: 44px;
+  font-size: 16px;
+  padding: 0 18px;
+}
+@media (max-width: 760px) {
+  .riot {
+    padding: 6px 14px 0;
+  }
+  .riot.all {
+    padding: 14px 14px 0;
+  }
+  .riot:not(.all) p {
+    display: none;
+  }
+  .riot:not(.all) .riot-short {
+    display: block;
+    min-height: 44px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .riot-short u {
+    color: var(--paper);
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+  .foot {
+    padding: 2px 14px 76px;
+  }
+  .bar-sign {
+    padding: 0 10px;
+    font-size: 15px;
+  }
+}
+
+.bar button {
+  white-space: nowrap;
+}
+@media (max-width: 1240px) and (min-width: 761px) {
+  .bar-state {
+    display: none;
+  }
+  .bar-sound {
+    margin-left: auto;
+  }
+  .bar nav a {
+    padding: 0 13px;
+  }
+}
+@media (max-width: 760px) {
+  .bar.out .bar-wide {
+    display: none;
+  }
+  .bar.out .bar-short {
+    display: inline;
+  }
+  .bar.out .bar-sound {
+    padding: 0 8px;
+  }
+  .bar.out .bar-corner {
+    padding: 0 16px;
+  }
+  .bar nav a {
+    font-size: 14px;
+  }
+}
+/* the bar never grows wider than the screen: only the line in the middle gives way */
+.bar > * {
+  flex: none;
+}
+.bar .bar-state {
+  flex: 0 1 auto;
+}
+@media (max-width: 1430px) and (min-width: 761px) {
+  .bar.out .bar-state {
+    display: none;
+  }
+  .bar.out .bar-sound {
+    margin-left: auto;
+  }
+}
+@media (max-width: 760px) {
+  .bar.out .brand {
+    font-size: 19px;
+  }
+  .bar.out .bar-sign {
+    padding: 0 8px;
+  }
+  .bar.out .bar-corner {
+    padding: 0 12px;
+  }
+  .bar.out .bar-sound {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 374px) {
+  .bar {
+    padding-left: 10px;
+  }
+  .bar.out .brand {
+    font-size: 17px;
+  }
+  .bar.out .bar-sign {
+    padding: 0 6px;
+  }
+  .bar.out .bar-corner {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 344px) {
+  .bar.out .bar-sign {
+    display: none;
+  }
+}
+/* whoever pressed their name sees it here on every page: the champion of their last round, and the name where there is room */
+.bar nav .bar-me {
+  gap: 9px;
+}
+.bar-me .face {
+  flex: none;
+}
+.bar-name {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar-you {
+  display: none;
+}
+@media (max-width: 1430px) {
+  .bar-name {
+    display: none;
+  }
+  .bar-you {
+    display: inline;
+  }
+}
+@media (max-width: 760px) {
+  .bar nav .bar-me {
+    gap: 4px;
+  }
+  .bar-me .face {
+    width: 22px !important;
+    height: 22px !important;
+  }
+}
+/* seven places. On a PC the calm line about the belt gives way first, on a phone every place is as wide as its word */
+.bar nav a > i {
+  font-style: normal;
+}
+.bar nav a > i + i {
+  display: none;
+}
+@media (max-width: 1560px) {
+  .bar-state.calm {
+    display: none;
+  }
+  .bar-state.calm + .bar-sound {
+    margin-left: auto;
+  }
+}
+@media (max-width: 1430px) and (min-width: 761px) {
+  .bar nav a {
+    padding: 0 14px;
+  }
+}
+@media (max-width: 1240px) and (min-width: 761px) {
+  .bar nav a {
+    padding: 0 11px;
+  }
+  .brand {
+    margin-right: 14px;
+  }
+}
+@media (max-width: 1140px) and (min-width: 761px) {
+  .bar nav a {
+    padding: 0 9px;
+    font-size: 16px;
+  }
+  .bar {
+    padding-left: 14px;
+  }
+  .brand {
+    font-size: 21px;
+    margin-right: 8px;
+  }
+  .bar .bar-sound {
+    padding: 0 10px;
+  }
+  .bar .bar-corner {
+    padding: 0 14px;
+  }
+}
+@media (max-width: 760px) {
+  .bar nav a {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding: 0 3px;
+  }
+  .bar nav a > i {
+    display: none;
+  }
+  .bar nav a > i + i {
+    display: inline;
+  }
+  .bar nav .bar-me {
+    padding: 0 6px;
+  }
+  .bar-me .bar-you {
+    display: none;
+  }
+  .bar-me .face {
+    width: 30px !important;
+    height: 30px !important;
+  }
+}
+@media (max-width: 374px) {
+  .bar nav a {
+    font-size: 14px;
+    font-stretch: 86%;
+  }
+}
+/* a tablet held upright: the switch for sound is its sign, the way into the window one word */
+@media (max-width: 1020px) and (min-width: 761px) {
+  .bar .bar-wide,
+  .bar .bar-sound span {
+    display: none;
+  }
+  .bar .bar-short {
+    display: inline;
+  }
+  .bar nav a {
+    padding: 0 6px;
+  }
+  .brand {
+    margin-right: 3px;
+  }
+  .bar .bar-sound {
+    padding: 0 9px;
+  }
+  .bar.out .brand {
+    font-size: 17px;
+  }
+  .bar.out nav a {
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  .bar.out .bar-sign {
+    padding: 0 8px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 1320px) and (min-width: 761px) {
+  .bar.out .bar-sound span {
+    display: none;
+  }
+}

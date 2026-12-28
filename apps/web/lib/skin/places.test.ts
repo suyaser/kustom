@@ -139,15 +139,18 @@ describe('the older addresses of the original group', () => {
 });
 
 describe('the bar', () => {
-  it('has an older page for every place but the belt', () => {
-    expect(Object.keys(CLASSIC_PLACES)).toEqual(Object.keys(PLACES).filter((key) => key !== 'belt'));
+  it('has an older page for every place but the lanes and the belt', () => {
+    expect(Object.keys(CLASSIC_PLACES)).toEqual(
+      Object.keys(PLACES).filter((key) => key !== 'lanes' && key !== 'belt'),
+    );
     for (const address of Object.values(CLASSIC_PLACES)) {
       expect(at(address, { kept: 'classic' })).toBeNull();
     }
   });
 
-  it('has the six places, each once, and knows which one a page belongs to', () => {
+  it('has the seven places, each once, and knows which one a page belongs to', () => {
     expect(PLACE_LABELS.map(([key]) => key)).toEqual(Object.keys(PLACES));
+    expect(PLACE_LABELS).toHaveLength(7);
     expect(placeOf('/g/customs')).toBe('tonight');
     expect(placeOf('/g/customs/mode')).toBe('picks');
     expect(placeOf(`/g/customs/games/${B}`)).toBe('nights');

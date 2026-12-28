@@ -14,21 +14,26 @@ export const PLACES = {
   picks: `${HOME}#picks`,
   fighters: `${HOME}#fighters`,
   nights: `${HOME}#nights`,
+  lanes: `${HOME}#lanes`,
   belt: `${HOME}#belt`,
   you: `${HOME}#you`,
 } as const;
 
 export type PlaceKey = keyof typeof PLACES;
 
-/** The bar's six places, in the order the front page has them. */
+/** The bar's places, in the order the front page has them. */
 export const PLACE_LABELS: readonly (readonly [PlaceKey, string])[] = [
   ['tonight', 'Tonight'],
   ['picks', 'Picks'],
   ['fighters', 'Fighters'],
   ['nights', 'Nights'],
+  ['lanes', 'Lanes'],
   ['belt', 'The belt'],
   ['you', 'You'],
 ];
+
+/** The names that are shorter on a phone, where all seven share one row, as on the front page. */
+export const PHONE_LABELS: Readonly<Partial<Record<PlaceKey, string>>> = { belt: 'Belt' };
 
 /**
  * Kustom's own pages, as the group's bar and foot surround them (`app/(group)/g/[slug]/how` and its
@@ -84,7 +89,7 @@ export function asKept(path: string, query: KeptQuery): string {
   return word === undefined ? path : `${path}${path.includes('?') ? '&' : '?'}${word}=1`;
 }
 
-/** The bar on the older pages of `?classic=1`. The belt is the front page's own: it has no older page. */
+/** The bar on the older pages of `?classic=1`. The lanes and the belt are the front page's own: they have no older page. */
 export const CLASSIC_PLACES: Readonly<Partial<Record<PlaceKey, string>>> = {
   tonight: `${HOME}?${CLASSIC_PARAM}=1`,
   picks: `${HOME}/mode?${CLASSIC_PARAM}=1`,
@@ -155,7 +160,7 @@ function staying({ pathname, searchParams, hash }: URL, word: Keeper): string | 
   return `${page}?${query}${hash}`;
 }
 
-/** Which of the six places a page of its own belongs to, for the bar. */
+/** Which of the seven places a page of its own belongs to, for the bar. */
 export function placeOf(pathname: string): PlaceKey | null {
   if (pathname === HOME) return 'tonight';
   const page = pathname.startsWith(`${HOME}/`) ? pathname.slice(HOME.length + 1).split('/')[0] : undefined;

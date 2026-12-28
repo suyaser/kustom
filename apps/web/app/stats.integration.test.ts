@@ -51,6 +51,7 @@ if (stack === null) {
       showAll: () => '/g/x/stats',
       showFewer: () => '/g/x/stats',
       expanded: null,
+      lanes: null,
       roasts: false,
     };
     const html = renderToStaticMarkup(
