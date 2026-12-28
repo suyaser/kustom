@@ -369,10 +369,10 @@ Pick the window (2.1), tell hosts to close Kustom for it. Kustom 1.0 (Rust) foll
 ### 2.1 The window
 
 All of: no lobby open, no game finished in the last 15 minutes, every host's Kustom closed, and no cron due.
-Crons (`apps/web/vercel.json`, UTC): leaderboard and window **04:30**; rebuild **04:15** (new in 2.0, M14.63:
+Crons (`apps/web/vercel.json`, UTC): leaderboard and window **04:30**; rebuild **04:15** and **09:00** (new in 2.0, M14.63:
 folds each group with an unrated backfilled game; it refuses a group with a live lobby or a game in the last 15
 minutes, so it cannot collide with the window, but keep the window clear of it anyway); mystery **21:00 and
-22:00**. On Hobby a cron fires any time inside its hour, so treat 04:00–05:00 as due. Not the 1st of the month (M13.4 code still makes the monthly post that M14.48 removes; after the push there
+22:00**. On Hobby a cron fires any time inside its hour, so treat 04:00–05:00 and 09:00–10:00 as due. Not the 1st of the month (M13.4 code still makes the monthly post that M14.48 removes; after the push there
 is none). The window cron is also where the Sunday post (and, with Premium on, the AI storyline) goes out. A good window: **09:00–18:00 UTC (12:00–21:00 Cairo, summer time) on a day that is not
 the 1st**, 45 minutes reserved, needs about 20.
 
