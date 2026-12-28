@@ -5,11 +5,14 @@ import { loadFightLive } from '@/lib/fight/live';
 import { type FightPage, fightDocument } from '@/lib/fight/page';
 import { ORIGINAL_GROUP_SLUG } from '@/lib/groups/pageGroup';
 import { requirePageGroup } from '@/lib/groups/requirePageGroup';
+import { moveWaitingRounds } from '@/lib/people/moveWaiting';
 import { readPublicSupabaseEnv } from '@/lib/publicEnv';
 
 // The service-role client and the session lookup keep this on Node.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+/** Room for what {@link moveWaitingRounds} does after the answer: the rebuild cron's ceiling. */
+export const maxDuration = 60;
 
 /** The Tonight page of before, at its own address (`next.config.ts` leaves `?classic` alone). */
 const CLASSIC = `/g/${ORIGINAL_GROUP_SLUG}?classic=1`;
@@ -42,6 +45,7 @@ export async function GET(request: Request): Promise<Response> {
     console.error('fight: the page could not be made, showing the classic one', error);
     return new Response(null, { status: 307, headers: { ...FIGHT_HEADERS, Location: CLASSIC } });
   }
+  moveWaitingRounds(request);
   return new Response(fightDocument(group, page, { build: BUILD, classic: CLASSIC }), {
     headers: { ...FIGHT_HEADERS, 'Content-Type': 'text/html; charset=utf-8' },
   });

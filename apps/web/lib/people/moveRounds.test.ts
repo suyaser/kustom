@@ -231,6 +231,28 @@ describe('moveRounds', () => {
     expect(await run(db)).toEqual([]);
   });
 
+  it('lets one of two runs at the same moment have the rounds, and the other one stops', async () => {
+    const db = night();
+    let folds = 0;
+    const rebuild = async (_: unknown, group: string) => {
+      folds += 1;
+      return fold(db, group);
+    };
+    const both = await Promise.all([run(db, { rebuild }), run(db, { rebuild, onlyWaiting: true })]);
+    expect(both.flat().map(({ status, rounds }) => `${status} ${rounds}`)).toEqual(['moved 3', 'deferred 0']);
+    expect(folds).toBe(1);
+    expect(everything(db)).toEqual(MOVED);
+  });
+
+  it('leaves a move without its fold alone when it was asked for waiting rounds only', async () => {
+    const db = night();
+    for (const row of db.tables.game_players ?? []) if (row.player_id === 'id-old') row.player_id = 'id-main';
+    expect(await run(db, { onlyWaiting: true })).toEqual([]);
+    expect(writes(db)).toEqual([]);
+    expect(await run(db)).toMatchObject([{ status: 'moved', rounds: 0 }]);
+    expect(everything(db)).toEqual(MOVED);
+  });
+
   it('starts nothing once the run is out of time', async () => {
     const db = night();
     const before = everything(db);
