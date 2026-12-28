@@ -26,6 +26,7 @@ import { puuidHash } from './samePerson';
  * - **Cut off halfway** (the function's time limit), the next run finishes it: an account with a `ratings` row
  *   and no counted round, or the other way round, is a move whose fold is missing.
  * - A round both accounts sat in was two people's. Both rows stay.
+ * - **One run at a time**: a round's row goes to the run whose update gets it. A run that gets none stops.
  * - Nothing to do is three small reads.
  */
 
@@ -39,6 +40,8 @@ export interface MoveRoundsOptions {
   startBudgetMs: number;
   live?: LiveChanges;
   now?: Date;
+  /** Only rounds that still wait, not a fold an earlier run left open: that run may be at it right now. */
+  onlyWaiting?: boolean;
   /** The per-group fold. Tests only; the route passes nothing and gets {@link rebuildRatings}. */
   rebuild?: (client: ServiceClient, groupId: string) => Promise<RebuildResult>;
 }
@@ -70,6 +73,7 @@ export async function moveRounds(
       const mainId = players.get(entry.to);
       if (oldId === undefined || mainId === undefined) continue;
       for (const job of await findJobs(client, entry, oldId, mainId)) {
+        if (options.onlyWaiting && job.gameIds.length === 0) continue;
         lines.push(await runJob(client, job, options));
       }
     }
@@ -133,6 +137,9 @@ async function runJob(
     options.live?.touch(groupId, 'ratings');
     await ensureMemberships(client, groupId, [taker]);
     await handOver(client, groupId, giver, taker, job.gameIds, moved);
+    // Another run got every one of them between the look and the update, and folds the group itself.
+    if (job.gameIds.length > 0 && moved.length === 0)
+      return line('deferred', 0, 'another run has these rounds');
     let result = await rebuild(client, groupId);
     for (let rerun = 0; rerun < FENCE_RERUNS && !result.ok && !outOfTime(); rerun += 1) {
       result = await rebuild(client, groupId);
