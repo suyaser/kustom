@@ -135,7 +135,8 @@ export interface Embed {
 
 /**
  * The body of a webhook POST: Kustom's name, the avatar when the site has a public address, and
- * a stack of embeds (or, for the test post alone, `content`). We never post mentions.
+ * a stack of embeds (or, for the test post alone, `content`). None of these pings anybody. The one post
+ * that does is a call-out in the Rift Duel (`lib/duel/tell.ts`).
  */
 export interface WebhookPayload {
   username: string;

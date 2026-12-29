@@ -142,6 +142,17 @@ describe('your night', () => {
     expect(mixed?.ratingDelta).not.toBeNull();
   });
 
+  it('a duel is no round: one against one, stored not rated, is not in the night record', () => {
+    const ten = game('d1', '2026-10-03T18:00:00Z', { unrated: true });
+    const [mine, theirs] = [ten.game_players[0], ten.game_players[5]];
+    if (mine === undefined || theirs === undefined) throw new Error('the fixture has ten rows');
+    const duel = { ...ten, rated: false, game_players: [mine, theirs] };
+    expect(foldYourNight([duel], ME, PUUID_OF)).toBeNull();
+    const night = foldYourNight([duel, game('g1', '2026-10-03T19:00:00Z')], ME, PUUID_OF);
+    expect(night).toMatchObject({ wins: 1, losses: 0 });
+    expect(night?.notRated).toBeUndefined();
+  });
+
   it('M23.2: a voided game (ended early, or by an admin) never counts in the night record', () => {
     const voided = (id: string, at: string, reason: string, winner: 100 | 200 = 100) => ({
       ...game(id, at, { unrated: true, winner }),

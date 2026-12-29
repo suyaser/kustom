@@ -227,24 +227,31 @@ describe('gameOnEmbed, the Game on post (M21.6)', () => {
 });
 
 describe('which kickoffs are announced (acceptance 3)', () => {
+  const [blue, red] = [PUUIDS.slice(0, 2), PUUIDS.slice(2, 4)];
+
   it('custom and unrolled are; rolled (same or swapped sides) is not', () => {
     expect(announcesKickoff(TWO_SWAP)).toBe(true);
-    expect(announcesKickoff(kickoff('unrolled', [puuid(0)], [puuid(1)], 0.5))).toBe(true);
-    const rolled = { kind: 'rolled' as const, blue: [puuid(0)], red: [puuid(1)], at: TWO_SWAP.at };
+    expect(announcesKickoff(kickoff('unrolled', blue, red, 0.5))).toBe(true);
+    const rolled = { kind: 'rolled' as const, blue, red, at: TWO_SWAP.at };
     expect(announcesKickoff({ ...rolled, swapped: false })).toBe(false);
     expect(announcesKickoff({ ...rolled, swapped: true })).toBe(false);
   });
 
   it('an ARAM is not, whatever the kind (M21.12); a Rift or an unknown mode is as before', () => {
     expect(announcesKickoff({ ...TWO_SWAP, gameMode: 'ARAM' })).toBe(false);
-    expect(announcesKickoff({ ...kickoff('unrolled', [puuid(0)], [puuid(1)], 0.5), gameMode: 'ARAM' })).toBe(
-      false,
-    );
+    expect(announcesKickoff({ ...kickoff('unrolled', blue, red, 0.5), gameMode: 'ARAM' })).toBe(false);
     expect(announcesKickoff({ ...TWO_SWAP, gameMode: 'CLASSIC' })).toBe(true);
     expect(announcesKickoff({ ...TWO_SWAP, gameMode: null })).toBe(true);
   });
 
-  it('postGameOnForLobby sends nothing for a rolled kickoff, without touching the database', async () => {
+  it('one against one is not, whatever the kind: a duel is not a round. Two against two is', () => {
+    for (const kind of ['unrolled', 'custom'] as const) {
+      expect(announcesKickoff(kickoff(kind, [puuid(0)], [puuid(1)], 0.5))).toBe(false);
+      expect(announcesKickoff(kickoff(kind, blue, red, 0.5))).toBe(true);
+    }
+  });
+
+  it('postGameOnForLobby sends nothing for a rolled kickoff or a duel, without touching the database', async () => {
     const client = new Proxy(
       {},
       {
@@ -253,12 +260,18 @@ describe('which kickoffs are announced (acceptance 3)', () => {
         },
       },
     ) as Parameters<typeof postGameOnForLobby>[0];
-    const outcome = await postGameOnForLobby(client, {
-      lobbyId: 'l',
-      groupId: 'g',
-      kickoff: { kind: 'rolled', blue: [puuid(0)], red: [puuid(1)], at: TWO_SWAP.at, swapped: false },
+    const post = (kickoff: Parameters<typeof postGameOnForLobby>[1]['kickoff']) =>
+      postGameOnForLobby(client, { lobbyId: 'l', groupId: 'g', kickoff });
+    expect(await post({ kind: 'rolled', blue, red, at: TWO_SWAP.at, swapped: false })).toMatchObject({
+      status: 'skipped',
+      attempts: 0,
+      reason: 'kickoff teams are the roll',
     });
-    expect(outcome).toMatchObject({ status: 'skipped', attempts: 0 });
+    expect(await post(kickoff('unrolled', [puuid(0)], [puuid(1)], 0.5))).toMatchObject({
+      status: 'skipped',
+      attempts: 0,
+      reason: 'a one against one gets no Game on post',
+    });
   });
 
   describe('loadKickoffRatings degrades to 1200 instead of dropping the post (M21.7)', () => {

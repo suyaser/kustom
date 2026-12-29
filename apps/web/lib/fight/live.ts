@@ -1,6 +1,8 @@
 import 'server-only';
 import { displayKustom, KUSTOM_START } from '@customs/core';
 import type { RoleValue } from '@customs/db';
+import { withoutDuels } from '../duel/evening';
+import { loadDuels } from '../duel/load';
 import { matchesQueue } from '../games/queue';
 import { isRemake } from '../games/remake';
 import type { PageGroup } from '../groups/pageGroup';
@@ -167,7 +169,8 @@ async function readEvening(groupId: string, viewerRead: Promise<ViewerState>): P
     }),
     viewerRead,
   ]);
-  const selected = withSelection(snapshot, { viewerPuuid: viewerPuuid(viewer) });
+  const evening = await withoutDuels(snapshot, () => loadDuels(groupId), now.getTime());
+  const selected = withSelection(evening, { viewerPuuid: viewerPuuid(viewer) });
   const state = tonightState(selected);
   const placed = await placedOf(client, state, now);
   const phase = phaseOf(state, placed);

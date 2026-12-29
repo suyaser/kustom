@@ -29,8 +29,11 @@ import { groupIdSchema } from './groups';
  * - `ratings`: ratings moved without a new game (Reset ratings, the rebuild cron, `rebuild-ratings`).
  * - `roster`: group membership or a player link moved (members, owner transfer, join, link). Also
  *   the kind of a row at version 0 (the group's birth).
+ * - `duel` (`0053_rift_duel.sql`): a Rift Duel moved, or the rules of its ladder. Nothing of the 5v5
+ *   evening did, so only the duels are read again. A game that decided one says `game`, and a page with
+ *   duels on it reads them again on that word too.
  */
-export const GROUP_LIVE_KINDS = ['lobby', 'split', 'game', 'mode', 'ratings', 'roster'] as const;
+export const GROUP_LIVE_KINDS = ['lobby', 'split', 'game', 'mode', 'ratings', 'roster', 'duel'] as const;
 
 export const groupLiveKindSchema = z.enum(GROUP_LIVE_KINDS);
 export type GroupLiveKind = z.infer<typeof groupLiveKindSchema>;
@@ -47,6 +50,7 @@ export const GROUP_LIVE_KIND_PRECEDENCE: readonly GroupLiveKind[] = [
   'split',
   'lobby',
   'roster',
+  'duel',
   'mode',
 ];
 

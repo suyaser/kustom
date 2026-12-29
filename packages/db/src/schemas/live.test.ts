@@ -10,7 +10,8 @@ import {
   groupLiveRowSchema,
 } from './live';
 
-const MIGRATION = fileURLToPath(new URL('../../supabase/migrations/0037_group_live.sql', import.meta.url));
+/** The last migration that says which kinds there are. */
+const MIGRATION = fileURLToPath(new URL('../../supabase/migrations/0053_rift_duel.sql', import.meta.url));
 const GROUP = '00000000-0000-0000-0000-000000000001';
 
 describe('group_live kinds (M19.9)', () => {

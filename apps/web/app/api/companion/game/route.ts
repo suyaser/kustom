@@ -11,6 +11,7 @@ import type { NextResponse } from 'next/server';
 import { scheduleGameLine } from '@/lib/ai/afterIngest';
 import { invalidateGroup } from '@/lib/cache/tags';
 import { type CompanionContext, withCompanionAuth } from '@/lib/companionRoute';
+import { catchDuelOf } from '@/lib/duel/load';
 import { jsonError, jsonOk } from '@/lib/http';
 import {
   blockGameMode,
@@ -95,6 +96,10 @@ export const maxDuration = 60;
  * its lobby (its start lock and kickoff record, M21.4, ride the same bump) and for a lobby the
  * idle sweep moved. A second companion's identical block writes
  * nothing and bumps nothing. `after()` work (the AI line) is not waited for and does not bump.
+ *
+ * **The Rift Duel.** One against one is a duel and not a round (2026-12-29): it takes no rule from the
+ * Mode card, is never rated and posts nothing in Discord. The game of an open duel decides that duel
+ * (`catchDuelOf`).
  */
 export const POST = withCompanionAuth(companionGamePayloadSchema, async (payload, context) =>
   withLiveSignal(context.client, (live) => handleGamePost(payload, context, live)),
@@ -159,7 +164,7 @@ async function handleGamePost(
       // Rolling is a suggestion (owner bug 2026-10-04): a lobby whose teams were made by hand has
       // no lock (never rolled, or `balanced -> open` dropped it), so the game takes the card now,
       // Rated switch and pending rule included. A Roll's lock is kept. Idempotent: a retry or a
-      // second companion finds the lock and writes nothing.
+      // second companion finds the lock and writes nothing. One against one leaves the card alone.
       await lockLobbyAtStart(client, {
         lobbyId: lobby.id,
         groupId: lobby.groupId,
@@ -357,7 +362,7 @@ async function handleGamePost(
 
   // M20.7: what the recorded game writes to the Mode card (core's `recordGame`): nothing for a Rift
   // game from a locked lobby (a choice made after Roll is the next game's and is never cleared); a
-  // remake or ARAM hands the lock back into empty fields; a live game with no lock uses the pending
+  // remake, ARAM or duel hands the lock back into empty fields; a live game with no lock uses the pending
   // state up. Only the post that stored the game writes it, so a second companion's post (or a
   // replay after an admin re-queued the same rule) never clears or hands back twice.
   let modeWritten = false;
@@ -369,6 +374,13 @@ async function handleGamePost(
   // this returns): only when something was written, so the second companion's post is silent.
   if (!result.foreignDuplicate && (result.wrote || fold.claimed > 0 || lobbyFinished || modeWritten)) {
     live.touch(result.groupId, 'game');
+  }
+
+  // The Rift Duel: a game of two may be the one somebody was called out for, and then it says who won. After
+  // everything else, and never a reason for this post to fail. Asked on every post of the game: the first one
+  // may have come before the duel could be read, and a game only counts once.
+  if (!result.foreignDuplicate && (await catchDuelOf(client, result, payload))) {
+    live.touch(result.groupId, 'duel');
   }
 
   return jsonOk(companionGameResponseSchema, {

@@ -161,15 +161,15 @@ describe('the stamp at record (core recordGame)', () => {
     expect(recordResultOf(record({ row: now })).patch).toEqual({});
   });
 
-  it('a remake or an ARAM is never rated nor checked, and hands the lock back; only a remake keeps the rule', () => {
-    for (const kind of ['remake', 'aram'] as const) {
+  it('a remake, an ARAM or a duel is never rated nor checked, and hands the lock back; only a remake keeps the rule', () => {
+    for (const kind of ['remake', 'aram', 'duel'] as const) {
       const lock = { ...tanksLock, rated: true };
       const stamped = stampColumns({ ...record({ kind, lock }), seats, table: table() });
       expect(stamped).toMatchObject({ rated: false, rule_checked: false, rule_check: null });
       // Owner bug 2026-10-05: an ARAM (by its own end-of-game mode) is never a Rift rule game,
-      // whatever lock its lobby holds. A remake was the rule's game, cut short.
+      // whatever lock its lobby holds. Nor is a duel. A remake was the rule's game, cut short.
       expect(stamped).toMatchObject(
-        kind === 'aram'
+        kind !== 'remake'
           ? {
               mode: 'fearless',
               rule: null,

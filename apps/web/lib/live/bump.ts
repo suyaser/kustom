@@ -23,9 +23,11 @@ import type { ServiceClient } from '../supabase';
  * | `POST /api/companion/lobby`                 | lobby           | the roster, a side, a flag, a name or the status moved, or the idle sweep moved a lobby |
  * | `POST /api/companion/game` `in_progress`    | lobby           | the lobby went `in_game`, or the idle sweep moved one |
  * | `POST /api/companion/game` `eog`/backfill   | game            | the game was stored, its bans merged, rated, a name refreshed, its lobby finished or its rule cleared |
+ * | `POST /api/companion/game` `eog`            | duel            | it was the game of an open duel and decided it, and nothing of the row above is new |
  * | `POST /api/admin/lobbies/[id]/roll`         | split           | the teams went up (`rolled`, not `already_rolled`) |
  * | `POST /api/admin/lobbies/[id]/reroll`       | split           | a new split was chosen                       |
  * | `POST /api/me/role-tonight`                 | lobby           | the role landed                              |
+ * | `POST /api/me/duel`                         | duel            | the press counted                            |
  * | `POST /api/admin/mode`, `/mode/spin`        | mode            | the card changed (`changed`)                 |
  * | `POST /api/admin/fearless/reset`            | mode            | always (the reset writes `reset_at`)         |
  * | `POST /api/admin/ratings/reset`             | ratings         | the reset went through                       |

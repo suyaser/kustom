@@ -9,6 +9,7 @@ export * from './common';
 export * from './companion';
 export * from './companionResponses';
 export * from './discordConnect';
+export * from './duel';
 export * from './foldBreakdown';
 export * from './gameFacts';
 export * from './gameMode';
