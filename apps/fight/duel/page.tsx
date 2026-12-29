@@ -2212,6 +2212,15 @@ function Duel({ board, view }: { board: DuelBoard; view: DuelView }) {
     return () => clearTimeout(t);
   }, [act, run]);
 
+  // What is new plays at the top. The question about leaving can have moved the page a little.
+  const scene = `${view.step} ${view.games.length}`,
+    before = useRef(scene);
+  useEffect(() => {
+    if (before.current === scene) return;
+    before.current = scene;
+    if (scrollY > 0) scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+  }, [scene]);
+
   return (
     <div
       className={cx(
