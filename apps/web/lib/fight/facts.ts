@@ -14,7 +14,7 @@ import type { HistorySeat } from '../games/types';
 import { historyGameOf } from '../games/view';
 import type { PageGroup } from '../groups/pageGroup';
 import { gameScores } from '../ingest/fold';
-import { LANE_ORDER } from '../laneOrder';
+import { inLaneOrder, LANE_ORDER } from '../laneOrder';
 import { printedName } from '../names/distinct';
 import { loadRosterLabels, type NameLabels, readRosterInputs } from '../names/roster';
 import { civilDayKey, nightStart } from '../night';
@@ -24,6 +24,7 @@ import { displayDelta } from '../ratingDisplay';
 import { loadWindowGames } from '../stats/load';
 import type { StatsGame, StatsPlayer, StatsRow } from '../stats/types';
 import { nightTimeZone } from '../tonight/night';
+import { type LaneSeat, lanesOf } from './lanes';
 
 /**
  * Everything Fight Night works from: the group's Rift rounds, oldest first, with their ten fighters, and
@@ -35,10 +36,16 @@ import { nightTimeZone } from '../tonight/night';
  * `playedOddsOf` through the stats loader (blue's chance), `loadBoard` (Rating, place, won, lost), `nightStart`
  * (which night). Anon key only, the same answer for every viewer, and no Discord id, tag line or e-mail in it.
  *
+ * One thing the game page does not know: most of the lanes that were never saved, worked out from all the other
+ * rounds, and the few that only the players could tell (`lanes.ts`). Who was MVP and ACE does not change with them.
+ *
  * Left out: ARAM, a remake (it has no result) and anything that was not five against five.
  */
 
-/** Player, side 0 blue 1 red, lane 0 to 4 or -1 unknown, champion, then the scoreboard. */
+/**
+ * Player, side 0 blue 1 red, lane, champion, then the scoreboard. A lane is 0 to 4, the same plus 5 when it is only our
+ * guess (`lanes.ts`), -1 when nobody knows it. A page from before that day takes a guess for unknown, as it always did.
+ */
 export type PackedRow = [
   player: number,
   side: 0 | 1,
@@ -57,7 +64,7 @@ export type PackedRow = [
   mark: 0 | 1 | 2,
   /**
    * The performance score the MVP is picked by, times 10,000: which of the two in a lane played better. `null`
-   * when the page does not know the lane, or the round has no numbers for it.
+   * when nobody knows the lane, or the round has no numbers for it.
    */
   score: number | null,
 ];
@@ -109,7 +116,7 @@ export interface Packed {
 
 const ABOUT = 'Packed. Do not read this by hand: import facts.ts, it unpacks it.';
 const ROW =
-  'player, side 0 blue 1 red, lane 0 to 4 or -1 unknown, champion, kills, deaths, assists, damage, gold, cs, vision, rating change, 1 MVP 2 ACE, performance score times 10000';
+  'player, side 0 blue 1 red, lane 0 to 4 or 5 to 9 the same as a guess or -1 unknown, champion, kills, deaths, assists, damage, gold, cs, vision, rating change, 1 MVP 2 ACE, performance score times 10000';
 
 const CUT =
   'Ahri Akali Amumu Aphelios Ashe AurelionSol Braum Briar Corki Darius Diana DrMundo Ekko Ezreal Fizz Gangplank Gnar Janna Jhin Jinx Kaisa Karma Kassadin Katarina Kayle Kayn KSante Leona Lulu Lux Malzahar MissFortune Nocturne Orianna Pyke Qiyana Rell Rumble Samira Shaco Sivir Swain Thresh Trundle Twitch Urgot Viego Viktor Volibear Warwick Xayah Xerath Yunara Yuumi Zac Zed Zeri Ziggs Zoe Zyra'.split(
@@ -123,7 +130,7 @@ const FULL_NAMES: Readonly<Record<string, string>> = { Nunu: 'Nunu & Willump' };
 const REVALIDATE_S = 120;
 
 const cachedFacts = cachedRead(
-  'fight-facts-v5',
+  'fight-facts-v6',
   (groupId: string, timeZone: string) => readFightFacts(createPublicClient(), groupId, timeZone),
   {
     tags: (groupId) => [
@@ -203,10 +210,8 @@ export function packFightFacts({
   const placeOf = new Map(people.map(([puuid], index) => [puuid, index]));
   const champions = championTable();
 
-  const rounds = fights.map((game): PackedRound => {
-    const card = historyGameOf(game, roster, null, timeZone, { award: true });
-    const rows = new Map(game.rows.map((row) => [row.puuid, row]));
-    const scores = scoresOf(game, [...card.blue.seats, ...card.red.seats]);
+  const rounds = cardsOf(fights, roster, timeZone).map(({ game, rows, blue, red, guessed }): PackedRound => {
+    const scores = scoresOf(game, [...blue, ...red]);
     const pack =
       (side: 0 | 1) =>
       (seat: HistorySeat): PackedRow => {
@@ -214,7 +219,9 @@ export function packFightFacts({
         return [
           placeOf.get(seat.puuid) as number,
           side,
-          seat.role === null ? -1 : LANE_ORDER.indexOf(seat.role),
+          seat.role === null
+            ? -1
+            : LANE_ORDER.indexOf(seat.role) + (guessed.has(seat.puuid) ? LANE_ORDER.length : 0),
           champions.indexOf(row?.championId ?? null, seat.champion),
           seat.kills,
           seat.deaths,
@@ -235,7 +242,7 @@ export function packFightFacts({
       game.winningSide === 100 ? 0 : 1,
       game.blueWinProb == null ? null : Math.round(game.blueWinProb * 100),
       voided.has(game.id) ? 2 : game.rows.every((row) => row.rAfter !== null) ? 0 : 1,
-      [...card.blue.seats.map(pack(0)), ...card.red.seats.map(pack(1))],
+      [...blue.map(pack(0)), ...red.map(pack(1))],
     ];
     if (other.has(game.id)) round.push(1);
     return round;
@@ -256,8 +263,51 @@ function isFight(game: StatsGame): boolean {
   );
 }
 
+interface Card {
+  game: StatsGame;
+  rows: ReadonlyMap<string, StatsRow>;
+  /** Top to support; anybody whose lane nobody knows comes last. */
+  blue: HistorySeat[];
+  red: HistorySeat[];
+  /** Whose lane is only our guess. */
+  guessed: ReadonlySet<string>;
+}
+
+/** Every round as the game page prints it, but with the lanes of `lanes.ts`, which needs all of them at once. */
+function cardsOf(
+  fights: readonly StatsGame[],
+  roster: ReadonlyMap<string, StatsPlayer>,
+  timeZone: string,
+): Card[] {
+  const cards = fights.map((game): Omit<Card, 'guessed'> => {
+    const { blue, red } = historyGameOf(game, roster, null, timeZone, { award: true });
+    return {
+      game,
+      rows: new Map(game.rows.map((row) => [row.puuid, row])),
+      blue: blue.seats,
+      red: red.seats,
+    };
+  });
+  const lanes = lanesOf(
+    cards.map(({ game, rows, blue, red }) => {
+      const seat = ({ puuid, role, champion }: HistorySeat): LaneSeat => {
+        const id = rows.get(puuid)?.championId ?? null;
+        return { puuid, champ: (id === null ? null : ddragonChampionId(id)) ?? champion, role };
+      };
+      return { id: game.id, sides: [blue.map(seat), red.map(seat)] };
+    }),
+  );
+  return cards.map((card) => {
+    const known = lanes.get(card.game.id);
+    const laned = (seats: readonly HistorySeat[]) =>
+      inLaneOrder(seats.map((seat) => ({ ...seat, role: known?.get(seat.puuid)?.role ?? null })));
+    const guessed = new Set([...(known ?? [])].flatMap(([puuid, { guess }]) => (guess ? [puuid] : [])));
+    return { ...card, blue: laned(card.blue), red: laned(card.red), guessed };
+  });
+}
+
 /**
- * The performance score of everybody whose lane the page prints, times 10,000: the same function and the same
+ * The performance score of everybody whose lane is known, times 10,000: the same function and the same
  * numbers that name the MVP. A score is somebody's own line against the best of the ten, weighed by their own
  * lane and by nobody else's. So one unknown lane does not cost the other nine theirs: it goes in under a
  * stand-in, and its own score is left out.

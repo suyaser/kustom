@@ -840,7 +840,6 @@
   align-self: end;
   font: 850 21px / 1.05 Arc;
   font-stretch: 87%;
-  overflow-wrap: anywhere;
 }
 .nt-champ {
   grid-area: c;
@@ -875,6 +874,30 @@
 }
 .nt-did strong.down {
   color: #a3001d;
+}
+/* one under the other, as on a phone: `tight` in nights.tsx */
+.nt-fights.tight .nt-f {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "p n" "p d" "p c";
+  gap: 1px 12px;
+  padding-bottom: 2px;
+}
+.nt-fights.tight .nt-f.red {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "n p" "d p" "c p";
+}
+.nt-fights.tight .nt-did {
+  gap: 9px;
+  font-size: 17px;
+  font-stretch: 87%;
+}
+.nt-fights.tight .nt-did strong {
+  font-size: 20px;
+  min-width: 0;
+}
+.nt-fights.tight .nt-champ {
+  font-size: 16px;
+  font-stretch: 75%;
 }
 .nt-f:hover > b {
   text-decoration: underline;
@@ -958,7 +981,6 @@
   align-items: center;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
-  overflow-wrap: anywhere;
 }
 .nt-all li a:hover {
   background: var(--gold);

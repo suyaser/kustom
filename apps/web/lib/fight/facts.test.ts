@@ -77,4 +77,50 @@ describe('packFightFacts', () => {
       expect(rowsOf(withoutAwardColumns(game)).map((row) => row[13])).toEqual(Array(10).fill(null));
     });
   });
+
+  describe('lanes that were never saved', () => {
+    const round = (id: string, day: number, unsaved: readonly string[] = []) => {
+      const game = statsGame({ id, at: `2026-09-${day}T20:00:00Z`, winner: 100, ...scoredSeats() });
+      const hidden = new Set(unsaved);
+      return {
+        ...game,
+        rows: game.rows.map((row) => (hidden.has(row.puuid) ? { ...row, role: null } : row)),
+      };
+    };
+    /** The same ten people in the same lanes, in eight rounds before the one that is asked about. */
+    const habits = Array.from({ length: 8 }, (_, index) => round(`before-${index}`, 10 + index));
+    const last = (game: ReturnType<typeof round>, before = habits) => {
+      const facts = pack({}, [game, ...[...before].reverse()]);
+      return facts.at(-1)?.[6] ?? [];
+    };
+
+    it('come from the rounds of everybody, with the score that belongs to them', () => {
+      const known = last(round('asked', 20));
+      const rows = last(round('asked', 20, ['u-hana', 'u-omar', 'u-mira', 'u-rami']));
+      expect(rows.map((row) => row[2] % 5)).toEqual([0, 1, 2, 3, 4, 0, 1, 2, 3, 4]);
+      expect(rows.map((row) => [row[0], row[2] % 5, row[13]])).toEqual(
+        known.map((row) => [row[0], row[2], row[13]]),
+      );
+    });
+
+    it('say that they are a guess, but not the only one that is left on a side', () => {
+      const guesses = (...unsaved: string[]) =>
+        last(round('asked', 20, unsaved)).flatMap((row) => (row[2] > 4 ? [row[2] - 5] : []));
+      expect(guesses()).toEqual([]);
+      expect(guesses('u-hana')).toEqual([]);
+      expect(guesses('u-hana', 'u-omar')).toEqual([0, 2]);
+    });
+
+    it('leave the MVP and the ACE as the game page has them: nobody, where a lane was never saved', () => {
+      expect(last(round('asked', 20)).map((row) => row[12])).toContain(1);
+      const rows = last(round('asked', 20, ['u-hana', 'u-omar']));
+      expect(rows.map((row) => row[12])).toEqual(Array(10).fill(0));
+    });
+
+    it('stay unknown, and at the end of their side, while there is nothing to go by', () => {
+      const rows = last(round('asked', 20, ['u-hana', 'u-omar']), []);
+      expect(rows.map((row) => row[2])).toEqual([1, 3, 4, -1, -1, 0, 1, 2, 3, 4]);
+      expect(rows.filter((row) => row[2] === -1).map((row) => row[13])).toEqual([null, null]);
+    });
+  });
 });
