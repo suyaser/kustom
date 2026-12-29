@@ -28,8 +28,9 @@ function night(rounds: Record<string, Record<string, string[]>> = { grp: ROUNDS 
   const games = Object.entries(rounds).flatMap(([group, ids]) =>
     Object.entries(ids).map(([id, seats]) => ({ group, id, seats })),
   );
+  const players = [...new Set(['old', 'main', 'ana', ...games.flatMap(({ seats }) => seats)])];
   const db = memoryDb({
-    players: ['old', 'main', 'ana'].map((puuid) => ({ id: `id-${puuid}`, puuid })),
+    players: players.map((puuid) => ({ id: `id-${puuid}`, puuid })),
     groups: Object.keys(rounds).map((id) => ({ id, ratings_since: null })),
     games: games.map(({ group, id }) => ({
       id,
@@ -297,6 +298,93 @@ describe('moveRounds', () => {
     db.calls.length = 0;
     expect(await run(db)).toEqual([]);
     expect(db.calls).toEqual([]);
+  });
+
+  describe('a second entry, with the first one long done', () => {
+    const FIRST = { from: sha('old'), to: sha('main'), together: true };
+    const SECOND = { from: sha('old2'), to: sha('main2'), together: true };
+    /** Two rounds of the second person's old account, one of them against the first person, and one of the main one. */
+    const TWO = { ...ROUNDS, p1: ['old2', 'ana'], p2: ['old2', 'main'], q1: ['main2', 'ana'] };
+    const FIRST_DONE = ['m1 main', 'm2 main', 'o1 main', 'o2 main', 'o3 main', 'p2 main'];
+    const WAITING = [
+      [...FIRST_DONE, 'p1 old2', 'p2 old2', 'q1 main2'].sort(),
+      ['ana 1007', 'main 1006', 'main2 1001', 'old2 1002'],
+    ];
+    const BOTH_DONE = [
+      [...FIRST_DONE, 'p1 main2', 'p2 main2', 'q1 main2'].sort(),
+      ['ana 1007', 'main 1006', 'main2 1003'],
+    ];
+
+    /** The first person's rounds moved days ago, then the second entry came. */
+    async function laterOn() {
+      const db = night({ grp: TWO });
+      await run(db);
+      expect(everything(db)).toEqual(WAITING);
+      list.push(SECOND);
+      db.calls.length = 0;
+      return db;
+    }
+
+    it('moves the second person’s rounds with the first visit, and nothing at all with the next', async () => {
+      const db = await laterOn();
+      const visit = () => run(db, { onlyWaiting: true });
+      expect(await visit()).toEqual([{ groupId: 'grp', status: 'moved', rounds: 2, reason: null }]);
+      expect(everything(db)).toEqual(BOTH_DONE);
+      // One hand-over, the second person's: the first entry had nothing to give.
+      expect(writes(db)).toEqual(['group_memberships upsert', 'game_players update', 'ratings delete']);
+
+      db.calls.length = 0;
+      expect(await visit()).toEqual([]);
+      expect(db.calls).toEqual([
+        'players select',
+        ...['game_players select', 'ratings select'],
+        ...['game_players select', 'ratings select'],
+      ]);
+      expect(everything(db)).toEqual(BOTH_DONE);
+    });
+
+    it('does the same in the daily rebuild, when no visit came first', async () => {
+      const db = await laterOn();
+      expect(await run(db)).toEqual([{ groupId: 'grp', status: 'moved', rounds: 2, reason: null }]);
+      expect(everything(db)).toEqual(BOTH_DONE);
+      expect(await run(db)).toEqual([]);
+    });
+
+    it('waits for a quiet moment without touching the first person', async () => {
+      const db = await laterOn();
+      db.tables.lobbies = [{ id: 'l1', group_id: 'grp', status: 'open' }];
+      expect(await run(db, { onlyWaiting: true })).toMatchObject([{ status: 'blocked', rounds: 0 }]);
+      expect(writes(db)).toEqual([]);
+      expect(everything(db)).toEqual(WAITING);
+    });
+
+    it('gives either of them their old account back, and leaves the other as they are', async () => {
+      const db = await laterOn();
+      await run(db);
+      list.splice(0, list.length, FIRST, { ...SECOND, together: false });
+      expect(await run(db)).toEqual([{ groupId: 'grp', status: 'returned', rounds: 2, reason: null }]);
+      expect(everything(db)).toEqual(WAITING);
+      expect(await run(db)).toEqual([]);
+
+      list.splice(0, list.length, { ...FIRST, together: false }, SECOND);
+      expect(await run(db)).toEqual([
+        { groupId: 'grp', status: 'returned', rounds: 3, reason: null },
+        { groupId: 'grp', status: 'moved', rounds: 2, reason: null },
+      ]);
+      expect(seats(db)).toEqual([
+        'm1 main',
+        'm2 main',
+        'o1 old',
+        'o2 old',
+        'o3 old',
+        'p1 main2',
+        'p2 main',
+        'p2 main2',
+        'q1 main2',
+      ]);
+      expect(ratings(db)).toEqual(['ana 1007', 'main 1003', 'main2 1003', 'old 1003']);
+      expect(await run(db)).toEqual([]);
+    });
   });
 
   describe('the way back', () => {

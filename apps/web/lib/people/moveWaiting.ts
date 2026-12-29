@@ -6,16 +6,17 @@ import { getServiceClient } from '../supabase';
 import { moveRounds } from './moveRounds';
 
 /**
- * A one-off for the entry of December 2026 (`sameAccounts.ts`): its rounds move with the first visit after the
- * deploy, not with the next daily rebuild. From {@link UNTIL} on this does nothing and the file can go.
+ * A one-off for the entries of December 2026 (`sameAccounts.ts`): their rounds move with the first visit after the
+ * deploy, not with the next daily rebuild. From {@link UNTIL} on this does nothing and the file can go. The date
+ * leaves two weeks for the second entry to be merged.
  *
  * - The visitor has the page already: the work starts after the answer.
- * - One look per server. With nothing waiting that is three small reads.
+ * - One look per server. An entry whose rounds have moved is two small reads and no write, whatever another waits for.
  * - Only at the site's own address. A preview of a branch has another one, and never writes.
  * - Two servers at the same moment: the rounds go to one of them, the other stops (`moveRounds.ts`).
  * - A live lobby, a game in the last fifteen minutes or a run that was cut off: the daily rebuild does it.
  */
-export const UNTIL = Date.parse('2026-12-30T00:00:00Z');
+export const UNTIL = Date.parse('2027-01-12T00:00:00Z');
 
 /** The rebuild cron's own: no group starts after this many milliseconds. */
 const START_BUDGET_MS = 30_000;
