@@ -8,6 +8,7 @@ import { SAVED_KEY } from './data/saved';
 import { forget, merge, pack, picked, say } from './data/lanes';
 import { drop, resting, going } from './ui/kept';
 import { night, seats } from './night';
+import { askDuel, stopDuel } from './data/duel';
 
 interface Env {
   url: string;
@@ -17,7 +18,8 @@ interface Env {
 interface Hub {
   throw: (p: unknown) => void;
   lanes: (p: unknown) => void;
-  changed: () => void /** to the other windows */;
+  /** `kind`: what the server says changed; nothing for "look again, whatever it was". */
+  changed: (kind?: string) => void /** to the other windows */;
   post: (event: 'throw' | 'lanes', p: unknown) => void /** the line is open */;
   open?: boolean /** the lobby this tab has asked about */;
   asked?: string | null;
@@ -299,8 +301,15 @@ export function sayLanes(lanes: Record<string, Lane>): void {
 }
 
 let heard = false,
-  soon = 0;
-const changed = () => {
+  soon = 0,
+  duel = 0;
+/** A duel is no evening: it does not ask for that one again. A game can be both. */
+const changed = (kind?: string) => {
+  if (!kind || kind === 'duel' || kind === 'game') {
+    clearTimeout(duel);
+    duel = window.setTimeout(() => void askDuel(), 250);
+  }
+  if (kind === 'duel') return;
   if (W.__HUB) W.__HUB.due = true;
   clearTimeout(soon);
   soon = window.setTimeout(() => void ask(), 350);
@@ -323,7 +332,7 @@ export function connect() {
       ch.on(
         'postgres_changes' as never,
         { event: '*', schema: 'public', table: 'group_live', filter: 'group_id=eq.' + env.group } as never,
-        (() => hub.changed()) as never,
+        ((m: { new?: { kind?: string } }) => hub.changed(m?.new?.kind)) as never,
       );
       hub.post = (event, p) =>
         void ch.send({ type: 'broadcast', event, payload: p as Record<string, unknown> });
@@ -387,8 +396,10 @@ export function connect() {
 /** This program goes. What comes in before the next one listens is laid aside for it. */
 export const disconnect = () => {
   clearTimeout(soon);
+  clearTimeout(duel);
   clearTimeout(later);
   clearTimeout(waits);
+  stopDuel();
   now = null;
   subs.clear();
   const h = W.__HUB;

@@ -1,4 +1,4 @@
-// The frame around every page: the black bar on top, the seven places, the switch for sound, the way into the Corner.
+// The frame around every page: the black bar on top, the eight places, the switch for sound, the way into the Corner.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { cx } from './kit';
 import { Mute } from './mute';
@@ -6,11 +6,12 @@ import { sound } from '../sound/sound';
 import { night, useNight, type Phase } from '../night';
 import { demo, holder, LATE, LIVE } from '../data/facts';
 import { press, useLive } from '../live';
+import { useDuel } from '../data/duel';
 import { KNOWN, MINE } from '../data/me';
 import { askWho, Hi, mePic } from './who';
 import { Face } from './face';
 import { cornerIsFar, cornerIsNear, watchCorner } from '../corner/open';
-export type Tab = 'tonight' | 'picks' | 'fighters' | 'nights' | 'lanes' | 'belt' | 'you';
+export type Tab = 'tonight' | 'picks' | 'fighters' | 'nights' | 'lanes' | 'belt' | 'duel' | 'you';
 export const TABS: [Tab, string][] = [
   ['tonight', 'Tonight'],
   ['picks', 'Picks'],
@@ -18,6 +19,7 @@ export const TABS: [Tab, string][] = [
   ['nights', 'Nights'],
   ['lanes', 'Lanes'],
   ['belt', 'The belt'],
+  ['duel', 'The Rift Duel'],
   ['you', 'You'],
 ];
 export const go = (to: string) => {
@@ -51,7 +53,11 @@ export function Shell({ tab, children, onCorner }: { tab: Tab; children: ReactNo
     out = useSyncExternalStore(watchCorner, cornerIsFar, () => false);
   const n = useNight(),
     live = n.phase !== 'quiet',
-    me = mePic();
+    me = mePic(),
+    duel = useDuel(),
+    // the Rift Duel is a place as soon as the server knows duels; the number says how many of them wait for whoever looks
+    places = duel ? TABS : TABS.filter(([k]) => k !== 'duel'),
+    waits = duel?.waits.length ?? 0;
   const state: Record<Phase, string> = {
     quiet: LATE
       ? 'The result is coming'
@@ -67,12 +73,12 @@ export function Shell({ tab, children, onCorner }: { tab: Tab; children: ReactNo
   };
   return (
     <div className="shell">
-      <header className={cx('bar', LIVE && !KNOWN && 'out')}>
+      <header className={cx('bar', duel && 'eight', LIVE && !KNOWN && 'out')}>
         <button className="brand" onClick={() => go('tonight')}>
           KUSTOM
         </button>
         <nav aria-label="Places">
-          {TABS.map(([k, t]) => (
+          {places.map(([k, t]) => (
             <a
               key={k}
               href={'#' + k}
@@ -89,6 +95,19 @@ export function Shell({ tab, children, onCorner }: { tab: Tab; children: ReactNo
                 <>
                   <i>The belt</i>
                   <i>Belt</i>
+                </>
+              ) : k === 'duel' ? (
+                <>
+                  <i>
+                    <span className="bar-the">The </span>Rift Duel
+                  </i>
+                  <i>Duel</i>
+                  {waits > 0 && (
+                    <b className="bar-n">
+                      {waits}
+                      <span className="only-read"> waiting for you</span>
+                    </b>
+                  )}
                 </>
               ) : (
                 t
@@ -172,7 +191,7 @@ function Riot() {
     </div>
   );
 }
-/** The live site: the host's buttons, only for hosts, and the pages that are not one of the seven places. */
+/** The live site: the host's buttons, only for hosts, and the pages that are not one of the eight places. */
 function Foot() {
   const l = useLive(),
     [said, say] = useState<string | null>(null),

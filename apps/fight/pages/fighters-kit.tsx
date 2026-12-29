@@ -797,6 +797,7 @@ function nameIn(
   h: number,
   poster?: boolean,
   flat?: boolean,
+  least = 15.5,
 ): { lines: string[]; size: number; k: number } {
   const as = (x: string, s: number) => (poster ? fit(document, shout(x), w, s, 84, 116) : inPlain(x, w, s)),
     one = as(t, poster ? h * 0.8 : Math.min(26, h * 0.56));
@@ -823,7 +824,7 @@ function nameIn(
     }
   };
   go(breaks(t));
-  if (best.size < 15.5) go(cuts(t));
+  if (best.size < least) go(cuts(t));
   return best;
 }
 export function Name({
@@ -832,15 +833,21 @@ export function Name({
   h,
   poster,
   flat,
+  least,
 }: {
   children: string;
   w: number;
   h: number /** poster letters, else the reading ones */;
   poster?: boolean;
   flat?: boolean;
+  /** One long word stays whole down to this size. */
+  least?: number;
 }) {
   const type = useType(),
-    { lines, size, k } = useMemo(() => nameIn(t, w, h, poster, flat), [t, w, h, poster, flat, type]);
+    { lines, size, k } = useMemo(
+      () => nameIn(t, w, h, poster, flat, least),
+      [t, w, h, poster, flat, least, type],
+    );
   return (
     <span
       className={cx('ft-nm', poster && 'caps', lines.length > 1 && 'two')}

@@ -1,0 +1,448 @@
+/* Calling somebody out: a sheet of paper, a black band across it, a hand of five cards. `--k` is how big everything is. */
+.dl {
+  position: relative;
+  width: 100%;
+  color: var(--ink);
+}
+.dl a.btn {
+  text-decoration: none;
+}
+/* on white paper a gold button cannot turn white under the mouse, and on a phone it stays that way after a tap */
+.dl .btn.gold:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.dl-paper {
+  position: relative;
+}
+.dl-paper-in {
+  position: relative;
+}
+.dl-sheet > .dl-paper-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(15px * var(--k));
+  padding: calc(26px * var(--k)) var(--pad) calc(20px * var(--k));
+}
+.dl-head {
+  font: inherit;
+  margin: 0;
+  scroll-margin-top: 84px;
+}
+.dl-head:focus {
+  outline: 0;
+}
+.dl-red {
+  color: var(--r3);
+}
+.dl-how {
+  font: 700 16px / 1.3 Arc;
+}
+
+/* who */
+.dl-who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.dl-faces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.dl-faces .two {
+  grid-column: span 2;
+}
+.dl-faces.all {
+  align-content: start;
+  overflow: hidden auto;
+  margin: 0 -8px -8px;
+  padding: 0 8px 8px;
+}
+.dl-any,
+.dl-face {
+  position: relative;
+  display: block;
+  width: 100%;
+  isolation: isolate;
+}
+.dl-any > .bake,
+.dl-face > .bake {
+  z-index: -1;
+}
+.dl-any {
+  display: grid;
+  align-content: center;
+  gap: 9px;
+  padding: 0 13px;
+  text-align: left;
+  color: var(--paper);
+}
+.dl-any span {
+  font: 700 15px / 1.18 Arc;
+}
+.dl-any .line > span {
+  font: inherit;
+}
+.dl-any[aria-pressed="true"] {
+  color: var(--ink);
+}
+.dl-face {
+  padding-top: 5px;
+}
+.dl-pic {
+  position: relative;
+  display: block;
+  width: max-content;
+  margin: 0 auto 5px;
+  border: 4px solid #fff;
+  box-shadow: 0 2px 6px rgba(20, 4, 0, 0.45);
+  rotate: var(--t);
+}
+.dl-pic i {
+  position: absolute;
+  right: -11px;
+  bottom: -7px;
+  padding: 4px 6px 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 900 16px / 1 Any;
+  font-variant-numeric: tabular-nums;
+}
+.dl-name {
+  display: grid;
+  align-content: center;
+}
+.dl-more {
+  display: block;
+  width: 100%;
+  padding: 0 4px;
+  font: 800 17px / 1.2 Arc;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.dl-less {
+  min-height: 44px;
+  font: 800 16px / 1 Arc;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.dl-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.dl-find label {
+  font: 800 17px / 1 Arc;
+}
+.dl-find input {
+  flex: 1;
+  scroll-margin: 130px 0;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 700 18px / 1 Arc;
+}
+.dl-none {
+  grid-column: 1 / -1;
+  font: 700 17px / 1.3 Arc;
+}
+
+/* the band goes over both edges of the sheet, and the cards come out from under it */
+.dl-at {
+  position: relative;
+  z-index: 2;
+  margin: 0 calc(-20px - var(--pad));
+  scroll-margin-top: 70px;
+}
+.slim .dl-at {
+  margin: 0 calc(-8px - var(--pad));
+}
+.dl-band {
+  color: var(--paper);
+}
+.dl-band > .dl-paper-in {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: calc(94px * var(--k));
+  padding: calc(12px * var(--k)) calc(20px + var(--pad));
+}
+.dl-band-pic {
+  flex: none;
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.dl-band-say {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 9px;
+}
+.dl-band-say strong {
+  color: var(--gold);
+}
+.dl-band.no strong {
+  color: var(--paper);
+}
+.dl-band-say p {
+  font: 700 max(16px, calc(17px * var(--k))) / 1.2 Arc;
+}
+/* on and off: the crown is there or it is not, and the knob stands left or right */
+.dl-crown {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 60px;
+  flex: none;
+  text-align: left;
+}
+.dl-crown-say {
+  font: 800 16px / 1.2 Arc;
+}
+.dl-crown-say b {
+  display: block;
+  font: inherit;
+  white-space: nowrap;
+}
+.dl-crown-pic {
+  margin: -8px 0 -4px -8px;
+  opacity: 0.35;
+}
+.dl-crown i {
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border: 3px solid var(--paper);
+  background: var(--ink);
+}
+.dl-crown i::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 16px;
+  margin: 3px;
+  background: var(--paper);
+}
+.dl-crown[aria-checked="true"] {
+  color: var(--gold);
+}
+.dl-crown[aria-checked="true"] .dl-crown-pic {
+  opacity: 1;
+}
+.dl-crown[aria-checked="true"] i {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.dl-crown[aria-checked="true"] i::before {
+  background: var(--ink);
+  transform: translateX(18px);
+}
+
+/* the cards */
+.dl-hand.row {
+  display: flex;
+  margin: calc(-26px * var(--k)) calc(-10px - var(--pad)) calc(8px * var(--k));
+}
+.dl-hand.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dl-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 7px 7px 11px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  rotate: var(--t);
+  translate: 0 var(--y);
+  box-shadow: 0 5px 11px rgba(20, 4, 0, 0.42);
+}
+.row > .dl-card {
+  flex: none;
+  padding-top: calc(14px * var(--k));
+}
+/* until its picture is there a card has a dark one, not a white hole */
+.dl-card > .dk-box {
+  background: #2b2022;
+}
+.dl-card.wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 12px;
+}
+.dl-card-say {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px 2px 0;
+}
+.dl-card-say > span {
+  font: 600 max(15px, calc(16px * var(--k))) / 1.2 Arc;
+  font-stretch: 84%;
+}
+.dl-card[aria-pressed="true"] {
+  background: var(--gold);
+  box-shadow:
+    0 0 0 4px var(--ink),
+    0 5px 11px rgba(20, 4, 0, 0.42);
+}
+.dl-card[aria-disabled] {
+  cursor: progress;
+}
+.dl-clash {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 10px;
+  min-height: calc(238px * var(--k));
+}
+.dl-clash p {
+  font: 600 18px / 1.3 Arc;
+}
+.dl-clash p:first-child {
+  font: 800 27px / 1.15 Arc;
+}
+.dl-rule {
+  font: 700 max(16px, calc(17px * var(--k))) / 1.3 Arc;
+}
+
+/* sent: the sheet is a poster now. Whoever was called out stands on a strip that is pasted over it, under the words */
+.dl-sent-pic {
+  position: relative;
+}
+.dl-sent-card {
+  position: absolute;
+  top: 9%;
+  display: grid;
+  gap: 11px;
+  padding: 8px 8px 14px;
+  background: #fff;
+  rotate: -5deg;
+  box-shadow: 0 6px 14px rgba(20, 4, 0, 0.45);
+}
+.dl-sent-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: calc(6px * var(--k));
+}
+.dl-land {
+  flex: none;
+  margin: -6px 0;
+}
+.dl-sent-say {
+  flex: 1;
+  font: 800 max(18px, calc(21px * var(--k))) / 1.3 Arc;
+}
+.dl-sent-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* where the keys are: black on paper, gold on black */
+.dl :is(.dl-any, .dl-face, .dl-more, .dl-less, .dl-card, .btn):focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+}
+.dl-find input:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: 0;
+}
+
+@media (hover: hover) {
+  .dl-face:hover .ft-nm,
+  .dl-more:hover,
+  .dl-less:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 3px;
+  }
+}
+/* whoever is pointed at stands straight, a card is drawn out of the hand, the stamp lands */
+@media (prefers-reduced-motion: no-preference) {
+  .dl-pic,
+  .dl-card,
+  .dl-any,
+  .dl-crown i::before {
+    transition: transform 0.14s ease-out;
+  }
+  .row > .dl-card[aria-pressed="true"] {
+    transform: translateY(12px);
+  }
+  .dl-card:active,
+  .dl-face:active,
+  .dl-any:active {
+    transform: translateY(2px);
+  }
+  .dl-land {
+    animation: dl-land 0.3s cubic-bezier(0.3, 0.7, 0.3, 1) 0.16s backwards;
+  }
+  @media (hover: hover) {
+    .dl-face:hover .dl-pic {
+      transform: rotate(calc(-1 * var(--t))) scale(1.07);
+    }
+    .dl-any:hover {
+      transform: rotate(-0.8deg) scale(1.02);
+    }
+    .row > .dl-card:hover {
+      transform: translateY(12px);
+    }
+    .pair > .dl-card:hover {
+      transform: translateY(-4px);
+    }
+  }
+}
+@keyframes dl-land {
+  0% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.93);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* on a narrow sheet the crown gets a line of its own */
+.dl-band.low > .dl-paper-in {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.slim .dl-band > .dl-paper-in {
+  padding: 14px calc(8px + var(--pad)) 12px;
+}
+.low .dl-crown {
+  width: 100%;
+  min-height: 48px;
+  justify-content: flex-start;
+}
+.low .dl-crown-say {
+  flex: 1;
+}
+.low .dl-crown-say b {
+  display: inline;
+}
+.slim .dl-less {
+  width: 100%;
+  text-align: left;
+}
+.slim .dl-sent-do .btn {
+  flex: 1 1 auto;
+}

@@ -118,6 +118,14 @@ lobby_modes    (group_id -> groups, lcu_party_id, pending_rule null, pending_cla
                 -- folded onto group_modes within the next settle once it is the only one in play
                 -- (lib/mode/table.ts); none on a one-lobby night. Teams down hands a lock back here only
                 -- when taken_by_lobby_id is that lobby. Card columns public, published to supabase_realtime
+duels          (id, group_id -> groups, rev, open, crown, caller_id -> players.id,   -- 0053, the Rift Duel
+                opponent_id null -> players.id, state jsonb, created_at, updated_at)
+                unique (group_id) where open and crown; unique (group_id, the two) where open;
+                unique (group_id, caller_id) where open and opponent_id is null; index (group_id, created_at, id)
+                -- one 1v1 per row: state is the whole of it (core's Duel), the other columns are what the indexes
+                -- and the write (where rev is the one that was read) need. Crown, ladder and titles are worked out
+                -- from the list, never stored. Service role only: state holds a champion locked in secret
+duel_rules     (group_id pk, k default 32 -- 8 to 64, updated_at)   -- 0053: no row is the default; service role only
 group_invites  (group_id pk, code unique -- 22 url-safe chars, stored as is, rotated_at, rotated_by)  -- 0021, M13.5
 pairing_codes  (code_hash pk -- sha256 of 6 chars, group_id, auth_user_id, discord_id, created_at,
                 expires_at -- 15 min, used_at)                                        -- 0021, M13.5
@@ -189,8 +197,8 @@ Also in the schema:
   anon and authenticated `select` every row (a counter, a word and a time are public by design), nobody but
   `service_role` writes, through `bump_group_live(p_group, p_kind)` (version + 1, the kind, `now()`; returns the
   new version). Published to `supabase_realtime`. `kind` is checked against `lobby`, `split`, `game`, `mode`,
-  `ratings`, `roster` and is the **last** change's kind, a hint, not a log; one request that changed several
-  things bumps once with the strongest (`game > ratings > split > lobby > roster > mode`). Every write route
+  `ratings`, `roster`, `duel` (`0053`) and is the **last** change's kind, a hint, not a log; one request that changed
+  several things bumps once with the strongest (`game > ratings > split > lobby > roster > duel > mode`). Every write route
   bumps its group once as its **last** statement, after every other write including the Discord post, and not
   at all when it wrote nothing (`apps/web/lib/live/bump.ts` holds the route-by-route table). The subscriber
   contract (M19.10): filter `group_id=eq.<id>` (`groupLiveFilter`), parse `new` with `groupLiveRowSchema` from
@@ -1046,7 +1054,7 @@ watching: on lobby event -> POST /api/companion/lobby
   the challenge routes and a mismatch is 404). `cron/sweep` stays global.
 - `/api/me/*` **the third route class** (M3.6): a Supabase session with a **linked player**, scoped to the
   body's `groupId` since M13.4 — after the parse, `lib/me/route.ts` hands the handler `context.role`, the
-  player's membership role in that group or `null`. `role-tonight` refuses a non-member (403
+  player's membership role in that group or `null`. `role-tonight` and `duel` refuse a non-member (403
   `NOT_IN_THIS_GROUP`); `link` asks nothing of a visitor who has no player row yet and only claims out of that
   group's tonight lobby. The caller is resolved the one way this project resolves anybody — session → Discord
   identity → `players.discord_id` → the player row — and no request body is ever part of that chain
@@ -1068,6 +1076,10 @@ watching: on lobby event -> POST /api/companion/lobby
   - Which members may be claimed is decided **on the server** with the service role
     (`apps/web/lib/me/claimable.ts`): `discord_id` is not readable with the anon key, so the page is handed the
     PUUIDs of the unclaimed members only and never learns who is linked to what.
+  - `POST /api/me/duel` is every press in the Rift Duel (`duelRequestSchema`: call out, answer, lock, say who won,
+    a host's decision, the ladder's K). Core decides whether it is allowed and what it does
+    (`packages/core/src/duel/act.ts`), `lib/duel/service.ts` writes it where nobody was faster and else asks core
+    again. The answer is the board as the caller sees it (core's `duelBoard`), the one `GET /fight/duel` gives.
 - **Creating, joining and pairing** (M13.5; `lib/groups/`, schemas in `packages/db/src/schemas/invites.ts`).
   Session routes that come before a group is the caller's, so they carry no `groupId` to check and use
   `lib/groups/sessionRoute.ts` (`resolveMe` without `withViewerAuth`'s membership step): `POST /api/groups
@@ -1141,7 +1153,8 @@ watching: on lobby event -> POST /api/companion/lobby
     `is_group_admin()`. anon gains nothing.
   - **No read policy at all** (service role only): `players` (anon gets a 401), `groups`, `companion_tokens`,
     `companion_commands`, `discord_config`, `discord_connect_states`, `window_posts`, `daily_mysteries` and its
-    tables, `pairing_codes`, `pairing_attempts`.
+    tables, `pairing_codes`, `pairing_attempts`, `duels` and `duel_rules` (`0053`, no rights for anon and
+    authenticated at all).
 - `discord_connect_states` (`0025`, M14.20) stores only the sha256 of the OAuth `state` nonce, bound to the auth
   user and group that pressed `Connect Discord`, ten minutes, single use (the callback's one conditional update);
   the URL's state also carries an HMAC over (nonce, group, user) keyed from the Discord client secret. The

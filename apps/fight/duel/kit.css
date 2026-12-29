@@ -1,0 +1,19 @@
+/* What every screen of the Rift Duel shares. The screens' own styles stand next to them. */
+/* the wall the duels are pasted on: the plaster of the nights, painted dark red */
+.dk-wall {
+  position: relative;
+  background: #7a0b22 url(wall.webp) 0 0 / 900px;
+  color: var(--paper);
+  isolation: isolate;
+}
+.dk-box {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.dk-mark {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.16em;
+  overflow: visible;
+}
