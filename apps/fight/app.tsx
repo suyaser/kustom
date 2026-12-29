@@ -18,6 +18,9 @@ import { Nights, NightPage } from './pages/nights';
 import { Belt } from './pages/belt';
 import { Lanes } from './pages/lanes';
 import { Fearless } from './pages/fearless';
+import { Front } from './duel/front';
+import { DuelPage } from './duel/page';
+import { Person } from './duel/person';
 import { Hello } from './pages/hello';
 import { Corner } from './corner/corner';
 import { Safe, Standing } from './ui/safe';
@@ -27,6 +30,7 @@ import { Own } from './corner/own';
 import { arrive, hang, stepAside } from './ui/swap';
 import { lies } from './ui/back';
 import { connect, disconnect } from './live';
+import { useDuel } from './data/duel';
 import { LIVE, player, rounds } from './data/facts';
 import { hands } from './sound/hands';
 import { evening } from './sound/evening';
@@ -55,6 +59,7 @@ function Elsewhere({ to }: { to: string }) {
 function App() {
   useAlerts();
   const [tab, x, y] = useRoute(),
+    duel = useDuel(),
     [panel, show] = useState(() => !!keep.__PANEL || lies() === 'window'),
     setPanel = (up: boolean) => {
       keep.__PANEL = up;
@@ -105,6 +110,8 @@ function App() {
   } else if (tab === 'nights') page = x ? <NightPage no={+x} /> : <Nights />;
   else if (tab === 'lanes') page = x === 'fearless' ? <Fearless /> : <Lanes at={x} />;
   else if (tab === 'belt') page = <Belt />;
+  else if (tab === 'duel' && duel)
+    page = x === 'p' && y ? <Person who={un(y)} /> : x ? <DuelPage id={un(x)} /> : <Front />;
   else if (tab === 'you') page = <You />;
   else if (tab === 'hello') {
     at = 'you';

@@ -1,0 +1,621 @@
+/* The Rift Duel in the small window: the steps of the two, and the news for everybody. Prefix cr-duel. Everything that moves is a finished
+   picture and moves with transform and opacity only, and while a duel or a round is on nothing moves at all. */
+.cr-duel {
+  background: var(--ink);
+}
+.cr-duel-wall {
+  position: absolute !important;
+  inset: 0;
+}
+.cr-duel-hero {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+}
+.cr-duel-who {
+  position: absolute !important;
+  left: 0;
+  top: 0;
+}
+.cr-duel-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  overflow: hidden;
+}
+.cr-duel > .strip,
+.cr-duel-stage > .strip {
+  z-index: 5;
+}
+/* the two of them below a strip that has its own room */
+.cr-duel-under {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.cr-duel-gold .line {
+  color: var(--gold) !important;
+}
+.cr-duel-foot {
+  z-index: 30;
+}
+/* the card they threw on the poster */
+.cr-duel-card {
+  position: absolute;
+  z-index: 4;
+  padding: 5px 5px 0;
+  background: var(--paper);
+  color: var(--ink);
+  rotate: 7deg;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5);
+}
+.cr-duel-card b {
+  display: block;
+  padding: 7px 2px 7px;
+  font: 800 15px / 1 Arc;
+  text-align: center;
+  white-space: nowrap;
+}
+/* a card face down on the wall */
+.cr-duel-lay {
+  position: absolute;
+  z-index: 3;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+}
+.cr-duel-on {
+  position: absolute !important;
+  left: 10%;
+  top: 60%;
+}
+/* under each of the two the three ways to win */
+.cr-duel-ways {
+  position: absolute;
+}
+.cr-duel-by {
+  margin: 0 10px;
+  color: var(--paper);
+}
+.corner button.cr-duel-way {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  overflow: visible;
+}
+.cr-duel-way .line {
+  color: var(--ink);
+}
+.cr-duel-way:hover > .strip {
+  transform: translateY(-2px);
+}
+.cr-duel-way:active > .strip {
+  transform: translateY(2px);
+}
+.cr-duel-way[data-busy]:not([data-on]) {
+  opacity: 0.3;
+}
+.cr-duel-score {
+  position: absolute;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cr-duel-score b {
+  margin-top: -8px;
+  padding: 6px 10px 4px;
+  background: var(--ink);
+  color: var(--gold);
+  font: 900 26px / 1 Any;
+  font-stretch: 90%;
+}
+/* words on the sheet at the foot */
+.cr-duel-say {
+  position: relative;
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 18px 16px 0;
+}
+.cr-duel-say b {
+  font: 800 21px / 1.1 Arc;
+  color: var(--gold);
+}
+.cr-duel-say span {
+  font: 600 16px / 1.25 Arc;
+}
+.cr-duel-row {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+}
+.corner .cr-duel-do {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+  background: #372d2b;
+  color: var(--paper);
+  text-align: center;
+  white-space: nowrap;
+}
+.cr-duel-do b {
+  font: 800 19px / 1 Arc;
+}
+.cr-duel-do span {
+  font: 700 15px / 1 Arc;
+}
+.corner .cr-duel-do.gold {
+  flex-grow: 2;
+  background: var(--gold);
+  color: var(--ink);
+}
+.corner .cr-duel-do:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.cr-duel-do:active {
+  transform: translateY(2px);
+}
+.cr-duel-do[data-busy] {
+  opacity: 0.55;
+}
+.corner .cr-duel-tall .cr-duel-do {
+  flex: 1 1 0;
+  min-height: 72px;
+}
+.cr-duel-tall .cr-duel-do b {
+  font: 900 34px / 1 Any;
+  font-stretch: 80%;
+  text-transform: uppercase;
+}
+/* the question */
+.cr-duel-ask h2 {
+  position: absolute;
+  /* the sheet goes on for 30 px under the buttons */
+  inset: 20px 14px 38px 18px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cr-duel-ask h2 span {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.cr-duel-ask em {
+  rotate: -5deg;
+}
+.cr-duel-ask em .line {
+  color: var(--r3);
+}
+/* what it did */
+.cr-duel-sum {
+  color: var(--ink);
+}
+.cr-duel-big {
+  position: absolute;
+  left: 16px;
+  top: 0;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+}
+.cr-duel-what {
+  position: absolute;
+  left: 34%;
+  right: 12px;
+  top: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.cr-duel-what p {
+  margin: 0;
+  font: 600 16px / 1.25 Arc;
+  text-wrap: pretty;
+}
+.cr-duel-what p b {
+  font-weight: 800;
+}
+.cr-duel-down {
+  position: absolute;
+  z-index: 2;
+  width: 28%;
+  aspect-ratio: 1;
+}
+.cr-duel-down .face {
+  filter: grayscale(1);
+}
+.cr-duel-count {
+  position: absolute;
+  z-index: 5;
+  color: var(--paper);
+  text-shadow: 4px 5px 0 var(--ink);
+}
+/* the server did not take a press */
+.cr-duel-no {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  z-index: 40;
+  margin: 0;
+  padding: 11px 14px;
+  background: var(--r3);
+  color: #fff;
+  font: 800 16px / 1.25 Arc;
+}
+.corner .cr-duel-more {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 35;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 16px / 1 Arc;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* over the photo of whoever lost, not over a crown */
+.corner .cr-duel-more-r {
+  left: auto;
+  right: 8px;
+}
+/* under the line at the top, or under another label */
+.corner .cr-duel-more-low {
+  top: 62px;
+}
+.corner .cr-duel-more:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+/* only for whoever listens to the page */
+.cr-duel-hear {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* the third place in the bar of the window */
+.corner .cr-bar[data-duel] button {
+  flex: 1 1 auto;
+  gap: 6px;
+  padding: 0 7px;
+}
+.corner .cr-bar .cr-duel-tab span {
+  font-size: 15px;
+}
+/* no room for three small words: the one of the duel stays */
+.corner .cr-bar[data-duel="narrow"] button:not(.cr-duel-tab) span {
+  display: none;
+}
+.corner .cr-bar[data-duel] .cr-bar-mute {
+  flex: none;
+  padding: 0;
+}
+.corner .cr-bar button.cr-duel-tab[data-news] {
+  background: var(--r3);
+  color: #fff;
+  border-color: var(--r3);
+}
+.corner.cr-is-dark .cr-bar button.cr-duel-tab[data-news] {
+  background: none;
+  color: #4d443e;
+  border-color: transparent;
+}
+
+/* ------------------------------------------------------------------ the news */
+.corner button.cr-news-all {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+}
+.corner button.cr-news-x {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 62;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink);
+  color: var(--paper);
+}
+.corner button.cr-news-x:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+/* something changed hands: the whole window, the bar at its foot too */
+.cr-news-full {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background: var(--ink);
+}
+.cr-news-old,
+.cr-news-new {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+.cr-news-old > .strip {
+  z-index: 2;
+}
+.cr-news-dark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 3;
+  background: #0a0709;
+  opacity: 0.6;
+}
+.cr-news-sad {
+  transform: rotate(8deg) translateY(8px);
+}
+.cr-news-was {
+  position: absolute;
+  left: 0;
+  z-index: 5;
+}
+.cr-news-was em {
+  position: absolute;
+  left: 12px;
+  padding: 6px 9px 5px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 800 15px / 1 Arc;
+  font-style: normal;
+  white-space: nowrap;
+  rotate: -2deg;
+}
+.cr-news-crown {
+  position: absolute !important;
+  z-index: 6;
+  transform-origin: 50% 84%;
+}
+.cr-news-falls {
+  z-index: 9;
+  transform: translate(var(--side), var(--down)) rotate(24deg) scale(var(--lies));
+}
+.cr-news-name {
+  z-index: 7;
+}
+.cr-news-prize {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+}
+.cr-news-foot {
+  z-index: 8;
+}
+.cr-news-says {
+  font: 600 16px / 1.22 Arc;
+  text-wrap: balance;
+}
+.cr-news-says b {
+  font-weight: 800;
+}
+/* an ordinary duel: pasted over the lower half */
+.cr-news-paste {
+  position: absolute;
+  left: 0;
+  z-index: 65;
+}
+/* only the paper takes a press: whatever comes out over its edge lies over somebody's list */
+.cr-news-paste,
+.corner .cr-news-paste .cr-news-all,
+.cr-news-paste .cr-duel-who,
+.cr-news-paste .cr-duel-who * {
+  pointer-events: none;
+}
+.cr-news-paste .cr-news-sheet,
+.cr-news-paste .strip,
+.cr-news-paste .cr-news-joke,
+.corner .cr-news-paste .cr-news-x {
+  pointer-events: auto;
+}
+.cr-news-sheet {
+  position: absolute;
+  left: 0;
+}
+.cr-news-sheet > canvas {
+  position: relative;
+}
+.cr-news-joke > span {
+  position: absolute;
+  inset: 8px 16px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+}
+.cr-news-joke .cr-news-says {
+  font-size: 19px;
+}
+.cr-tiny .cr-news-joke .cr-news-says {
+  font-size: 16px;
+  line-height: 1.18;
+}
+/* one line over the foot of the list */
+.cr-news-line {
+  position: absolute;
+  left: 0;
+  z-index: 65;
+}
+.cr-news-line .cm-lines {
+  gap: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-news-full {
+    animation: cr-news-slap 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  .cr-news-full[data-two] .cr-news-new {
+    animation: cr-low 0.4s cubic-bezier(0.15, 0.8, 0.25, 1) 0.8s backwards;
+  }
+  .cr-news-full[data-two] .cr-news-dark {
+    animation: cr-fade 0.3s linear 1.6s backwards;
+  }
+  .cr-news-full[data-two] .cr-news-sad {
+    animation: cr-news-sad 0.5s cubic-bezier(0.3, 0, 0.4, 1.4) 1.45s backwards;
+  }
+  .cr-news-was {
+    animation: cr-stick 0.26s cubic-bezier(0.2, 0.85, 0.3, 1.1) 1.6s backwards;
+  }
+  .cr-news-crown {
+    animation: cr-news-crown 2s linear backwards;
+  }
+  .cr-news-falls {
+    animation: cr-news-falls 2s linear backwards;
+  }
+  .cr-news-name {
+    animation: slam 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) 1.98s backwards;
+  }
+  .cr-news-prize {
+    animation: slam 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) 2.2s backwards;
+  }
+  .cr-news-prize.cr-news-flat {
+    animation: cr-news-flat 2s linear backwards;
+  }
+  .cr-news-full[data-free] .cr-news-name,
+  .cr-news-full[data-free] .cr-news-prize {
+    animation-delay: 1.5s;
+  }
+  .cr-news-foot .cm-lines {
+    animation: cm-up 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) 2.4s backwards;
+  }
+  .cr-news-paste {
+    animation: cr-low 0.36s cubic-bezier(0.15, 0.8, 0.25, 1) backwards;
+  }
+  .cr-news-line {
+    animation: cr-low 0.28s cubic-bezier(0.15, 0.8, 0.25, 1) backwards;
+  }
+  .cr-news-out .cr-news-full {
+    animation: cr-news-up 0.24s cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+  }
+  .cr-news-out .cr-news-paste,
+  .cr-news-out .cr-news-line {
+    animation: cr-news-down 0.24s cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+  }
+}
+@keyframes cr-news-slap {
+  0% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cr-news-up {
+  100% {
+    transform: translateY(-104%);
+  }
+}
+@keyframes cr-news-down {
+  100% {
+    transform: translateY(112%);
+  }
+}
+@keyframes cr-news-sad {
+  0% {
+    transform: none;
+  }
+}
+@keyframes cr-news-crown {
+  0%,
+  62% {
+    transform: translate(var(--dx), var(--dy)) scale(var(--k));
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  70% {
+    transform: translate(var(--dx), calc(var(--dy) - 24px)) scale(calc(var(--k) * 1.12)) rotate(-14deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.8);
+  }
+  84% {
+    transform: translate(calc(var(--dx) * 0.42), calc(var(--dy) * 0.5 - 70px)) scale(1.1) rotate(190deg);
+    animation-timing-function: cubic-bezier(0.4, 0.2, 0.9, 0.8);
+  }
+  94% {
+    transform: scale(1.14, 0.82) rotate(360deg);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cr-news-falls {
+  0%,
+  40% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  48% {
+    transform: rotate(-13deg);
+    animation-timing-function: ease-in-out;
+  }
+  56% {
+    transform: translateX(12%) rotate(17deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.7);
+  }
+  74% {
+    transform: translate(calc(var(--side) * 0.62), calc(var(--down) - 44px)) rotate(196deg) scale(var(--lies));
+    animation-timing-function: ease-out;
+  }
+  85% {
+    transform: translate(calc(var(--side) * 0.84), calc(var(--down) - 74px)) rotate(290deg) scale(var(--lies));
+    animation-timing-function: ease-in;
+  }
+  95% {
+    transform: translate(var(--side), var(--down)) rotate(396deg) scale(var(--lies));
+  }
+  100% {
+    transform: translate(var(--side), var(--down)) rotate(384deg) scale(var(--lies));
+  }
+}
+@keyframes cr-news-flat {
+  0%,
+  62% {
+    transform: translate(var(--dx), var(--dy)) scale(var(--k));
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  70% {
+    transform: translate(var(--dx), calc(var(--dy) - 20px)) scale(calc(var(--k) * 1.14)) rotate(-7deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.8);
+  }
+  92% {
+    transform: scale(1.16) rotate(3deg);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: none;
+  }
+}

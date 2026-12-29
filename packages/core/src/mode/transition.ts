@@ -5,7 +5,7 @@
  *
  *   row (next game) ──take (Roll)──> lock (this game) ──recordGame (Rift)──> stamp; row untouched
  *        ^                               │
- *        └──── handBack (teams down, remake, ARAM): only into empty fields ┘
+ *        └─ handBack (teams down, remake, ARAM, duel): only into empty fields ┘
  *
  * - **The row** (`group_modes`) is `{ standing, pending, rated }`. A region rule always carries its
  *   pair (`PendingRule` has required `blue` and `red`): region wars is drawn when it is chosen.
@@ -126,14 +126,15 @@ export interface TakeResult {
 
 /** A recorded game. A `dropped` lobby is not a record. */
 export interface RecordInput {
-  kind: 'rift' | 'remake' | 'aram';
+  /** `duel` is a game of one against one: not a round, so it is no more the card's game than an ARAM. */
+  kind: 'rift' | 'remake' | 'aram' | 'duel';
   /** The lobby's lock, or `null` (never rolled, or rolled and the teams came down). */
   lock: ModeLock | null;
   /** `false` for a backfilled game: it takes the standing mode at its default and never touches the row. */
   live: boolean;
   /**
    * An admin wrote the row after the lock was taken (the server compares `group_modes.updated_at`
-   * with `lobbies.locked_at`). A remake or an ARAM then hands nothing back: see {@link handBack}.
+   * with `lobbies.locked_at`). A remake, an ARAM or a duel then hands nothing back: see {@link handBack}.
    * Absent reads as false.
    */
   rowTouchedAfterLock?: boolean;
@@ -332,7 +333,7 @@ export function take(row: ModeRow, context: TransitionContext): TakeResult {
 }
 
 /**
- * Teams coming down, a remake or an ARAM record: the lock's rule (its pair as last locked) goes back
+ * Teams coming down, a remake, an ARAM or a duel record: the lock's rule (its pair as last locked) goes back
  * only if the row has no rule; its Rated only if the row's Rated is empty **and** the row's rule is
  * still the lock's (or none, the lock's going back with it). A newer admin choice always wins, and a
  * newer pick reset Rated to its own default. Twice is the same as once. (On the no-draw path the
@@ -366,9 +367,9 @@ export function nextRated(row: ModeRow): boolean {
 
 /**
  * A recorded game's stamp and what it writes to the row. With a lock: a Rift game stamps the lock
- * and writes nothing (anything chosen since Roll is the next game's); a remake or ARAM hands back.
+ * and writes nothing (anything chosen since Roll is the next game's); a remake, ARAM or duel hands back.
  * Without a lock (hand-made teams, or the teams came down): a Rift game plays the pending state and
- * uses it up; a remake or ARAM uses nothing. Remakes and ARAMs are never rated or checked.
+ * uses it up; a remake, ARAM or duel uses nothing. None of those three is ever rated or checked.
  */
 export function recordGame(row: ModeRow, game: RecordInput): RecordResult {
   if (!game.live) {
@@ -393,7 +394,7 @@ export function recordGame(row: ModeRow, game: RecordInput): RecordResult {
     };
   }
   if (!rift) {
-    // A remake or ARAM never played the rule: it stays pending, and the game reads the standing mode.
+    // A remake, ARAM or duel never played the rule: it stays pending, and the game reads the standing mode.
     return {
       stamp: { standing: row.standing, mode: { id: row.standing }, rated: false, checked: false },
       patch: {},

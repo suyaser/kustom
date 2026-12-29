@@ -27,7 +27,7 @@ import { puuidHash } from './samePerson';
  *   and no counted round, or the other way round, is a move whose fold is missing.
  * - A round both accounts sat in was two people's. Both rows stay.
  * - **One run at a time**: a round's row goes to the run whose update gets it. A run that gets none stops.
- * - Nothing to do is three small reads.
+ * - Nothing to do is one small read, and two more for each entry.
  */
 
 /** PostgREST's `max_rows`. */

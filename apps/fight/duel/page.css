@@ -1,0 +1,921 @@
+/* The page of one duel: a stage on the wall and a counter of torn paper under it. Only transform and opacity move. */
+.dp {
+  overflow: hidden;
+  overflow: clip;
+}
+.dp-h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dp-first {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 60px);
+}
+.dp-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 420px;
+}
+.dp-knock,
+.dp-in,
+.dp-piece,
+.dp-photos {
+  position: absolute;
+}
+.dp-knock {
+  inset: 0;
+}
+.dp-piece {
+  transform-origin: 50% 50%;
+}
+.dp-half,
+.dp-photos {
+  pointer-events: none;
+}
+.dp-back {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px 0 16px;
+  background: var(--r3);
+  color: #fff;
+  font: 800 17px / 1 Arc;
+  text-decoration: none;
+  rotate: -1.4deg;
+}
+.dp-back:hover {
+  background: var(--ink);
+}
+
+/* the names */
+.dp-name {
+  z-index: 3;
+}
+.dp-plate {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+.dp-plate-in {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+.dp-plate.b .line {
+  text-align: right;
+}
+.dp-name a:hover .line {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.08em;
+}
+.dp-plate:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -7px;
+}
+.dp-you {
+  position: absolute;
+  bottom: 100%;
+  padding: 6px 10px 5px;
+  background: var(--r3);
+  color: #fff;
+  font: 900 17px / 1 Any;
+  text-transform: uppercase;
+  rotate: -3deg;
+}
+.dp-verb {
+  position: absolute;
+  z-index: 4;
+  translate: -50% -50%;
+  rotate: -2.5deg;
+  padding: 9px 15px 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 900 clamp(17px, 1.9vw, 30px) / 1 Any;
+  white-space: nowrap;
+}
+
+/* VS */
+.dp-mid {
+  z-index: 3;
+}
+.dp-vs {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--paper);
+}
+.dp-vs .line {
+  position: relative;
+  text-align: center;
+}
+
+/* the card that is played */
+.dp-card {
+  z-index: 2;
+}
+.dp-card-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 8px 18px rgba(20, 4, 0, 0.45);
+}
+.dp-card-name {
+  margin: auto;
+}
+.dp-card-name .line {
+  text-align: center;
+}
+.dp-card-name .line + .line {
+  margin-top: 3px;
+}
+.dp-card-in > p {
+  margin: 0 auto auto;
+  padding: 0 4px 6px;
+  font: 700 16px / 1.22 Arc;
+  text-align: center;
+}
+.dp-for {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  translate: -50% 0;
+  padding: 8px 12px 7px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 900 18px / 1 Any;
+  white-space: nowrap;
+  rotate: -3deg;
+}
+
+/* the secret cards */
+.dp-slot {
+  z-index: 2;
+}
+.dp-slot-in,
+.dp-flip,
+.dp-flip > span {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.dp-slot-in {
+  perspective: 1400px;
+}
+.dp-flip {
+  transform-style: preserve-3d;
+}
+.dp-flip > span {
+  backface-visibility: hidden;
+}
+.dp-flip-front,
+.dp-flip.up {
+  transform: rotateY(180deg);
+}
+.dp-flip-back .dk-box {
+  box-shadow: 0 8px 18px rgba(20, 4, 0, 0.5);
+}
+.dp-locked {
+  position: absolute !important;
+  left: 3%;
+  top: 38%;
+  background: var(--paper);
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.4);
+}
+.dp-to {
+  position: absolute;
+  left: 50%;
+  bottom: -26px;
+  translate: -50% 0;
+  padding: 7px 11px 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 16px / 1 Arc;
+  white-space: nowrap;
+}
+
+/* photos of the games they have won */
+.dp-photo {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  color: var(--ink);
+}
+.dp-photo > b {
+  position: relative;
+  height: 28px;
+  font: 800 15px / 27px Arc;
+  font-stretch: 78%;
+  white-space: nowrap;
+}
+
+/* the crown lies on top of everybody, but never on a name */
+.dp-crown {
+  z-index: 2;
+  pointer-events: none;
+}
+.dp-crown.top {
+  z-index: 4;
+}
+
+/* the wheel */
+.dp-turning {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.dp-wheel {
+  position: relative;
+  flex: none;
+}
+.dp-wheel-in {
+  position: absolute;
+  inset: 0;
+}
+.dp-landed {
+  position: relative;
+  margin-top: -14px;
+  padding: 16px 18px;
+  background: var(--gold);
+  color: var(--ink);
+  rotate: -2deg;
+  visibility: hidden;
+}
+.dp-landed.on {
+  visibility: visible;
+}
+.dp-landed .line {
+  text-align: center;
+}
+
+/* where somebody picks */
+.dp-desk {
+  position: absolute;
+  z-index: 5;
+  color: var(--ink);
+}
+.dp-desk-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dp-desk header {
+  flex: none;
+}
+.dp-desk h2 {
+  font-weight: 900;
+}
+.dp-desk header p {
+  margin-top: 9px;
+  font: 600 17px / 1.25 Arc;
+}
+.dp-desk header b {
+  font-weight: 800;
+}
+.dp-choose {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dp-find {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 800 16px / 1.1 Arc;
+}
+.dp-find input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 700 17px / 1 Arc;
+  appearance: none;
+}
+.dp-find input:focus {
+  outline: 3px solid var(--b2);
+  outline-offset: 0;
+}
+.dp-faces {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -6px;
+  padding: 2px 6px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dp-faces section + section {
+  margin-top: 14px;
+}
+.dp-faces h3 {
+  margin-bottom: 7px;
+  font: 800 16px / 1.2 Arc;
+}
+.dp-grid {
+  display: grid;
+}
+.dp-face {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+.dp-face > .face {
+  display: block;
+}
+.dp-face.on {
+  z-index: 1;
+  outline: 4px solid var(--ink);
+  outline-offset: 0;
+  scale: 1.08;
+}
+.dp-face:focus-visible {
+  z-index: 2;
+  outline: 4px solid var(--b2);
+  outline-offset: 1px;
+}
+.dp-none {
+  padding: 14px 0;
+  font: 700 17px / 1.3 Arc;
+}
+.dp-more {
+  min-height: 48px;
+  margin-top: 8px;
+  font: 800 17px / 1.2 Arc;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.dp-three {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dp-one {
+  position: relative;
+  flex: none;
+}
+/* the frame lies behind the card, so the head stays in front of it */
+.dp-one.on::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6px;
+  background: var(--ink);
+}
+.dp-one:focus-visible {
+  outline: 4px solid var(--b2);
+  outline-offset: 5px;
+}
+
+/* the result */
+.dp-loud {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.dp-says {
+  color: var(--paper);
+  font: 900 40px / 0.95 Any;
+  font-stretch: 84%;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.dp-says b {
+  font-weight: 900;
+}
+.dp-says b.a {
+  color: var(--b1);
+}
+.dp-says b.b {
+  color: var(--r1);
+}
+.dp-news {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  background: var(--gold);
+  color: var(--ink);
+}
+.dp-news .line {
+  text-align: center;
+}
+.dp-lost {
+  position: absolute;
+  z-index: 4;
+}
+.dp-lost:focus-visible {
+  outline: 4px solid var(--paper);
+  outline-offset: 4px;
+}
+.dp-how {
+  position: absolute !important;
+  z-index: 6;
+  background: var(--paper);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* the counter */
+.dp-band {
+  position: relative;
+  z-index: 7;
+  flex: none;
+  padding: 30px 34px 22px;
+  color: var(--ink);
+}
+.dp-band-in {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 22px 40px;
+  max-width: 1360px;
+  min-height: 74px;
+  margin: 0 auto;
+  outline: 0;
+}
+.dp-say {
+  flex: 1;
+  min-width: 0;
+}
+.dp-big {
+  font: 900 34px / 1.04 Any;
+  font-stretch: 88%;
+  text-wrap: balance;
+}
+.dp-small {
+  margin-top: 8px;
+  font: 600 17px / 1.32 Arc;
+}
+.dp-do {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.dp-do:empty {
+  display: none;
+}
+.dp .btn {
+  text-decoration: none;
+}
+.dp-do .btn {
+  min-height: 62px;
+  padding: 0 32px;
+  font-size: 21px;
+}
+/* The counter is as light as the kit's own colour for this, so a gold button turns black here. A finger leaves nothing behind. */
+.dp-band .btn.gold:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (hover: none) {
+  .dp-band .btn.gold:hover:not(:disabled) {
+    background: var(--gold);
+    color: var(--ink);
+  }
+  .dp-band .btn:not(.gold):hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+.dp-band button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.dp-band .btn:focus-visible,
+.dp-quiet:focus-visible {
+  outline: 4px solid var(--b2);
+  outline-offset: 3px;
+}
+.dp-calls {
+  width: min(46vw, 620px);
+}
+.dp-quiet {
+  min-height: 44px;
+  padding: 0 6px;
+  font: 700 16px / 1.2 Arc;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.dp-leave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.dp-leave {
+  scroll-margin: 90px 0 96px;
+}
+.dp-leave p,
+.dp-rule .dp-leave p {
+  font: 800 17px / 1.25 Arc;
+}
+.dp-leave .btn {
+  min-height: 46px;
+  padding: 0 18px;
+  font-size: 17px;
+}
+.dp-said {
+  position: relative;
+  max-width: 1360px;
+  margin: 10px auto 0;
+  color: #b00024;
+  font: 800 17px / 1.3 Arc;
+}
+.dp-said:empty {
+  display: none;
+}
+.dp-undo {
+  position: relative;
+  overflow: hidden;
+}
+.dp-undo > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.dp-undo > span {
+  position: relative;
+}
+
+/* who won, and how */
+.dp-play {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr) minmax(0, 1fr);
+  gap: 14px 34px;
+  align-items: start;
+}
+.dp-ways {
+  grid-row: 1;
+}
+.dp-ways.b {
+  grid-column: 3;
+}
+.dp-ways > p {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 24px;
+  margin-bottom: 11px;
+  font: 600 18px / 1.2 Arc;
+  white-space: nowrap;
+}
+.dp-ways > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.dp-way {
+  position: relative;
+  min-height: 60px;
+  color: var(--ink);
+  font: 900 21px / 1 Any;
+  font-stretch: 84%;
+  white-space: nowrap;
+}
+.dp-way > span {
+  position: relative;
+}
+.dp-way:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: -6px;
+}
+.dp-rule {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: center;
+}
+.dp-rule p {
+  font: 600 17px / 1.32 Arc;
+}
+.dp-rule b {
+  font-weight: 800;
+}
+.dp-rule .btn {
+  min-height: 50px;
+  margin-top: 10px;
+}
+.dp-rule .dp-leave {
+  justify-content: center;
+  margin-top: 10px;
+}
+
+/* the points */
+.dp-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 44px;
+}
+.dp-points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dp-points b {
+  font: 900 46px / 0.8 Any;
+}
+.dp-points span {
+  font: 800 18px / 1.2 Arc;
+}
+.dp-points i {
+  display: block;
+  font-style: normal;
+  font-weight: 600;
+}
+.dp-say > .dk-calls {
+  margin-top: 10px;
+}
+.dp-back-at {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dp-back-at p {
+  font: 600 16px / 1.2 Arc;
+  text-align: center;
+}
+
+/* nothing here */
+.dp-nothing {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 26px;
+  min-height: calc(100dvh - 60px);
+  padding: 40px 20px;
+  text-align: center;
+}
+.dp-nothing h1 {
+  max-width: 14ch;
+  font: 900 clamp(38px, 7vw, 92px) / 0.95 Any;
+  font-stretch: 84%;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.dp-nothing .btn {
+  min-height: 60px;
+  padding: 0 34px;
+  font-size: 21px;
+}
+
+@media (max-width: 1100px) {
+  .dp-play {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px 24px;
+  }
+  .dp-ways,
+  .dp-ways.b {
+    grid-row: 1;
+    grid-column: auto;
+  }
+  .dp-rule {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .dp-first {
+    min-height: calc(100dvh - 112px);
+  }
+  .dp-stage {
+    min-height: 340px;
+  }
+  .dp-back {
+    top: 8px;
+    padding: 0 13px 0 12px;
+    font-size: 16px;
+  }
+  .dp-band {
+    padding: 22px 14px 12px;
+  }
+  .dp-band-in {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    min-height: 0;
+  }
+  .dp-big {
+    font-size: 25px;
+  }
+  .dp-small {
+    margin-top: 5px;
+    font-size: 16px;
+  }
+  .dp-do {
+    gap: 10px;
+  }
+  .dp-do > .btn {
+    flex: 1 1 auto;
+    min-height: 56px;
+    padding: 0 14px;
+    font-size: 19px;
+  }
+  .dp-calls {
+    width: 100%;
+  }
+  /* the faces get the room: the button says whom they lock */
+  .is-pick .dp-big {
+    display: none;
+  }
+  .is-pick.out .dp-big,
+  .is-pick.locked .dp-big {
+    display: block;
+  }
+  .is-pick .dp-do {
+    min-height: 56px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  .is-pick .dp-do > .dp-quiet {
+    flex: none;
+    padding: 0;
+  }
+  .dp-play {
+    gap: 22px 14px;
+  }
+  .dp-back-at {
+    flex: 1;
+  }
+  .dp-ways > p {
+    margin-bottom: 9px;
+    font-size: 16px;
+  }
+  .dp-ways > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .dp-way {
+    min-height: 44px;
+    font-size: 19px;
+  }
+  .dp-rule p {
+    font-size: 15px;
+  }
+  /* the question takes the place of the rule, so that both answers stand above the foot of the screen */
+  .dp-rule:has(.dp-leave[data-asks]) > p {
+    display: none;
+  }
+  .dp-leave p,
+  .dp-rule .dp-leave p {
+    flex: 1 0 100%;
+    font-size: 16px;
+  }
+  .dp-verb {
+    padding: 7px 10px 6px;
+  }
+  .dp-find {
+    gap: 9px;
+  }
+  .dp-desk header p {
+    margin-top: 7px;
+    font-size: 16px;
+  }
+  .dp-points b {
+    font-size: 34px;
+  }
+  .dp-points {
+    gap: 8px 20px;
+  }
+  .dp-points span {
+    font-size: 16px;
+  }
+}
+
+/* a short phone: the three ways and the rule still fit under the poster */
+@media (max-width: 760px) and (max-height: 780px) {
+  .dp-stage {
+    min-height: 262px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dp:not(.still) .dp-flip {
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  .dp:not(.still) .dp-locked {
+    animation: dp-land 0.24s cubic-bezier(0.3, 0.7, 0.3, 1) 0.32s backwards;
+  }
+  .dp:not(.still) .dp-landed.on {
+    animation: dp-land 0.24s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+  }
+  .dp:not(.still) .dp-half.a.crash > .dp-in {
+    animation: tn-left 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+  .dp:not(.still) .dp-half.b.crash > .dp-in {
+    animation: tn-right 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+  .dp:not(.still) .dp-vs.land {
+    animation: dp-land 0.28s cubic-bezier(0.3, 0.7, 0.3, 1) 0.3s backwards;
+  }
+  .dp:not(.still) .dp-plate.hit {
+    animation: dp-hit 0.24s cubic-bezier(0.3, 0.7, 0.3, 1) 0.19s backwards;
+  }
+  .dp:not(.still) .dp-half.falls {
+    animation: dp-falls 0.8s cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+  }
+  .dp-way {
+    transition: transform 0.12s ease-out;
+  }
+  .dp-way:hover:not(:disabled) {
+    transform: translateY(-3px) rotate(-0.8deg);
+  }
+  .dp-way:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .dp-one {
+    transition: transform 0.14s ease-out;
+  }
+  .dp-one:hover,
+  .dp-one.on {
+    transform: translateY(-8px);
+  }
+  .dp:not(.still) .dp-undo > i {
+    animation: dp-out var(--ms) linear forwards;
+  }
+}
+@keyframes dp-land {
+  0% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.94);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes dp-hit {
+  0% {
+    transform: scale(1.14);
+  }
+  60% {
+    transform: scale(0.98);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes dp-falls {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh) rotate(16deg);
+    opacity: 1;
+  }
+}
+@keyframes dp-out {
+  0% {
+    transform: scaleX(var(--from));
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}

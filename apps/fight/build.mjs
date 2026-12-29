@@ -36,7 +36,7 @@ const result = await build({
 const output = (end) => result.outputFiles.find((file) => file.path.endsWith(end)).text;
 
 /** The style sheets name a picture by its place in this source. In `public/fight` the folders are the same. */
-const FOLDERS = ['', 'pages/', 'corner/', 'booth/', 'ui/', 'corner/tex/', 'ui/tex/'];
+const FOLDERS = ['', 'pages/', 'corner/', 'booth/', 'ui/', 'duel/', 'corner/tex/', 'ui/tex/'];
 function picture(name) {
   const bare = name.replace(/^(\.{1,2}\/)+/, '');
   const folder = FOLDERS.find((candidate) => existsSync(join(OUT, candidate + bare)));

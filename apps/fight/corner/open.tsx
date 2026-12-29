@@ -234,3 +234,22 @@ export function takeOver(node: ReactNode): boolean {
   tell();
   return true;
 }
+
+/** A page of the site, opened out of the small window. It comes up in the tab the window belongs to: behind the panel of a phone, behind the window on
+ *  top. The little browser window that carries it never leaves its place, so there the tab it was opened from goes to that page, and if that one is
+ *  closed a new one opens. */
+export function toSite(hash: string): void {
+  if (!OWN) {
+    location.hash = hash;
+    window.focus();
+    return;
+  }
+  let name = 'kustom-site';
+  try {
+    const from = window.opener as Window | null;
+    if (from && !from.closed) name = from.name ||= name;
+  } catch {
+    /* somebody else's page by now */
+  }
+  window.open(`${location.pathname}${location.search}${hash}`, name)?.focus();
+}

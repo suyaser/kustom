@@ -655,11 +655,11 @@ describe('handBack: per field, only into empty fields', () => {
     }
   });
 
-  it('recordGame passes it through: a touched row gets nothing back from a remake or an ARAM', () => {
+  it('recordGame passes it through: a touched row gets nothing back from a remake, an ARAM or a duel', () => {
     const state = row({ pending: tanks, rated: true });
     const taken = take(state, ctx());
     const after = apply(state, taken.patch);
-    for (const kind of ['remake', 'aram'] as const) {
+    for (const kind of ['remake', 'aram', 'duel'] as const) {
       expect(
         recordGame(after, { kind, lock: taken.lock, live: true, rowTouchedAfterLock: true }).patch,
       ).toEqual({});
@@ -715,8 +715,8 @@ describe('recordGame: the lock if there is one, otherwise the pending state', ()
     });
   });
 
-  it('a remake or ARAM is never rated or checked; with a lock it hands back, without one it writes nothing', () => {
-    for (const kind of ['remake', 'aram'] as const) {
+  it('a remake, ARAM or duel is never rated or checked; with a lock it hands back, without one it writes nothing', () => {
+    for (const kind of ['remake', 'aram', 'duel'] as const) {
       expect(recordGame(row(), game({ kind, lock }))).toEqual({
         stamp: { standing: 'fearless', mode: ioniaNoxus, rated: false, checked: false },
         patch: { pending: ioniaNoxus },

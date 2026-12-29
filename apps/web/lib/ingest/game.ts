@@ -183,8 +183,10 @@ export async function ingestEogGame(
   // A live game with no lobby plays the pending state (core's no-lock Rift); a backfill, or a game
   // from a finished or dropped lobby with no lock, takes the standing mode at its default and
   // touches nothing. Computed on every post; a duplicate's insert is ignored, so the stored stamp
-  // is the first write's.
-  const kind = recordedKind(payload);
+  // is the first write's. One against one is no round, whatever its mode or length: it takes no
+  // lock and leaves the card to the next one (2026-12-29).
+  const players = payload.participants.length;
+  const kind = players === 2 ? 'duel' : recordedKind(payload);
   const stored =
     lobby === null
       ? null
@@ -193,6 +195,7 @@ export async function ingestEogGame(
           groupId: lobby.groupId,
           status: lobby.status,
           now: new Date(),
+          players,
         });
   // M22.4: the lobby's table's card (group_modes unless the night is forked; no lobby: the group's).
   const table = lobby === null ? GROUP_TABLE : await modeTableOfLobby(client, groupId, lobby.id, new Date());
@@ -291,7 +294,8 @@ export async function ingestEogGame(
 /**
  * How the mode lifecycle sees the game (core's `RecordInput['kind']`): ARAM (anything that is not the
  * Rift, `isRatedMode`'s rule), a remake (the rating gate's short game: 300 seconds or less), or a
- * Rift game. Remakes and ARAM never rate, never get checked, and leave the rule pending (R1).
+ * Rift game. Remakes and ARAM never rate, never get checked, and leave the rule pending (R1). So does
+ * a duel, which `ingestEogGame` tells by its two players before it asks here.
  */
 export function recordedKind(
   payload: Pick<CompanionGameEogPayloadWithWinner, 'raw' | 'durationS'>,

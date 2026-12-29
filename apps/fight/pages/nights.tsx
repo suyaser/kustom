@@ -695,6 +695,8 @@ interface Cut {
   W: number;
   H: number;
   phone: boolean;
+  /** A tablet or a small laptop: beside its numbers a long name would have letters too small to read, so they go under it, as on a phone. */
+  tight: boolean;
   x0: number;
   x1: number;
   top: number;
@@ -711,6 +713,7 @@ const cutFor = (page: number, r: Round): Cut => {
     W,
     H: top + n * row + (phone ? 24 : 38),
     phone,
+    tight: !phone && page < 1340,
     x0: phone ? 0 : W * 0.2,
     x1: phone ? W : W * 0.8,
     top,
@@ -904,19 +907,21 @@ function rowsOf(r: Round): Row[] {
     ),
   ];
 }
-/** The strip of one fighter, `w` wide. A long name gets narrower letters. Nothing is ever cut. */
+/** The strip of one fighter, `w` wide. A long name gets narrower letters, then smaller ones. Nothing is ever cut, and no name breaks. */
 function Fighter({
   e,
   side,
   size,
   w,
   phone,
+  tight,
 }: {
   e: Entry | undefined;
   side: Side;
   size: number;
   w: number;
   phone: boolean;
+  tight: boolean;
 }) {
   if (!e) return <span />;
   return (
@@ -931,7 +936,9 @@ function Fighter({
           phone ? 18 : 21,
           phone
             ? w - size - 18
-            : w -
+            : tight
+              ? w - size - 34
+              : w -
                 size -
                 45 -
                 wide(score(e), 18, 750) -
@@ -1041,12 +1048,19 @@ function RoundCard({
             <span>{d.win === 'red' ? 'Red won' : 'Red'}</span>
           </p>
         </div>
-        <ol className="nt-fights" style={{ top: c.top, left: c.x0, width: c.x1 - c.x0 }}>
+        <ol
+          className={cx('nt-fights', c.tight && 'tight')}
+          style={{ top: c.top, left: c.x0, width: c.x1 - c.x0 }}
+        >
           {rows.map((x, i) => (
             <li key={i} style={{ height: c.row }}>
-              <Fighter e={x.blue} side="blue" size={face} w={half} phone={c.phone} />
+              <Fighter e={x.blue} side="blue" size={face} w={half} phone={c.phone} tight={c.tight} />
               <span className={cx('nt-lane', !x.lane && 'no')}>
-                {x.lane || (some ? 'Lane not known' : '')}
+                {x.lane
+                  ? `${x.lane}${x.blue?.guess || x.red?.guess ? '?' : ''}`
+                  : some
+                    ? 'Lane not known'
+                    : ''}
                 {x.lane && x.blue && x.blue.duel !== 0 && (
                   <i
                     className={cx('nt-better', x.blue.duel > 0 ? 'blue' : 'red')}
@@ -1056,7 +1070,7 @@ function RoundCard({
                   />
                 )}
               </span>
-              <Fighter e={x.red} side="red" size={face} w={half} phone={c.phone} />
+              <Fighter e={x.red} side="red" size={face} w={half} phone={c.phone} tight={c.tight} />
             </li>
           ))}
         </ol>
@@ -1085,6 +1099,12 @@ function RoundCard({
         <p className="nt-key">
           <i className="nt-better red" />
           The arrow points at whoever played better in that lane, by the site’s own score.
+        </p>
+      )}
+      {r.all.some((e) => e.guess) && (
+        <p className="nt-key">
+          League never saved the lanes with a question mark. They are our guess, and nobody wins or loses
+          anything by them.
         </p>
       )}
       <p className="nt-more">

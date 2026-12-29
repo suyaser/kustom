@@ -6,6 +6,7 @@ import { BLIND, night, PLAYING, seats, useNight, type Phase } from '../night';
 import { cx, useBox } from '../ui/kit';
 import { LATE, LIVE } from '../data/facts';
 import { usePool } from '../data/pool';
+import { duels } from '../data/duel';
 import { PASTE, poster, viewOf, WALL, type Size } from './bits';
 import { picture } from '../ui/paint';
 import { cutFile } from '../ui/fighter';
@@ -20,6 +21,8 @@ import { Quiet } from './quiet';
 import { Picks } from './picks';
 import { PLAYS_BLIND, Stands } from './stands';
 import { Strip } from './strip';
+import { Duel, HOLDS, opensOn, useDue, word } from './duel';
+import { DuelNews, Quietly } from './duel-news';
 import { Ask, ASK, asks } from './ask';
 import { useDraw } from './pieces';
 import { shows } from '../live';
@@ -41,7 +44,8 @@ const SCENES: Record<Phase, (s: Size) => React.ReactNode> = {
   over: Over,
   again: Again,
 };
-type Turned = 'picks' | 'tonight';
+/** The third side is there only while a duel of the Rift Duel waits for whoever is looking (duel.tsx). */
+type Turned = 'picks' | 'tonight' | 'duel';
 /** Which side a moment opens on. Before a round everybody needs the open champions; the draw, the round and the result are the evening's. */
 const opens = (p: Phase): Turned => (p === 'teams' || p === 'on' || p === 'over' ? 'tonight' : 'picks');
 /** What somebody turned to by hand holds for that moment, also when the page starts again in place. */
@@ -71,8 +75,15 @@ export function Corner() {
     [, tidy] = useState(0),
     at = useSyncExternalStore(night.sub, moment),
     scene = `${n.phase}@${n.since}`;
+  // nothing of a 5v5 is going on and a duel waits: that is what the window opens on
+  useState(() => {
+    if (n.phase === 'quiet' && opensOn(duels())) kept.__SIDE = { on: at, side: 'duel' };
+  });
   const chosen = kept.__SIDE?.on === at ? kept.__SIDE.side : null,
-    side = chosen ?? opens(n.phase),
+    duel = useDue(ref, n.phase === 'quiet' || (n.phase === 'over' && !!chosen), chosen === 'duel', () =>
+      turn('duel'),
+    ),
+    side = chosen && (chosen !== 'duel' || duel.due) ? chosen : opens(n.phase),
     host = useDraw(),
     dark = side === 'tonight' && n.phase === 'on' && (PLAYS_BLIND || (PLAYING && !BLIND)),
     turn = (to: Turned) => {
@@ -84,14 +95,15 @@ export function Corner() {
     const v = viewOf(ref.current);
     return (v as Window) === window ? undefined : hands(v);
   }, []);
-  // the result has been read: what is open for the next round is the news now. Not while somebody is still looking at it with the mouse
+  // the result has been read: what is open for the next round is the news now, or a duel that waits. Not while somebody is still looking at it with the mouse
   useEffect(() => {
     if (n.phase !== 'over' || chosen) return;
-    const v = viewOf(ref.current);
-    let t = v.setTimeout(() => turn('picks'), 45000);
+    const v = viewOf(ref.current),
+      read = () => turn(duel.news ? 'duel' : 'picks');
+    let t = v.setTimeout(read, 45000);
     const again = () => {
         v.clearTimeout(t);
-        t = v.setTimeout(() => turn('picks'), 45000);
+        t = v.setTimeout(read, 45000);
       },
       e = ref.current;
     e?.addEventListener('pointerdown', again);
@@ -99,7 +111,7 @@ export function Corner() {
       v.clearTimeout(t);
       e?.removeEventListener('pointerdown', again);
     };
-  }, [at, chosen]);
+  }, [at, chosen, duel.news]);
   // one more is here: heard from the picks as well (the evening's side says it with its picture)
   const most = useRef(n.here.length);
   useEffect(() => {
@@ -109,7 +121,7 @@ export function Corner() {
   }, [n.here.length, n.phase]);
   // news about the lanes waits when nobody has them in front of them
   useEffect(() => {
-    shows(side);
+    shows(side === 'duel' ? null : side);
     return () => shows(null);
   }, [side]);
   // a new scene is slammed over the old one; the old one goes when it is covered
@@ -165,7 +177,11 @@ export function Corner() {
       {w > 0 && (
         <>
           <div className="cr-side" style={{ height: H }}>
-            {side === 'picks' ? (
+            {side === 'duel' && duel.due ? (
+              <Safe small key="duel">
+                <Duel w={w} h={H} all={duel.all} due={duel.due} next={duel.next} />
+              </Safe>
+            ) : side === 'picks' ? (
               <Safe small key="picks">
                 {asked ? (
                   <Ask w={w} onPress={() => turn('tonight')} />
@@ -193,8 +209,9 @@ export function Corner() {
           <div
             className="cr-bar"
             role="tablist"
-            aria-label="Two sides of this window"
+            aria-label={duel.due ? 'Three sides of this window' : 'Two sides of this window'}
             style={{ height: BAR }}
+            data-duel={duel.due ? (w < 430 ? 'narrow' : 'wide') : undefined}
           >
             <button type="button" role="tab" aria-selected={side === 'picks'} onClick={() => turn('picks')}>
               <b>Picks</b>
@@ -215,8 +232,33 @@ export function Corner() {
               <b>Tonight</b>
               {here && <span>{here}</span>}
             </button>
+            {duel.due && (
+              <button
+                type="button"
+                role="tab"
+                className="cr-duel-tab"
+                data-news={(duel.news && side !== 'duel') || undefined}
+                aria-selected={side === 'duel'}
+                onClick={() => turn('duel')}
+              >
+                <b>Duel</b>
+                <span>{word(duel.due, duels()?.me ?? null)}</span>
+              </button>
+            )}
             <Mute className="cr-bar-mute" />
           </div>
+          {duel.on && (
+            <Quietly>
+              <DuelNews
+                w={w}
+                h={h}
+                bar={BAR}
+                phase={n.phase}
+                scene={scene}
+                held={side === 'duel' && !!duel.due && HOLDS.includes(duel.due.kind)}
+              />
+            </Quietly>
+          )}
           <WhoSheet at="corner" />
           <Hi at="corner" />
         </>

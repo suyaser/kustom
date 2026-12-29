@@ -44,8 +44,11 @@ export interface Entry {
   round: number;
   side: Side;
   won: boolean;
-  /** `null` when the site does not know (26 of the 1460). */
+  /** `null` when the site does not know. */
   lane: Lane | null;
+  /** League never saved that lane, the site worked it out from everybody's other rounds. It is printed as a guess ("Mid?"), and nothing is won or lost by it: no points of
+   *  a lane title, no belt. */
+  guess: boolean;
   champ: Champ;
   k: number;
   d: number;
@@ -512,7 +515,8 @@ export const rounds: Round[] = (() => {
         round: no,
         side,
         won: side === winner,
-        lane: LANES[r[2]] ?? null,
+        lane: LANES[r[2] % LANES.length] ?? null,
+        guess: r[2] >= LANES.length,
         champ: champs[r[3]]!,
         k: r[4],
         d: r[5],
@@ -705,7 +709,7 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.p
  * One belt. The rule, whole:
  * the holder is in the round and wins, they keep it; they lose, the one in that lane has it;
  * they are not in the round, its MVP has it. So it is at stake in every single round.
- * (They lost and the site does not know who stood in their lane: the MVP has it. That happened once, in round 5.)
+ * (They lost, and League never saved who stood in their lane: the MVP has it. That happened once, in round 5. A guess gives nobody the belt.)
  */
 export function runBelt(list: readonly Round[]): { reigns: Reign[]; steps: BeltStep[] } {
   const reigns: Reign[] = [],
@@ -718,7 +722,10 @@ export function runBelt(list: readonly Round[]): { reigns: Reign[]; steps: BeltS
       steps.push({ round: r.no, before: now.player, after: now.player, result: 'defended', reign: now });
       continue;
     }
-    const rival = old?.lane ? (r.all.find((e) => e.side !== old.side && e.lane === old.lane) ?? null) : null;
+    const rival =
+      old?.lane && !old.guess
+        ? (r.all.find((e) => e.side !== old.side && e.lane === old.lane && !e.guess) ?? null)
+        : null;
     const next = rival ?? r.best,
       how: How = !now ? 'first' : rival ? 'lane' : 'mvp';
     if (now)
@@ -1163,7 +1170,7 @@ export function tookIt(r: Reign): string {
   if (r.how === 'first') return `First holder ever, ${title}.`;
   if (r.how === 'lane') return `Won it from ${r.fromName} ${laneWord(r.entry.lane!)}.`;
   return r.beaten
-    ? `${r.fromName} lost, nobody knows who stood in that lane, so the ${title} got it.`
+    ? `${r.fromName} lost, League never saved who stood in that lane, so the ${title} got it.`
     : `${r.fromName} was not there, so the ${title} got it.`;
 }
 /** Two people in lane so far: "First time in lane.", "3 each in lane.", "Syndrome Axes leads 12 to 3 in lane." */
@@ -1446,6 +1453,7 @@ function unfinished(live: LiveNow): Demo {
         side: s.side ? 'red' : 'blue',
         won: false,
         lane: LANES[s.lane]!,
+        guess: false,
         champ: met.get(p.id) ?? as.get(p.id)!.champ,
         k: 0,
         d: 0,

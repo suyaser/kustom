@@ -56,6 +56,26 @@ export const LINK_NOT_CLAIMABLE =
   "You can only pick somebody from tonight's lobby or a game in the last 12 hours.";
 
 /* ---------------------------------------------------------------------------
+ * `POST /api/me/duel` (the Rift Duel). Every no the duel itself gives is core's `DUEL_NO`.
+ * ------------------------------------------------------------------------- */
+
+/** A signed-in visitor with no player row pressing something in a duel (403). */
+export const DUEL_NOT_LINKED = 'Pick yourself out of the list first, then you can duel.';
+
+/** Calling out somebody the group does not know (404). */
+export const DUEL_NOT_A_MEMBER =
+  'They are not in this group yet. Once they have played a game here you can call them out.';
+
+/** A duel nobody has (404): an old link, or a page that has been open since before it was gone. */
+export const DUEL_GONE = 'That duel is not on the list any more. Open the duels again to see what is.';
+
+/** The site is there and its tables are not (404). The page hides the mode then, so this is a stale press. */
+export const DUEL_NOT_HERE = 'There are no duels in this group yet.';
+
+/** Somebody else was faster several times in a row (409). Nothing was written. */
+export const DUEL_BUSY = 'Somebody pressed at the same moment. Try once more.';
+
+/* ---------------------------------------------------------------------------
  * Every group-scoped route (M13.4)
  * ------------------------------------------------------------------------- */
 

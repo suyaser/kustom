@@ -19,6 +19,14 @@ describe('core skeleton', () => {
       'BalanceError',
       // M15.2 the mode model: ids, families, the five classes, rule options, rated defaults.
       'CLASS_TAGS',
+      // The Rift Duel (1v1): the cards, the ways to win, the ladder's K, and every no as a sentence.
+      'DUEL_CARDS',
+      'DUEL_K',
+      'DUEL_K_RANGE',
+      'DUEL_NO',
+      'DUEL_RANKS',
+      'DUEL_TITLES',
+      'DUEL_WAYS',
       // M18.1 the Kustom rating (not yet wired): the start, and the typed input error.
       'KUSTOM_START',
       'KustomInputError',
@@ -32,6 +40,8 @@ describe('core skeleton', () => {
       'SPIN_FAMILIES',
       'STANDING_MODES',
       'UNAFFILIATED',
+      // The Rift Duel: one press on one duel.
+      'actDuel',
       // The MVP / ACE adjustment (M7.8), applied to a fold's result and never inside the fold.
       'applyMvpAceBonus',
       'balance',
@@ -40,11 +50,16 @@ describe('core skeleton', () => {
       'balanceScore',
       // M14.4, the fairness receipt: how honest the odds were, over games the caller chose.
       'calibration',
+      // The Rift Duel: a new one, and a game the companion saw taken as its result.
+      'callOut',
+      'catchDuel',
       // M15.2 the post-game rule check: per side (mirror: per lane), champions only.
       'checkMode',
       // M15.2 pools: any-tag classes, regions, minus the Fearless bans the caller passes.
       'classPool',
       'config',
+      // The Rift Duel: from when somebody can call for the crown again.
+      'crownAgainFrom',
       // M14.4: who differs between two stored splits; the sentence's `Next best:` is built on it.
       'describeSwap',
       // M18.1: round(r), the printed Kustom Rating.
@@ -54,6 +69,10 @@ describe('core skeleton', () => {
       'drawRegions',
       'drawSpin',
       'drawableRegions',
+      // The Rift Duel: everything one visitor sees, is it over, and crown, ladder and titles from the list.
+      'duelBoard',
+      'duelOver',
+      'duelSeason',
       // The same transform over a stored `blue_win_prob` (M3.31) — what a display surface calls.
       'evenness',
       'explain',
@@ -115,11 +134,15 @@ describe('core skeleton', () => {
       'regionPool',
       // The resolver behind it, for the tonight page's `<override> · <old main>` row (M3.6).
       'resolveRoles',
+      // The Rift Duel: until when the loser can ask for it once more.
+      'revengeOf',
       'ruleKey',
       'ruleOf',
       'rulePlayable',
       'sameRule',
       'seedFromRank',
+      // The Rift Duel: what the clock did in the meantime.
+      'settleDuel',
       // M18.1: performance-rank shares (1.2 .. 0.8 winners, reversed losers).
       'shareFor',
       'shareRanks',

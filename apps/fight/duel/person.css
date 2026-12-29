@@ -1,0 +1,510 @@
+/* The duel card of one person: a poster on the wall, a counter of torn paper under it, and what else there is about them. */
+.dc {
+  overflow: hidden;
+  overflow: clip;
+  padding-bottom: 70px;
+}
+.dc .btn {
+  text-decoration: none;
+}
+.dc-first {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 60px);
+}
+.dc-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 440px;
+}
+.dc-man {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dc-crown {
+  position: absolute !important;
+}
+.dc-name {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+.dc-slip {
+  color: var(--ink);
+}
+.dc-slip.ink {
+  color: var(--gold);
+}
+/* clear of the torn edge that lies over their own strip */
+.dc-slip + .dc-slip .ft-pasted-in {
+  translate: 0 3px;
+}
+.dc-back {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px 0 16px;
+  background: var(--r3);
+  color: #fff;
+  font: 800 17px / 1 Arc;
+  text-decoration: none;
+  rotate: -1.4deg;
+}
+.dc-back:hover {
+  background: var(--ink);
+}
+
+/* the counter */
+.dc-band {
+  position: relative;
+  z-index: 7;
+  flex: none;
+  padding: 28px 34px 20px;
+  color: var(--ink);
+}
+.dc-band-in {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 40px;
+  max-width: 1360px;
+  min-height: 74px;
+  margin: 0 auto;
+}
+.dc-say {
+  min-width: 0;
+}
+.dc-say > p:last-child {
+  margin-top: 9px;
+  font: 600 18px / 1.3 Arc;
+}
+.dc-big {
+  font: 900 34px / 1.04 Any;
+  font-stretch: 88%;
+  text-wrap: balance;
+}
+.dc-two {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font: 900 34px / 1 Any;
+  font-stretch: 88%;
+}
+.dc-two b {
+  padding: 8px 14px 7px;
+  background: var(--ink);
+  color: var(--gold);
+  font: 900 40px / 0.9 Any;
+}
+.dc-band .btn {
+  flex: none;
+  min-height: 64px;
+  padding: 0 36px;
+  font-size: 22px;
+}
+/* gold on light paper turns black, the shared white would be gone on it */
+.dc-band .btn.gold:hover,
+.dc-call .btn.gold:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (hover: none) {
+  .dc-band .btn.gold:hover {
+    background: var(--gold);
+    color: var(--ink);
+  }
+}
+.dc-band .btn:focus-visible {
+  outline: 4px solid var(--b2);
+  outline-offset: 3px;
+}
+.dc-call {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 44px 44px 10px;
+  scroll-margin-top: 60px;
+  outline: 0;
+}
+
+/* on the wall */
+.dc-wall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 64px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 54px 40px 0;
+}
+.dc-wall:empty {
+  display: none;
+}
+.dc-wall h2 {
+  font: 900 clamp(34px, 4.4vw, 62px) / 0.95 Any;
+  font-stretch: 86%;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.dc-open {
+  display: grid;
+  gap: 14px;
+}
+.dc-open a {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 -60px;
+  padding: 14px 64px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 18px / 1.3 Arc;
+  text-decoration: none;
+}
+.dc-open b {
+  display: block;
+  color: var(--gold);
+  font: 900 27px / 1.08 Any;
+  font-stretch: 88%;
+}
+.dc-open a:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+.dc-open a:hover b {
+  color: var(--ink);
+}
+.dc-faces {
+  flex: none;
+  display: flex;
+  gap: 5px;
+}
+.dc-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-more li {
+  padding: 14px 20px 13px;
+  background: var(--gold);
+  color: var(--ink);
+  rotate: -0.7deg;
+}
+.dc-more li:nth-child(2n) {
+  rotate: 0.8deg;
+}
+.dc-more b {
+  display: block;
+  font: 900 28px / 1 Any;
+  font-stretch: 88%;
+  text-transform: uppercase;
+}
+.dc-more span {
+  display: block;
+  margin-top: 6px;
+  font: 700 17px / 1.25 Arc;
+}
+.dc-more .inter {
+  background: var(--paper);
+}
+
+/* how they win, and with whom */
+.dc-how {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+}
+.dc-ways {
+  flex: none;
+  color: var(--ink);
+}
+.dc-ways .ft-leaf-in {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding: 32px 36px 28px;
+}
+.dc-ways h2 {
+  font-size: 30px;
+}
+.dc-ways .line:nth-of-type(1) {
+  color: var(--r3);
+}
+.dc-ways p {
+  font: 700 17px / 1.3 Arc;
+}
+.dc-champs {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-champs li > div {
+  position: relative;
+  overflow: hidden;
+}
+.dc-champs li > span:last-child {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  margin: 0 4px;
+  padding: 8px 6px 9px;
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+}
+.dc-champs i {
+  font: 700 16px / 1.1 Arc;
+  color: var(--gold);
+}
+
+/* photos on a rope */
+.dc-rivals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px 44px;
+}
+.dc-rope {
+  flex: var(--n) 1 auto;
+  min-width: 0;
+}
+.dc-rope ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 18px;
+  margin: 20px 0 0;
+  padding: 0 14px;
+  list-style: none;
+  border-top: 7px solid var(--gold);
+}
+.dc-rope li {
+  margin-top: -14px;
+  transform-origin: 50% 0;
+}
+.dc-rope a {
+  position: relative;
+  display: block;
+  padding: 6px 6px 9px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 8px 16px rgba(20, 4, 0, 0.45);
+}
+.dc-rope a > b {
+  display: block;
+  width: max-content;
+  margin: -25px auto 0;
+  position: relative;
+  padding: 7px 11px 6px;
+  background: var(--ink);
+  color: var(--gold);
+  font: 900 28px / 0.9 Any;
+}
+.dc-rope a > span:not(.face) {
+  display: grid;
+  place-items: center;
+  height: 32px;
+}
+.dc-rope i {
+  display: block;
+  font: 700 15px / 1.1 Arc;
+}
+.dc-rope a:hover {
+  background: var(--gold);
+}
+
+/* the last duels */
+.dc-last ol {
+  display: grid;
+  align-items: start;
+  row-gap: 40px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-last a {
+  display: grid;
+  color: var(--paper);
+  text-decoration: none;
+}
+.dc-pair {
+  position: relative;
+  display: block;
+  margin-bottom: 14px;
+}
+.dc-pair > span {
+  position: absolute;
+}
+.dc-pair > .on {
+  z-index: 1;
+}
+.dc-last b {
+  font: 900 21px / 1.1 Any;
+  font-stretch: 88%;
+}
+.dc-last .big b {
+  font-size: 34px;
+}
+.dc-last a > span:last-child {
+  margin-top: 5px;
+  font: 700 16px / 1.25 Arc;
+}
+.dc-last a:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+.dc-wall a:focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.dc-nobody {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 26px;
+  min-height: calc(100dvh - 60px);
+  padding: 40px 20px;
+  text-align: center;
+}
+.dc-nobody h1 {
+  max-width: 14ch;
+  font: 900 clamp(38px, 7vw, 92px) / 0.95 Any;
+  font-stretch: 84%;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* only one yet: its words stand beside it */
+@media (min-width: 761px) {
+  .dc-last li:only-child {
+    grid-column: 1 / -1;
+  }
+  .dc-last li:only-child a {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 40px;
+  }
+  .dc-last li:only-child .dc-pair {
+    grid-row: span 2;
+  }
+  .dc-last li:only-child b {
+    align-self: end;
+    font-size: clamp(40px, 5.6vw, 80px);
+    line-height: 0.95;
+  }
+  .dc-last li:only-child a > span:last-child {
+    margin: 12px 0 16px;
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 760px) {
+  .dc-first {
+    min-height: calc(100dvh - 112px);
+  }
+  .dc-stage {
+    min-height: 430px;
+  }
+  .dc-band {
+    padding: 20px 14px 12px;
+  }
+  .dc-band-in {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+  }
+  .dc-big,
+  .dc-two {
+    font-size: 25px;
+  }
+  .dc-two b {
+    font-size: 32px;
+  }
+  .dc-say > p:last-child {
+    margin-top: 6px;
+    font-size: 16px;
+  }
+  .dc-band .btn {
+    min-height: 58px;
+    font-size: 20px;
+  }
+  .dc-call {
+    padding: 34px 14px 6px;
+  }
+  .dc-wall {
+    gap: 48px;
+    padding: 34px 16px 0;
+  }
+  .dc-open a {
+    gap: 12px;
+    margin: 0 -24px;
+    padding: 12px 30px;
+    font-size: 16px;
+  }
+  .dc-open b {
+    font-size: 21px;
+  }
+  .dc-how {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .dc-ways .ft-leaf-in {
+    gap: 14px;
+    padding: 24px 20px 20px;
+  }
+  .dc-ways h2 {
+    font-size: 24px;
+  }
+  .dc-rope {
+    flex: 1 1 100%;
+  }
+  .dc-rope ul {
+    gap: 20px 8px;
+    padding: 0 4px;
+  }
+  .dc-last ol {
+    row-gap: 30px;
+  }
+  .dc-last .big {
+    grid-column: 1 / -1;
+  }
+  .dc-last b {
+    font-size: 18px;
+  }
+  .dc-last .big b {
+    font-size: 27px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dc-rope a {
+    transition: transform 0.14s ease-out;
+  }
+  .dc-rope a:hover {
+    transform: translateY(4px);
+  }
+  .dc-pair > span {
+    transition: transform 0.14s ease-out;
+  }
+  .dc-last a:hover .on {
+    transform: translateY(-6px);
+  }
+}

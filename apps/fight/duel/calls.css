@@ -1,0 +1,98 @@
+/* Who wins? Two names on two strips of paper. It stands on the wall and on paper: the letters take the colour of where they are. */
+.dk-calls {
+  position: relative;
+  min-width: 0;
+}
+.dk-calls-ask {
+  font: 800 18px / 1.25 Arc;
+  margin-bottom: 9px;
+}
+.dk-calls-two {
+  display: flex;
+  align-items: flex-start;
+}
+.dk-calls-side {
+  flex: none;
+  min-width: 0;
+}
+.dk-calls-name {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: var(--ink);
+}
+.dk-calls-name > .ft-nm {
+  position: relative;
+}
+button.dk-calls-name:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -5px;
+}
+.dk-calls-stamp {
+  position: absolute;
+  right: -5px;
+  bottom: -13px;
+  background: var(--paper);
+}
+.dk-calls-who {
+  position: relative;
+  margin-top: 9px;
+  padding: 0 2px;
+  font: 700 15px / 1.32 Arc;
+  overflow-wrap: anywhere;
+}
+.dk-calls-who b {
+  font: 900 17px / 1 Any;
+  margin-right: 3px;
+}
+.dk-calls-run {
+  font-style: normal;
+  font-weight: 600;
+}
+.dk-calls-in {
+  margin-top: 10px;
+  min-height: 44px;
+  font: 800 16px / 1.2 Arc;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-align: left;
+}
+.dk-calls-said:empty {
+  display: none;
+}
+.dk-calls-said {
+  margin-top: 8px;
+  font: 800 16px / 1.3 Arc;
+}
+.dk-calls.told .dk-calls-who:first-child {
+  margin-top: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.dk-calls-name {
+    transition: transform 0.12s ease-out;
+  }
+  button.dk-calls-name:hover:not(:disabled) {
+    transform: translateY(-3px) rotate(-0.8deg);
+  }
+  button.dk-calls-name:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .dk-calls-stamp {
+    animation: dk-calls-land 0.22s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+  }
+}
+@keyframes dk-calls-land {
+  0% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.93);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}

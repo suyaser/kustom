@@ -101,8 +101,9 @@ export function foldYourNight(
     const rows = game.game_players;
     const isRated =
       !aram && rows.length > 0 && rows.every((row) => row.r_before !== null && row.r_after !== null);
-    // M15.5 (R4): a Rift game played not rated still counts in wins and losses, like an ARAM.
-    const notRatedRift = !aram && game.rated === false;
+    // M15.5 (R4): a Rift game played not rated still counts in wins and losses, like an ARAM. One
+    // against one is stored not rated too (2026-12-29), and that is a duel and not a round.
+    const notRatedRift = !aram && game.rated === false && rows.length > 2;
     if (!aram && !isRated && !notRatedRift) continue;
     if (notRatedRift) notRated = true;
 

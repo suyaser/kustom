@@ -23,4 +23,9 @@ export const SAME_ACCOUNTS: readonly SameAccount[] = [
     to: 'cd28f8275354e489259bf297ada232938ad1c94c2cacc118907c9af2edb3e408',
     together: true,
   },
+  {
+    from: 'f6e758c53e3b5682d6d62ad6b56fc0c7cfa7fd1a0c67ed18c81c97fcaf56998f',
+    to: '4fe0ec7d7e465927a5a4768497a73edf1bda5cfca03f187c64986d88cf1584f6',
+    together: true,
+  },
 ];

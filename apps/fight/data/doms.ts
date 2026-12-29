@@ -10,6 +10,7 @@
  * thirty out of fifty, and five out of five does not stand above twenty out of forty.
  * Whoever is on top has the title. Level with them is not enough to take it.
  * Who played better is the site's own score, the one the MVP is picked by (`Entry.duel`).
+ * A lane that is only the site's guess (`Entry.guess`) moves no points: nobody loses a title to a guess.
  *
  *   titles()                       the five of today, Top to Support; `titlesAt(round)` the five as they were before that round
  *   table('Mid')                   everybody who was ever there: the ladder, best first, then whoever is still in their placements; `rankOf(who, 'Mid')` one of them
@@ -41,7 +42,7 @@ export function climb(list: readonly Round[], lane: Lane): Map<Entry, number> {
     if (r.state === 'voided') continue;
     const a = r.all.find((e) => e.lane === lane && e.won && e.duel > 0),
       b = a && r.all.find((e) => e.lane === lane && e.side !== a.side);
-    if (!a || !b) continue;
+    if (!a || !b || a.guess || b.guess) continue;
     const p = prize(of(a), of(b));
     out.set(a, p);
     out.set(b, -p);
@@ -134,13 +135,22 @@ export const placed = (s: Pick<Sum, 'fought'>): boolean => s.fought >= PLACED;
 interface Line {
   sum: Sum;
   last: number;
+  /** Rounds there whose lane is no guess. Nobody gets the title by a placement that is one. */
+  sure: number;
 }
 interface Book {
   by: Map<string, Line>;
   has: Title | null;
 }
-const note = (b: Book, id: string, e: Pick<Entry, 'won' | 'duel'>, p: number, no: number) => {
-  b.by.set(id, { sum: add(b.by.get(id)?.sum ?? NONE, e, p), last: no });
+const note = (
+  b: Book,
+  id: string,
+  e: Pick<Entry, 'won' | 'duel'> & { guess?: boolean },
+  p: number,
+  no: number,
+) => {
+  const old = b.by.get(id);
+  b.by.set(id, { sum: add(old?.sum ?? NONE, e, p), last: no, sure: (old?.sure ?? 0) + (e.guess ? 0 : 1) });
 };
 const rank = (lane: Lane, id: string, { sum, last }: Line): Rank => ({
   ...sum,
@@ -163,7 +173,7 @@ function next(b: Book, lane: Lane): Rank | null {
   const first = before(b.has?.player ?? null);
   let top: Rank | null = null;
   for (const [id, l] of b.by) {
-    if (l.sum.score <= 0 || !placed(l.sum)) continue;
+    if (l.sum.score <= 0 || l.sure < PLACED) continue;
     const r = rank(lane, id, l);
     if (!top || first(r, top) < 0) top = r;
   }
@@ -312,7 +322,8 @@ export function wonAs(who: string, lane: Lane): Entry[] {
     by = new Map<string, Entry>();
   for (const r of rounds)
     if (r.state !== 'voided')
-      for (const e of r.all) if (e.player === id && e.lane === lane && e.won) by.set(e.champ.key, e);
+      for (const e of r.all)
+        if (e.player === id && e.lane === lane && e.won && !e.guess) by.set(e.champ.key, e);
   const all = [...by.values()].sort((a, b) => b.round - a.round),
     drawn = all.filter((e) => painted(e.champ.key));
   return drawn.length ? drawn : all;

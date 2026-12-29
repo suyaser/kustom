@@ -1,3 +1,4 @@
+import type { DuelBoard } from '@customs/core';
 import { joinPitch } from '../groups/pageCopy';
 import type { PageGroup } from '../groups/pageGroup';
 import { OG_SIZE, siteMetadataBase, tonightImagePath } from '../og/meta';
@@ -9,6 +10,8 @@ import type { FightLive } from './live';
 export interface FightPage {
   facts: Packed;
   live: FightLive;
+  /** The Rift Duel as this visitor sees it. `null`: there is none here, or it could not be read, and the tab is not there. */
+  duel: DuelBoard | null;
   /** The browser's own Supabase address and anon key (public by design), and the group its channel names. */
   env: { url: string; key: string; group: string };
 }

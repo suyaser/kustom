@@ -25,6 +25,7 @@ import { type ModeTable, modeTableOfLobby, readTableModeRow } from './table';
  *   status.
  * - **Rolling is a suggestion** (owner, 2026-10-05): a live lobby with no lock takes one when its
  *   game starts, or at the end-of-game block when no start was heard ({@link lockLobbyAtStart}).
+ *   One against one takes none: a duel is not the round the card is for (2026-12-29).
  *
  * `games.mode` keeps meaning the standing mode, which the lock stores beside the rule.
  */
@@ -223,12 +224,26 @@ export function isPlayableStatus(status: string): boolean {
  * Only a lobby still `open`, `balanced` or `in_game`: a `finished` or `dropped` lobby's game was
  * played long before the card the server would read now. Returns the lock in force, or null.
  * `onWrite` runs when this call wrote the lock (Tonight's live signal).
+ *
+ * One against one takes nothing, so the rule a host set for the next round is still there after two
+ * people played a duel while the others were coming, also when both quit it. `players` is how many
+ * played, where the scoreboard says it; without it the lobby's own people are counted.
  */
 export async function lockLobbyAtStart(
   client: ServiceClient,
-  input: { lobbyId: string; groupId: string; status: string; now: Date; onWrite?: () => void },
+  input: {
+    lobbyId: string;
+    groupId: string;
+    status: string;
+    now: Date;
+    players?: number;
+    onWrite?: () => void;
+  },
 ): Promise<StoredLock | null> {
   if (!isPlayableStatus(input.status)) return readLobbyLock(client, input.lobbyId);
+  if ((input.players ?? (await countPlayers(client, input.lobbyId))) === 2) {
+    return readLobbyLock(client, input.lobbyId);
+  }
   const outcome = await takeOnto(client, {
     lobbyId: input.lobbyId,
     groupId: input.groupId,
@@ -237,4 +252,15 @@ export async function lockLobbyAtStart(
   });
   if (outcome.wrote) input.onWrite?.();
   return outcome.stored;
+}
+
+/** Everybody in the lobby who does not watch. */
+async function countPlayers(client: ServiceClient, lobbyId: string): Promise<number> {
+  const { count, error } = await client
+    .from('lobby_members')
+    .select('player_id', { count: 'exact', head: true })
+    .eq('lobby_id', lobbyId)
+    .eq('is_spectator', false);
+  if (error) throw new Error(`mode lock: lobby count failed: ${error.message}`);
+  return count ?? 0;
 }

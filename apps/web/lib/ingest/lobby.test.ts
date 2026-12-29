@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isLobbyMember, isRosterFrozen, lobbyFitsGame, memberRowMoved, RANK_STALE_MS } from './lobby';
+import {
+  bothQuit,
+  isLobbyMember,
+  isRosterFrozen,
+  lobbyFitsGame,
+  memberRowMoved,
+  RANK_STALE_MS,
+} from './lobby';
 import { isDisplayNameAutomatic } from './players';
 
 describe('memberRowMoved (M19.8: a post writes only the rows that moved)', () => {
@@ -42,6 +49,30 @@ describe('memberRowMoved (M19.8: a post writes only the rows that moved)', () =>
  * here — the database halves are in `companion.integration.test.ts` and
  * `players.integration.test.ts`.
  */
+
+describe('bothQuit (a 1v1 with no end-of-game block never holds the lobby of the ten)', () => {
+  const plays = (puuid: string) => ({ puuid, isSpectator: false });
+  const watches = (puuid: string) => ({ puuid, isSpectator: true });
+  const [ann, bob, cat] = [plays('ann'), plays('bob'), plays('cat')];
+
+  it('is true as soon as somebody else plays in the lobby', () => {
+    expect(bothQuit([ann, bob], [ann, bob, cat])).toBe(true);
+    // One of the two left and somebody else came, or who watched it takes a seat.
+    expect(bothQuit([ann, bob], [bob, cat])).toBe(true);
+    expect(bothQuit([ann, bob, watches('cat')], [ann, bob, cat])).toBe(true);
+  });
+
+  it('is false while it is the two of them, whoever watches', () => {
+    for (const posted of [[], [ann], [bob, ann], [ann, bob, watches('cat')]]) {
+      expect(bothQuit([ann, bob], posted)).toBe(false);
+    }
+  });
+
+  it('is never true for any other game: a round everybody quit stays as it was', () => {
+    expect(bothQuit([ann, bob, plays('dan')], [ann, bob, cat])).toBe(false);
+    expect(bothQuit([ann], [ann, bob, cat])).toBe(false);
+  });
+});
 
 describe('isLobbyMember', () => {
   const members = [

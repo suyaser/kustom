@@ -19,9 +19,9 @@ import type { ModeTable } from './table';
  * `recordGame`). There is no compare-and-clear any more (`clearAfterRecord` is gone, M20 D6):
  *
  * - A game with a **lock** (Roll, or taken at game start) is stamped with it. A Rift game writes
- *   nothing to `group_modes`, so a choice made after Roll is never cleared (M20 D7). A remake or an
- *   ARAM hands the lock back into the row's empty fields (`mode_hand_back`, one statement), never
- *   rated, never checked.
+ *   nothing to `group_modes`, so a choice made after Roll is never cleared (M20 D7). A remake, an
+ *   ARAM or a duel hands the lock back into the row's empty fields (`mode_hand_back`, one
+ *   statement), never rated, never checked.
  * - A **live** game with no lock (no lobby row) plays the pending rule and Rated and uses them up:
  *   one conditional update that empties them only if they are still what the stamp read.
  * - A **backfill**, and a game from a `finished` or `dropped` lobby with no lock, takes the
@@ -92,9 +92,10 @@ export function recordResultOf(record: ModeRecord): RecordResult {
 export function stampColumns(input: StampInput): GameModeColumns {
   const { stamp } = recordResultOf(input);
   // An ARAM (the end-of-game block's own mode, `recordedKind`) is never a Rift rule game, whatever
-  // lock its lobby held (owner bug 2026-10-05): the standing mode only, no rule. A remake keeps the
-  // rule it was cut short in. Neither is rated nor checked (core's stamp).
-  const rule = input.kind === 'aram' ? ruleColumnsOf({ id: stamp.standing }) : ruleColumnsOf(stamp.mode);
+  // lock its lobby held (owner bug 2026-10-05), and neither is a duel: the standing mode only, no
+  // rule. A remake keeps the rule it was cut short in. None is rated nor checked (core's stamp).
+  const noRule = input.kind === 'aram' || input.kind === 'duel';
+  const rule = ruleColumnsOf(noRule ? { id: stamp.standing } : stamp.mode);
   const seats: CheckSeat[] = input.seats.map((seat) => ({
     side: seat.side,
     championId: seat.championId,
@@ -115,7 +116,7 @@ export function stampColumns(input: StampInput): GameModeColumns {
 const nullable = <T>(value: T | null): T => value as T;
 
 /**
- * Teams down's twin for a remake or an ARAM: the lock back into the row's empty fields, one
+ * Teams down's twin for a remake, an ARAM or a duel: the lock back into the row's empty fields, one
  * statement. A forked table's (M22.4) goes back to its own row.
  */
 export async function handBackLock(
@@ -154,7 +155,7 @@ export async function applyModeRecord(
 ): Promise<boolean> {
   const { patch } = recordResultOf(record);
   if (Object.keys(patch).length === 0) return false;
-  // A remake or an ARAM from a locked lobby: core's patch is handBack's, re-decided in the
+  // A remake, an ARAM or a duel from a locked lobby: core's patch is handBack's, re-decided in the
   // database against the row as it is now, so a choice made since the read always wins.
   if (record.lock !== null)
     return handBackLock(client, groupId, record.lock, record.lockedAt, record.modeTable);

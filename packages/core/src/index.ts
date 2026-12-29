@@ -16,6 +16,9 @@
  * `rating/kustom` (M18.1) is the Kustom rating that replaces OpenSkill at the M18 switch. Since
  * M18.2 the balancer (`balance`, `preGameOdds`) reads Kustom Ratings through `winProbability`;
  * the fold and the reads follow in the same switch deploy (M18.5, M18.6).
+ *
+ * `duel/` is the Rift Duel, the 1v1 mode on the site: the steps of one duel, and the crown, ladder,
+ * titles and rivals worked out from all of them. It shares no number with the ratings above.
  */
 
 export {
@@ -63,6 +66,39 @@ export {
   type RankTier,
   SETTLING_GAMES,
 } from './config';
+export {
+  actDuel,
+  type CaughtGame,
+  type CaughtSide,
+  callOut,
+  catchDuel,
+  crownAgainFrom,
+  DUEL_CARDS,
+  DUEL_K,
+  DUEL_K_RANGE,
+  DUEL_NO,
+  DUEL_RANKS,
+  DUEL_TITLES,
+  DUEL_WAYS,
+  type Duel,
+  type DuelAction,
+  type DuelActor,
+  type DuelAnswer,
+  type DuelBoard,
+  type DuelBoardInput,
+  type DuelCard,
+  type DuelDo,
+  type DuelNo,
+  type DuelSide,
+  type DuelView,
+  type DuelWay,
+  type DuelWorld,
+  duelBoard,
+  duelOver,
+  duelSeason,
+  revengeOf,
+  settleDuel,
+} from './duel/index';
 export {
   type CheckSeat,
   type CheckVerdict,

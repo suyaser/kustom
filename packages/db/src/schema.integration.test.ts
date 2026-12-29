@@ -439,6 +439,9 @@ if (stack === null) {
         'daily_mystery_attempts',
         // 0042: Admin Members' per-player counts, service role only.
         'group_member_game_counts',
+        // 0053: a duel's state holds the champion the other one locked in secret.
+        'duels',
+        'duel_rules',
       ]) {
         const result = await rest('anon', `${table}?select=*&limit=1`);
         expect(result.ok, `${table} must not be readable by anon`).toBe(false);

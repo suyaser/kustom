@@ -709,6 +709,121 @@ export type Database = {
           },
         ]
       }
+      duel_rules: {
+        Row: {
+          group_id: string
+          k: number
+          updated_at: string
+        }
+        Insert: {
+          group_id: string
+          k?: number
+          updated_at?: string
+        }
+        Update: {
+          group_id?: string
+          k?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "duel_rules_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: true
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duel_rules_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: true
+            referencedRelation: "groups_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      duels: {
+        Row: {
+          caller_id: string
+          created_at: string
+          crown: boolean
+          group_id: string
+          id: string
+          open: boolean
+          opponent_id: string | null
+          rev: number
+          state: Json
+          updated_at: string
+        }
+        Insert: {
+          caller_id: string
+          created_at?: string
+          crown: boolean
+          group_id: string
+          id?: string
+          open: boolean
+          opponent_id?: string | null
+          rev?: number
+          state: Json
+          updated_at?: string
+        }
+        Update: {
+          caller_id?: string
+          created_at?: string
+          crown?: boolean
+          group_id?: string
+          id?: string
+          open?: boolean
+          opponent_id?: string | null
+          rev?: number
+          state?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "duels_caller_id_fkey"
+            columns: ["caller_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duels_caller_id_fkey"
+            columns: ["caller_id"]
+            isOneToOne: false
+            referencedRelation: "players_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duels_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duels_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duels_opponent_id_fkey"
+            columns: ["opponent_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "duels_opponent_id_fkey"
+            columns: ["opponent_id"]
+            isOneToOne: false
+            referencedRelation: "players_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fearless_state: {
         Row: {
           group_id: string

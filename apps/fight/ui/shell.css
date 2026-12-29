@@ -512,3 +512,133 @@
     display: none;
   }
 }
+/* the Rift Duel: the whole name where there is room, and how many duels wait for whoever looks */
+.bar-n {
+  min-width: 22px;
+  height: 22px;
+  margin-left: 8px;
+  padding: 0 6px;
+  background: var(--r3);
+  color: #fff;
+  font: 800 15px / 22px Arc;
+  text-align: center;
+}
+.bar nav a[aria-current] .bar-n {
+  background: var(--ink);
+  color: var(--gold);
+}
+.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* eight places instead of seven: every step comes earlier */
+@media (max-width: 1500px) {
+  .bar.eight .bar-the,
+  .bar.eight .bar-name {
+    display: none;
+  }
+  .bar.eight .bar-you {
+    display: inline;
+  }
+}
+@media (max-width: 1500px) and (min-width: 761px) {
+  .bar.eight nav a {
+    padding: 0 14px;
+  }
+}
+@media (max-width: 1400px) and (min-width: 761px) {
+  .bar.eight.out .bar-sound span {
+    display: none;
+  }
+}
+@media (max-width: 1320px) and (min-width: 761px) {
+  .bar.eight .bar-sound span {
+    display: none;
+  }
+}
+@media (max-width: 1280px) and (min-width: 761px) {
+  .bar.eight nav a {
+    padding: 0 11px;
+  }
+}
+@media (max-width: 1240px) and (min-width: 761px) {
+  .bar.eight.out .bar-wide {
+    display: none;
+  }
+  .bar.eight.out .bar-short {
+    display: inline;
+  }
+}
+@media (max-width: 1140px) and (min-width: 761px) {
+  .bar.eight nav a {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 1020px) and (min-width: 761px) {
+  .bar.eight nav a {
+    padding: 0 6px;
+  }
+  .bar.eight.out nav a {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 900px) and (min-width: 761px) {
+  .bar.eight nav a {
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  .bar.eight nav a > i {
+    display: none;
+  }
+  .bar.eight nav a > i + i {
+    display: inline;
+  }
+  .bar.eight .bar-n {
+    margin-left: 5px;
+  }
+}
+@media (max-width: 800px) and (min-width: 761px) {
+  .bar.eight nav a {
+    font-stretch: 92%;
+  }
+}
+@media (max-width: 760px) {
+  .bar-n {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    min-width: 18px;
+    height: 18px;
+    margin-left: 10px;
+    padding: 0 4px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+  .bar.eight .bar-you {
+    display: none;
+  }
+  .bar.eight nav a:not(.bar-me) {
+    padding: 0 2px;
+  }
+}
+@media (max-width: 374px) {
+  .bar.eight nav a {
+    min-width: 36px;
+    font-stretch: 78%;
+  }
+}
+@media (max-width: 344px) {
+  .bar .bar-wide {
+    display: none;
+  }
+  .bar .bar-short {
+    display: inline;
+  }
+  .bar.eight nav a {
+    min-width: 32px;
+    font-stretch: 66%;
+  }
+}

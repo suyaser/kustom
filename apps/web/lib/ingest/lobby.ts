@@ -259,17 +259,34 @@ export async function selectGameLobby(
   if (lobby === null) return { kind: 'none' };
   if (gameMode !== null && gameModesDiffer(lobby.kickoffGameMode, gameMode)) return { kind: 'stale', lobby };
 
+  const members = await selectRoster(client, lobby.id);
+  return lobbyFitsGame(members, participants) ? { kind: 'matched', lobby } : { kind: 'stale', lobby };
+}
+
+async function selectRoster(client: ServiceClient, lobbyId: string): Promise<GameLobbyMember[]> {
   const { data, error } = await client
     .from('lobby_members')
     .select('side, is_spectator, players!inner(puuid)')
-    .eq('lobby_id', lobby.id);
+    .eq('lobby_id', lobbyId);
   if (error) throw new Error(`ingestGame: lobby roster select failed: ${error.message}`);
-  const members = (data ?? []).map((row) => ({
+  return (data ?? []).map((row) => ({
     puuid: row.players.puuid,
     side: row.side,
     isSpectator: row.is_spectator,
   }));
-  return lobbyFitsGame(members, participants) ? { kind: 'matched', lobby } : { kind: 'stale', lobby };
+}
+
+/**
+ * Did the two of a running 1v1 quit it? (2026-12-29) Such a game has no end-of-game block, so its row keeps the two of
+ * them for two hours, and the ten who gather in the same lobby would never be seen. Nobody gets a seat while a game is
+ * running: as soon as somebody else plays in that lobby, the game is over.
+ */
+export function bothQuit(
+  frozen: readonly Pick<GameLobbyMember, 'puuid' | 'isSpectator'>[],
+  posted: readonly Pick<GameLobbyMember, 'puuid' | 'isSpectator'>[],
+): boolean {
+  const two = frozen.filter((member) => !member.isSpectator).map((member) => member.puuid);
+  return two.length === 2 && posted.some(({ puuid, isSpectator }) => !isSpectator && !two.includes(puuid));
 }
 
 export interface LobbyIngestOptions {
@@ -534,6 +551,14 @@ async function ingestPostedLobby(
   const owner = await selectPartyOwner(client, payload.partyId);
   if (owner !== null && owner.groupId !== options.groupId) {
     return foreignPartyAnswer(client, owner.lobby, payload, now);
+  }
+  // Given up now rather than by the two-hour sweep, so this post opens the party's next cycle.
+  if (
+    owner?.lobby.status === 'in_game' &&
+    bothQuit(await selectRoster(client, owner.lobby.id), payload.members) &&
+    (await moveLobby(client, { lobbyId: owner.lobby.id, from: ['in_game'], to: 'dropped' }))
+  ) {
+    options.live?.touch(options.groupId, 'lobby');
   }
 
   let upserted: LobbyRowResult;

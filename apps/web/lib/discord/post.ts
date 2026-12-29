@@ -351,8 +351,12 @@ async function regionLeftPending(
  */
 export function announcesKickoff(kickoff: LobbyStartedEvent['kickoff']): kickoff is GameOnKickoff {
   // M21.12: an ARAM gets no post, as its result gets none (the mode is the one the session named at start).
-  return kickoff.kind !== 'rolled' && !kickoffIsAram(kickoff);
+  // Nor does one against one (2026-12-29): that is a duel and not a round.
+  return kickoff.kind !== 'rolled' && !kickoffIsAram(kickoff) && !isOneOnOne(kickoff);
 }
+
+const isOneOnOne = ({ blue, red }: LobbyStartedEvent['kickoff']): boolean =>
+  blue.length === 1 && red.length === 1;
 
 /**
  * The `Game on` post (M21.6): one **new** message to the lobby's group's channel, never an edit
@@ -367,6 +371,7 @@ export async function postGameOnForLobby(
 ): Promise<WebhookOutcome> {
   const { kickoff } = event;
   if (!announcesKickoff(kickoff)) {
+    if (isOneOnOne(kickoff)) return SKIPPED('a one against one gets no Game on post');
     return SKIPPED(kickoffIsAram(kickoff) ? 'an ARAM gets no Game on post' : 'kickoff teams are the roll');
   }
   const puuids = [...kickoff.blue, ...kickoff.red];

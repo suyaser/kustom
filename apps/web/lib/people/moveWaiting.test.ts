@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ moveRounds: vi.fn(), invalidateGroup: vi.fn(), flushed: vi.fn() }));
 vi.mock('./moveRounds', () => ({ moveRounds: mocks.moveRounds }));
@@ -27,6 +27,8 @@ async function server() {
 }
 
 describe('moveWaitingRounds', () => {
+  // The first server reads every module behind it from the disk, which takes a slow machine longer than one test may.
+  beforeAll(server, 60_000);
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T12:00:00Z') });
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://kustom.example');
@@ -72,8 +74,9 @@ describe('moveWaitingRounds', () => {
     expect(mocks.moveRounds).toHaveBeenCalledTimes(1);
   });
 
-  it('is over on 30 December', async () => {
+  it('is over on 12 January', async () => {
     const { visit, UNTIL } = await server();
+    expect(new Date(UNTIL).toISOString()).toBe('2027-01-12T00:00:00.000Z');
     vi.setSystemTime(UNTIL);
     await visit();
     expect(mocks.moveRounds).not.toHaveBeenCalled();
