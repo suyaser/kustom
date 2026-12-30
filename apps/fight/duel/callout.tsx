@@ -568,8 +568,9 @@ function Sheet({
 /** How many stand side by side, and how much room one has. "Anybody" takes two places, and what is left at the end leads to
  *  the others, so that the first rows are always full. */
 const facesIn = ({ slim, inner, k }: Size) => {
-  const cols = slim ? 4 : inner < 470 ? 6 : inner < 600 ? 7 : 8,
-    gap = slim ? 6 : 8,
+  // the longest names stay whole from about 78 px on
+  const gap = slim ? 6 : 8,
+    cols = slim ? 4 : Math.max(5, Math.min(8, Math.floor((inner + gap) / (78 + gap)))),
     cell = Math.floor((inner - gap * (cols - 1)) / cols),
     end = cols === 4 || cols === 8 ? 2 : 1,
     pic = Math.min(cell - 14, slim ? 56 : Math.round(62 * k)),
