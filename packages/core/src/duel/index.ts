@@ -26,6 +26,7 @@ export {
   type DuelBoardInput,
   type DuelFighter,
   type DuelGame,
+  type DuelMatch,
   type DuelPress,
   type DuelRivals,
   type DuelView,
@@ -33,6 +34,32 @@ export {
   duelBoard,
   revengeOf,
 } from './board';
+export {
+  actCup,
+  actCupDuel,
+  CUP_NO,
+  type CupAction,
+  type CupActor,
+  type CupAnswer,
+  type CupDuelAnswer,
+  type CupNo,
+  type CupOpening,
+  catchCupDuel,
+  cupDuels,
+  cupId,
+  cupNumber,
+  cupOver,
+  cupTells,
+  openCup,
+  type PointsAt,
+  pointsAt,
+  settleCup,
+  settleCups,
+  toldCup,
+} from './cup';
+export * from './cup-model';
+export { cupMatchName, cupPlan } from './cup-plan';
+export { cupView } from './cup-view';
 export * from './model';
 export {
   DUEL_BONDS,
