@@ -1,0 +1,473 @@
+/* The bracket on the wall. Everything printed is painted once; only transform and opacity move. */
+.kb {
+  position: relative;
+}
+.kb ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kb-scroll.far {
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin-inline: -14px;
+  padding-inline: 14px;
+  padding-bottom: 26px;
+  overscroll-behavior-x: contain;
+  scrollbar-color: var(--gold) rgba(13, 11, 12, 0.5);
+}
+.kb-wall {
+  position: relative;
+  margin: 0 auto;
+}
+.kb-lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.kb-wire {
+  fill: none;
+  stroke: var(--paper);
+  opacity: 0.56;
+  transition: opacity 0.16s;
+}
+.kb-wire.over {
+  opacity: 0.94;
+}
+.kb-wire.mine {
+  stroke: var(--gold);
+  opacity: 1;
+}
+.kb-cup {
+  position: absolute;
+  pointer-events: none;
+}
+/* paper on top of what is only marked out with chalk */
+.kb-cup.front {
+  z-index: 1;
+}
+/* words painted on the plaster over a half */
+.kb-head {
+  position: absolute;
+  inset-inline: 0;
+  color: var(--paper);
+  font: 900 34px / 1 Any;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+/* stays whole while the wall moves sideways */
+.kb-head span {
+  position: sticky;
+  left: 0;
+  display: inline-block;
+}
+
+/* one match */
+.kb-bill {
+  position: relative;
+  color: var(--ink);
+  rotate: var(--t, 0deg);
+  transition: opacity 0.16s;
+}
+.kb-wall .kb-bill {
+  position: absolute;
+}
+/* the one that is on for whoever looks */
+.kb-wall .kb-bill.hot {
+  z-index: 4;
+}
+.kb-go {
+  position: absolute;
+  inset: 0;
+}
+.kb-half,
+.kb-wait {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+.kb-half {
+  left: 0;
+  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1.1);
+}
+.kb-half.a {
+  transform-origin: 0 100%;
+}
+.kb-half.b {
+  transform-origin: 100% 100%;
+}
+/* torn off along the middle, and it slips down a little */
+.kb-half.a.lost {
+  transform: translate(-5px, 9px) rotate(-3.4deg);
+}
+.kb-half.b.lost {
+  transform: translate(5px, 9px) rotate(3.4deg);
+}
+.kb-who {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.kb-strip {
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34%;
+  min-height: 26px;
+  padding: 5px 7px;
+  background: var(--ink);
+  color: var(--paper);
+}
+/* where it is narrow the reading letters stay bigger than the poster ones */
+.kb-strip.thin {
+  bottom: 3px;
+  padding: 2px 5px;
+  line-height: 0.95;
+}
+.kb-half.a .kb-strip {
+  left: -5px;
+  rotate: -1.6deg;
+}
+.kb-half.b .kb-strip {
+  right: -5px;
+  rotate: 1.4deg;
+}
+.kb-half.lost .kb-strip {
+  bottom: 21px;
+}
+.kb-half.lost .kb-strip.thin {
+  bottom: 13px;
+}
+.kb-half.lost .kb-strip {
+  background: #4b4143;
+  color: #e6ddd4;
+}
+.kb-half.me .kb-strip {
+  background: var(--gold);
+  color: var(--ink);
+}
+.kb-half.me.lost .kb-strip {
+  background: #b98d22;
+}
+.kb-bill.done .kb-half:not(.lost) .kb-strip {
+  background: var(--paper);
+  color: var(--ink);
+}
+.kb-bill.done .kb-half.me:not(.lost) .kb-strip {
+  background: var(--gold);
+}
+.kb-who:hover,
+.kb-who[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.kb-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--paper);
+  font: 700 16px / 1.2 Arc;
+  text-align: center;
+}
+.kb-row-wait > :not(canvas) {
+  position: relative;
+}
+.kb-wait span span,
+.kb-row-wait span span {
+  display: block;
+  white-space: nowrap;
+}
+.kb-wait b {
+  font: 900 44px / 1 Any;
+}
+.kb-wait.a {
+  left: 0;
+}
+.kb-wait.b {
+  right: 0;
+}
+.kb-score {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 9px 11px 7px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 900 34px / 0.8 Any;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.kb-tag {
+  position: absolute;
+  z-index: 3;
+  left: -6px;
+  top: -16px;
+  padding: 6px 9px 5px;
+  background: var(--r3);
+  color: #fff;
+  font: 800 15px / 1 Arc;
+  white-space: nowrap;
+  rotate: -2.2deg;
+  pointer-events: none;
+}
+.kb-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.kb-say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 8px;
+  width: max-content;
+  max-width: calc(100% + 12px);
+  margin: 0 auto;
+  padding: 7px 10px 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 15px / 1.2 Arc;
+  text-align: center;
+}
+.kb-say b {
+  color: var(--gold);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.kb-bill.done .kb-say {
+  background: none;
+  color: var(--paper);
+}
+.btn.gold.kb-do {
+  display: flex;
+  min-height: 44px;
+  margin: 0 -6px;
+  padding: 0 8px;
+  font-size: 17px;
+  text-decoration: none;
+}
+.kb-bill.final .kb-do {
+  min-height: 52px;
+  font-size: 19px;
+}
+
+/* narrow: two strips, one over the other */
+.kb-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px 2px 4px;
+  pointer-events: none;
+  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1.1);
+}
+.kb-row > .face,
+.kb-row > .kb-who,
+.kb-row > .kb-n {
+  position: relative;
+}
+.kb-row .kb-who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+}
+.kb-row.wait {
+  padding: 0;
+}
+.kb-row.lost {
+  transform: translate(7px, 1px) rotate(1.6deg);
+}
+.kb-row.lost .kb-who,
+.kb-row.lost .kb-n {
+  color: #3a3032;
+}
+.kb-n {
+  padding-right: 4px;
+  font: 900 20px / 1 Any;
+}
+.kb-row-wait {
+  position: relative;
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--paper);
+  text-align: center;
+  font: 700 15px / 1.05 Arc;
+}
+/* on a place that is only marked out, and on strips, it hangs above: nothing is under it */
+.kb-bill.blank .kb-tag {
+  top: -29px;
+}
+.kb-bill.kb-ajar .kb-tag {
+  top: -23px;
+}
+.kb-bill.kb-rows .kb-tag {
+  top: -31px;
+}
+.kb-bill.kb-rows .kb-say {
+  margin-top: 1px;
+  padding: 5px 7px 4px;
+}
+.kb-bill.kb-rows.on .kb-say span {
+  display: none;
+}
+.kb-bill.kb-rows.done .kb-say {
+  display: none;
+}
+.kb-bill.kb-rows .kb-do {
+  min-height: 34px;
+  margin: 0;
+  font-size: 15px;
+}
+.kb-one {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 4px;
+}
+.kb-one > span:last-child {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+}
+.kb-one i {
+  font: 600 15px / 1 Arc;
+}
+
+/* somebody's way: they and their line stay, everything else steps back */
+.kb-wall.lit .kb-bill:not(.way),
+.kb-rounds.lit .kb-bill:not(.way) {
+  opacity: 0.3;
+}
+.kb-wall.lit .kb-wire {
+  opacity: 0.16;
+}
+.kb-wall.lit .kb-wire.way {
+  stroke: var(--gold);
+  opacity: 1;
+}
+
+/* the wall is wider than the screen */
+.kb-moves {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kb-moves button {
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 16px / 1 Arc;
+}
+.kb-moves button:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* one round at a time */
+.kb-tabs {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.kb-tabs::-webkit-scrollbar {
+  display: none;
+}
+.kb-tabs button {
+  flex: none;
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-height: 62px;
+  padding: 0 14px;
+  background: rgba(13, 11, 12, 0.55);
+  color: var(--paper);
+  text-align: left;
+}
+.kb-tabs b {
+  font: 900 21px / 1 Any;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.kb-tabs span {
+  font: 700 15px / 1 Arc;
+  white-space: nowrap;
+}
+.kb-tabs [aria-selected="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.kb-tabs .way {
+  box-shadow: inset 0 -5px 0 var(--gold);
+}
+.kb-panel {
+  display: grid;
+  gap: 40px;
+  padding-top: 40px;
+}
+.kb-panel.two {
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+}
+.kb-round-cup {
+  justify-self: center;
+  margin-bottom: -58px;
+}
+.kb-group {
+  position: relative;
+}
+.kb-group.pair::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 90px;
+  bottom: 110px;
+  width: 20px;
+  border: solid var(--paper);
+  border-width: 6px 6px 6px 0;
+  opacity: 0.85;
+}
+.kb-slot + .kb-slot {
+  margin-top: 14px;
+}
+.kb-next {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: calc(100% - 4px);
+  min-height: 48px;
+  margin: 10px 0 34px 4px;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 16px / 1.25 Arc;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-wrap: balance;
+}
+.kb-next.mine {
+  background: var(--gold);
+  color: var(--ink);
+}

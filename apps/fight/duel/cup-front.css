@@ -1,0 +1,433 @@
+/* The tournament on the front page: a blue banner across the wall, flags on a string over it, the cup in front of it. */
+.cf {
+  position: relative;
+  padding: 26px 0 34px;
+  color: var(--paper);
+}
+.cf a {
+  text-decoration: none;
+}
+.cf-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--cup) * 0.9) minmax(0, 1fr) minmax(280px, 352px);
+  align-items: center;
+  gap: 0 34px;
+  min-height: 392px;
+  padding: 116px 34px 48px 26px;
+}
+
+/* the flags hang over the upper edge of the banner */
+.cf-flags {
+  position: relative;
+  z-index: 2;
+  margin-bottom: -108px;
+}
+.cf-flags ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cf-flags li {
+  position: absolute;
+  rotate: var(--t);
+  transform-origin: 50% 0;
+}
+.cf-flags a {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  transform-origin: 50% 0;
+}
+.cf-flag-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.cf-flags .out {
+  color: #4d4443;
+}
+.cf-flags .out a {
+  color: inherit;
+}
+.cf-flag-more {
+  position: absolute;
+  inset: 0 0 18%;
+  display: grid;
+  place-content: center;
+  color: var(--gold);
+  font: 900 30px / 1 Any;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the cup stands in front of everything, and out over both edges */
+.cf-cup {
+  position: absolute;
+  z-index: 3;
+}
+.cf-body > .cf-cup {
+  left: 0;
+  bottom: calc(var(--cup) * -0.12);
+}
+.cf-words {
+  position: relative;
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+}
+.cf-title {
+  display: grid;
+  gap: 14px;
+  font: inherit;
+}
+.cf-gold {
+  color: var(--gold);
+}
+.cf-lead {
+  margin-top: 4px;
+  font: 800 27px / 1.18 Arc;
+  text-wrap: balance;
+}
+.cf-say {
+  max-width: 34em;
+  font: 700 19px / 1.35 Arc;
+  text-wrap: pretty;
+}
+.cf-say b {
+  font-weight: 800;
+}
+.cf .btn.big {
+  min-height: 60px;
+  padding: 0 28px;
+  font-size: 22px;
+}
+.cf .btn:not(.gold):hover,
+.cf .btn.gold:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.cf-quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 800 18px / 1 Arc;
+}
+.cf a.cf-quiet,
+.cf .cf-quiet,
+.cf a.cf-link {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.cf-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+}
+.cf-said {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--r3);
+  color: #fff;
+  font: 800 17px / 1.25 Arc;
+}
+
+/* when it starts: the biggest thing on any fight poster after the names */
+.cf-aside {
+  position: relative;
+  grid-column: 3;
+}
+.cf-date,
+.cf-fight {
+  color: var(--ink);
+}
+.cf-date {
+  rotate: 1.6deg;
+}
+.cf-date > .dl-paper-in {
+  display: grid;
+  gap: 13px;
+  padding: 24px 24px 20px;
+}
+.cf-date p:first-child {
+  display: grid;
+  gap: 11px;
+}
+.cf-left {
+  font: 800 19px / 1.25 Arc;
+}
+.cf-in {
+  position: absolute;
+  right: -12px;
+  bottom: -6px;
+  z-index: 2;
+}
+/* room for the stamp under the words */
+.cf-date.in > .dl-paper-in {
+  padding-bottom: 66px;
+}
+.cf-aside > .cf-do {
+  margin-top: 24px;
+}
+.cf-aside > .cf-do .btn {
+  flex: 1 1 100%;
+}
+
+/* a match on a scrap of paper */
+.cf-fight {
+  rotate: 1.2deg;
+}
+.cf-fight > .dl-paper-in {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 22px 24px 32px;
+}
+.cf-what {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font: 800 20px / 1.1 Arc;
+}
+.cf-what b {
+  font: 900 24px / 0.8 Any;
+  font-variant-numeric: tabular-nums;
+}
+.cf-fight ul {
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.cf-fight li {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.cf-fight li + li {
+  flex-direction: row-reverse;
+  margin-top: -22px;
+}
+.cf-face {
+  flex: none;
+  border: 5px solid #fff;
+  box-shadow: 0 3px 8px rgba(20, 4, 0, 0.45);
+  rotate: -3deg;
+}
+.cf-fight li + li .cf-face {
+  rotate: 2.5deg;
+}
+.cf-name {
+  position: relative;
+  z-index: 1;
+  margin: 0 -14px;
+  padding: 10px 10px 9px;
+  color: var(--ink);
+}
+.cf-fight .blue .cf-name {
+  background: #19e3ff;
+}
+.cf-fight .red .cf-name {
+  background: #ffd21a;
+}
+.cf-todo {
+  font: 700 18px / 1.3 Arc;
+}
+.cf-fight .btn {
+  width: 100%;
+}
+.cf-fight .btn.gold:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.cf a.cf-link {
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 800 18px / 1 Arc;
+}
+
+/* nobody has it: only words beside it */
+.cf.never .cf-words {
+  grid-column: 2 / -1;
+  max-width: 760px;
+}
+
+/* whoever has it, and what they have */
+.cf.won {
+  padding: 96px 0 40px;
+}
+.cf.won .cf-body {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0 20px;
+  min-height: 430px;
+  padding: 0 34px 0 0;
+}
+.cf-hero {
+  position: relative;
+}
+.cf-hero .cf-cup {
+  right: -10px;
+  bottom: -46px;
+}
+.cf.won .cf-words {
+  align-self: center;
+  max-width: 760px;
+  padding: 44px 0;
+}
+
+.cf :focus-visible {
+  outline: 4px solid var(--paper);
+  outline-offset: 4px;
+}
+.cf :is(.cf-fight, .cf-date) :focus-visible {
+  outline-color: var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .du:not(.still) .cf-in.land {
+    animation: cf-land 0.32s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+  }
+  .du:not(.still) .cf-flags .new > a {
+    animation: cf-hang 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+  }
+  .cf-flags a {
+    transition: transform 0.18s ease-out;
+  }
+  @media (hover: hover) {
+    .cf-flags a:hover {
+      transform: rotate(calc(-1.4 * var(--t) - 3deg)) scale(1.06);
+    }
+  }
+}
+@keyframes cf-land {
+  0% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.93);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+/* a flag that has just been hung up swings until it stands */
+@keyframes cf-hang {
+  0% {
+    transform: translateY(-46px) rotate(16deg);
+    opacity: 0;
+  }
+  30% {
+    transform: rotate(-12deg);
+    opacity: 1;
+  }
+  60% {
+    transform: rotate(7deg);
+  }
+  82% {
+    transform: rotate(-3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 700px) {
+  .cf-body {
+    gap: 0 22px;
+    padding: 112px 28px 44px 14px;
+  }
+  .cf-lead {
+    font-size: 22px;
+  }
+  .cf-say {
+    font-size: 18px;
+  }
+}
+@media (max-width: 940px) and (min-width: 700px) {
+  .cf-body {
+    grid-template-columns: calc(var(--cup) * 0.9) minmax(0, 1fr);
+    row-gap: 26px;
+  }
+  .cf-aside {
+    grid-column: 2;
+  }
+}
+@media (max-width: 699px) {
+  .cf {
+    padding: 14px 0 22px;
+  }
+  .cf-flags {
+    margin-bottom: -58px;
+  }
+  .cf-body {
+    grid-template-columns: calc(var(--cup) - 16px) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px 10px;
+    min-height: 0;
+    padding: 80px 16px 30px 14px;
+  }
+  .cf-body > .cf-cup {
+    left: 0;
+    top: 64px;
+    bottom: auto;
+  }
+  .cf-words {
+    gap: 11px;
+    min-height: 150px;
+  }
+  .cf-title {
+    gap: 10px;
+  }
+  .cf-lead {
+    margin: 0;
+    font-size: 19px;
+  }
+  .cf-say {
+    font-size: 17px;
+  }
+  .cf-aside,
+  .cf-foot {
+    grid-column: 1 / -1;
+  }
+  .cf-foot {
+    position: relative;
+  }
+  .cf-foot .btn {
+    width: 100%;
+  }
+  .cf-date {
+    rotate: 0.6deg;
+  }
+  /* the winner over the words, the cup beside them */
+  .cf.won {
+    padding: 62px 0 22px;
+  }
+  .cf.won .cf-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+    padding: 0 0 34px;
+  }
+  .cf-hero .cf-cup {
+    right: 4px;
+    bottom: -14px;
+  }
+  .cf.won .cf-words {
+    grid-column: 1;
+    max-width: none;
+    margin: 20px 24px 0;
+    padding: 0;
+  }
+}

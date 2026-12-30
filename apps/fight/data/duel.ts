@@ -9,10 +9,12 @@ import type {
   DuelBoard,
   DuelFighter,
   DuelGame,
+  DuelMatch,
   DuelPress,
   DuelRivals,
   DuelView,
 } from '../../../packages/core/src/duel/board';
+import type { CupRules } from '../../../packages/core/src/duel/cup-model';
 import type { DuelCard, DuelPlayedCard, DuelSide, DuelWay } from '../../../packages/core/src/duel/model';
 import { LIVE, TIED } from './facts';
 
@@ -21,6 +23,7 @@ export type {
   DuelCard,
   DuelFighter,
   DuelGame,
+  DuelMatch,
   DuelPlayedCard,
   DuelPress,
   DuelRivals,
@@ -35,6 +38,33 @@ export type {
   DuelReign,
   DuelTitle,
 } from '../../../packages/core/src/duel/season';
+export {
+  CUP_FIX_MS,
+  CUP_GAMES,
+  CUP_HOST_MS,
+  CUP_LEAST,
+  CUP_MINUTES,
+  CUP_MOST,
+  CUP_NEEDS,
+  CUP_ORDERS,
+  CUP_PLAY_MS,
+  CUP_SIGN_UP_MS,
+  type CupChampion,
+  type CupFrom,
+  type CupGames,
+  type CupHow,
+  type CupLives,
+  type CupMatch,
+  type CupMinutes,
+  type CupOff,
+  type CupOrder,
+  type CupPart,
+  type CupPlayer,
+  type CupPress,
+  type CupRules,
+  type CupSpot,
+  type CupView,
+} from '../../../packages/core/src/duel/cup-model';
 export {
   DUEL_CARDS,
   DUEL_K_RANGE,
@@ -52,7 +82,17 @@ interface Page {
 }
 const W = window as unknown as Page;
 
-let board: DuelBoard | null = W.__FIGHT?.duel ?? null;
+/** From a server that does not know tournaments yet, in the minute a new version goes out: there are none. */
+const whole = (from: DuelBoard | null): DuelBoard | null =>
+  from && {
+    ...from,
+    cup: from.cup ?? null,
+    cups: from.cups ?? {},
+    champions: from.champions ?? [],
+    canCup: from.canCup ?? false,
+  };
+
+let board: DuelBoard | null = whole(W.__FIGHT?.duel ?? null);
 /** What the clock of this device says less than the server's. */
 let off = board ? board.at - Date.now() : 0;
 const subs = new Set<() => void>();
@@ -84,7 +124,8 @@ export function useServerNow(ms: number): number {
   return now;
 }
 
-function take(next: DuelBoard | null): void {
+function take(answer: DuelBoard | null): void {
+  const next = whole(answer);
   // An answer that was on its way for longer than a newer one is old news.
   if (next && board && next.at < board.at) return;
   board = next;
@@ -140,9 +181,17 @@ export type DuelBody =
   | { do: 'say'; id: string; won: DuelSide; way: DuelWay }
   | { do: 'answer'; id: string; right: boolean }
   | { do: 'decide'; id: string; won: DuelSide | null; way: DuelWay }
-  | { do: 'call'; id: string; won: DuelSide };
+  | { do: 'call'; id: string; won: DuelSide }
+  /** Opens a tournament. For the rest `id` is the tournament's; a press on one of its matches is a press on that duel. */
+  | ({ do: 'cup'; until: number } & CupRules)
+  | { do: 'join' | 'quit' | 'start' | 'stop'; id: string }
+  | { do: 'kick'; id: string; who: string }
+  /** `to`: the place on the list, from 0. */
+  | { do: 'move'; id: string; who: string; to: number }
+  /** A host puts one of the two of a match through, or nobody. */
+  | { do: 'put'; id: string; no: number; won: string | null };
 
-/** One press. The server decides; `id` is the duel it made or changed, `error` a sentence for whoever pressed. */
+/** One press. The server decides; `id` is the duel or the tournament it made or changed, `error` a sentence for whoever pressed. */
 export async function pressDuel(body: DuelBody): Promise<{ id: string } | { error: string }> {
   try {
     const r = await fetch('/api/me/duel', {
@@ -189,9 +238,10 @@ function seenUntil(): number {
   }
   return serverNow() - DAY;
 }
-/** How much a result changed: the crown, a new number one, a title, a new rank, an ordinary duel. The biggest first. */
+/** How much a result changed: a cup, the crown, a new number one, a title, a new rank, an ordinary duel. The biggest first. */
 export function weight(view: DuelView): number {
   const moved = view.outcome?.moved ?? [];
+  if (moved.some((m) => m.what === 'cup')) return 5;
   if (moved.some((m) => m.what === 'crown')) return 4;
   if (moved.some((m) => m.what === 'first')) return 3;
   if (moved.some((m) => m.what === 'title' && m.to !== null)) return 2;

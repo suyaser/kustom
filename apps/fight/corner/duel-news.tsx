@@ -21,6 +21,8 @@ import {
   useDuel,
   weight,
 } from '../data/duel';
+import { CupArt } from '../duel/cup-kit';
+import { cupName, roundIn } from '../duel/cup-words';
 import { champOf, Crown, crownSpot, Says } from '../duel/kit';
 import {
   BY,
@@ -47,6 +49,7 @@ import { resting } from '../ui/kept';
 import { cx, torn, type Side } from '../ui/kit';
 import { Bake, ready, sheet, trace } from '../ui/paint';
 import { calm, placeIn, shout, stock, viewOf, type Size } from './bits';
+import { cupOf, matchSay } from './cup-match';
 import { COLOUR, duelling, note, played, read, Who } from './duel';
 import { toSite } from './open';
 import { Fit, painted, Paper, Photo } from './pieces';
@@ -60,11 +63,12 @@ const told = (id: string) => `told:${id}`,
   STAYS = { change: 9000, duel: 12_000, line: 9000 },
   OWN = 15_000,
   AFTER = 20_000;
-/** Whoever is looking has just become the king. */
+/** Whoever is looking has just become the king, or has just won a cup. */
 const crowned = (b: DuelBoard, view: DuelView) =>
-  b.me !== null && !!view.outcome?.moved.some((m) => m.what === 'crown' && m.to === b.me);
+  b.me !== null &&
+  !!view.outcome?.moved.some((m) => (m.what === 'crown' || m.what === 'cup') && m.to === b.me);
 /** What this device has not shown yet. The two of a duel have its result in front of them, so for them it is no news. Only a new king sees their own
- *  crown fly first: it is the best moment there is. */
+ *  crown fly first, and whoever wins a cup sees it come: it is the best moment there is. */
 const queue = (b: DuelBoard): DuelView[] =>
   unseen(b).filter(
     (view) =>
@@ -279,10 +283,12 @@ const X = ({ press, y }: { press: () => void; y?: number }) => (
 
 /* ------------------------------------------------------------------ whom it is about */
 
-/** The biggest thing that changed hands: the crown, then number one, then a title. */
+/** The biggest thing that changed hands: a cup somebody won, the crown, then number one, then a title. */
 function theChange(_b: DuelBoard, view: DuelView): DuelMove | null {
+  const moved = view.outcome?.moved ?? [],
+    cup = moved.find((m) => m.what === 'cup');
+  if (cup) return cup;
   if (weight(view) < 2) return null;
-  const moved = view.outcome?.moved ?? [];
   return (
     moved.find((m) => m.what === 'crown') ??
     moved.find((m) => m.what === 'first') ??
@@ -315,6 +321,19 @@ const also = (b: DuelBoard, view: DuelView, but: DuelMove | null): string[] => [
     : []),
 ];
 const an = (word: string) => `${/^[AEIOU]/.test(word) ? 'an' : 'a'} ${word}`;
+/** How the final went, also one that nobody played. */
+function final(b: DuelBoard, view: DuelView): string {
+  if (view.won && view.cup) {
+    const [x, y] = [view.score[view.won], view.score[other(view.won)]];
+    return x > 1
+      ? `${nameIn(b, view, view.won)} beat ${nameIn(b, view, other(view.won))} ${x}:${y} in the final.`
+      : over(b, view);
+  }
+  const m = cupOf(b, view.cup?.id)?.matches.find((x) => x.no === view.cup?.no),
+    out = m?.won ? called(b, m.who[other(m.won)]) : null;
+  if (out && m?.how === 'late') return `${out} did not come to the final.`;
+  return out && m?.how === 'left' ? `${out} gave up the final.` : 'A host decided the final.';
+}
 
 /* ------------------------------------------------------------------ something changed hands */
 
@@ -339,11 +358,13 @@ function Change({
   move: DuelMove;
   root: RefObject<HTMLElement | null>;
 } & Pressed) {
-  const old = move.from ? person(b, view, move.from) : null,
+  // whoever wins the cup twice in a row takes it from nobody
+  const old = move.from && move.from !== move.to ? person(b, view, move.from) : null,
     now = move.to ? person(b, view, move.to) : null,
     one = now ?? old,
     two = !!old && !!now,
     crown = move.what === 'crown',
+    cup = move.what === 'cup',
     F = Math.round(Math.max(78, Math.min(104, h * 0.16))),
     N = Math.round(Math.max(42, Math.min(82, h * 0.108))),
     M = Math.round(N * 0.94),
@@ -378,11 +399,22 @@ function Change({
       return [x, Math.max(y, Math.min(most, y + 12 - (s.y - s.w)))];
     },
     at = two
-      ? ([w * 0.42, T + (Y - T) * 0.58] as [number, number])
-      : lower(one, [w * 0.5, Y * (crown ? 0.62 : 0.5)], r, h - F, Y - r * 0.9),
+      ? ([w * (cup ? 0.35 : 0.42), T + (Y - T) * 0.58] as [number, number])
+      : lower(one, [w * (cup ? 0.37 : 0.5), Y * (crown ? 0.62 : 0.5)], r, h - F, Y - r * 0.9),
     up = lower(two ? old : null, [w * 0.68, T * (crown ? 0.68 : 0.5)], q, cut, T - q * 0.6),
-    to = one ? spot(one, at, r, h - F) : { x: w / 2, y: h / 2, w: 90 },
-    from = two && old ? spot(old, up, q, cut) : { x: to.x, y: -h * 0.12, w: to.w },
+    // the paper cup stands beside whoever has it, on the strip with their name, and before that beside whoever had it
+    stands = Math.min(w * 0.46, (Y - T) * (two ? 0.8 : 0.62)),
+    to = cup
+      ? { x: w * 0.99 - stands / 2, y: Y + N * 0.16, w: stands }
+      : one
+        ? spot(one, at, r, h - F)
+        : { x: w / 2, y: h / 2, w: 90 },
+    from =
+      two && old
+        ? cup
+          ? { x: w * 0.27, y: T + 12, w: Math.min(w * 0.34, T * 0.6) }
+          : spot(old, up, q, cut)
+        : { x: to.x, y: -h * 0.12, w: to.w },
     tilt = one?.side === 'red' ? 8 : -8,
     flies = {
       '--dx': `${from.x - to.x}px`,
@@ -404,7 +436,7 @@ function Change({
   // heard when it lands, once on this computer
   useEffect(() => {
     const late = calm(root.current) ? 0 : now ? 1.88 : 1.6;
-    once(`duel:${view.id}`, me && crown ? 'win' : 'gold', { delay: late });
+    once(`duel:${view.id}`, me && (crown || cup) ? 'win' : 'gold', { delay: late });
   }, []);
   const value =
       move.what === 'title'
@@ -412,7 +444,13 @@ function Change({
         : move.what === 'first'
           ? `${move.points} points this month`
           : null,
-    title = crown ? 'THE KING' : move.what === 'first' ? 'NUMBER ONE' : titleName(move.title).toUpperCase(),
+    title = crown
+      ? 'THE KING'
+      : move.what === 'first'
+        ? 'NUMBER ONE'
+        : move.what === 'cup'
+          ? shout(cupName(move))
+          : titleName(move.title).toUpperCase(),
     // the headline counts the whole days a king had it: the note beside them says no second number
     reign = crown && move.from ? b.kings.find((k) => k.who === move.from) : null,
     days = reign ? Math.floor(((reign.to ?? view.since) - reign.from) / 86_400_000) : 0,
@@ -421,7 +459,10 @@ function Change({
       : days > 1 && !/\d days/.test(view.outcome?.headline ?? '')
         ? `was the king for ${days} days`
         : 'was the king',
-    rest = also(b, view, move);
+    rest = also(b, view, move),
+    // in ink and gold, and slammed on when the thing itself has landed. A title is the strip that flies
+    slams = crown || cup,
+    said = cup ? final(b, view) : null;
   return (
     <div className="cr-news-full" data-two={two || undefined} data-free={!now || undefined}>
       <button
@@ -453,11 +494,11 @@ function Change({
               seed={43}
               tilt={-1.8}
             />
-            {crown && (
+            {slams && (
               <Strip
                 side="blue"
                 tone="ink"
-                name="THE KING"
+                name={crown ? 'THE KING' : 'HAS THE CUP'}
                 x={-10}
                 y={cut - 17 + N}
                 w={w + 20}
@@ -500,10 +541,19 @@ function Change({
             style={{ ...flies, left: to.x - to.w * 0.75, top: to.y - to.w * 1.008 }}
           />
         )}
+        {move.what === 'cup' && (
+          <CupArt
+            size={to.w}
+            no={move.no}
+            tilt={5}
+            className="cr-news-crown cr-news-cup"
+            style={{ ...flies, left: to.x - to.w * 0.478, top: to.y - to.w * 0.93 }}
+          />
+        )}
         <Strip
           side={one?.side ?? 'blue'}
           tone={one?.side ? undefined : 'paper'}
-          name={me ? 'YOU ARE' : now ? shout(now.name) : 'THE CROWN'}
+          name={me ? (cup ? 'YOU WIN' : 'YOU ARE') : now ? shout(now.name) : 'THE CROWN'}
           x={-10}
           y={Y}
           w={w + 20}
@@ -512,24 +562,32 @@ function Change({
           tilt={-1.8}
           className="cr-news-name"
         />
-        <span className={cx('cr-news-prize', !crown && 'cr-news-flat')} style={crown ? undefined : flat}>
+        <span className={cx('cr-news-prize', !slams && 'cr-news-flat')} style={slams ? undefined : flat}>
           <Strip
             side="red"
-            tone={crown ? 'ink' : undefined}
-            name={me ? title : crown ? (now ? 'IS THE KING' : 'IS FREE') : title}
+            tone={slams ? 'ink' : undefined}
+            name={me ? title : crown ? (now ? 'IS THE KING' : 'IS FREE') : cup ? `WINS ${title}` : title}
             x={-10}
             y={Y + N + 5}
             w={w + 20}
             h={M}
             seed={57}
             tilt={-1.2}
-            className={crown ? 'cr-duel-gold' : undefined}
+            className={slams ? 'cr-duel-gold' : undefined}
           />
         </span>
         <Paper y={h - F} w={w} h={F} tone="ink" seed={15} className="cr-news-foot">
           <span className="cm-lines" style={now ? undefined : { right: 118 }}>
             <Fit
-              say={value ? [`${value}.`] : rest.length ? [rest.join(' '), rest[0] ?? ''] : [over(b, view)]}
+              say={
+                said
+                  ? [[said, ...rest].join(' '), said]
+                  : value
+                    ? [`${value}.`]
+                    : rest.length
+                      ? [rest.join(' '), rest[0] ?? '']
+                      : [over(b, view)]
+              }
               w={now ? w - 28 : w - 132}
               size={19}
               className="cm-gold"
@@ -602,7 +660,14 @@ function Fought({
     r = Math.min(w * 0.13, T * 0.34),
     // so much room above the paper has a head that comes out over its edge
     up = Math.round(T * 0.62),
-    rest = also(b, view, null);
+    rest = also(b, view, null),
+    match = view.cup,
+    against = `${nameOf(played(b, view, won))} against ${nameOf(played(b, view, lost))}.`,
+    // over more than one game the score says more than how the last of them went
+    how =
+      match && view.games.length > 1
+        ? `${view.score[won]}:${view.score[lost]} in ${roundIn(match.name)}`
+        : BY[last?.way ?? 'blood'];
   return (
     <div className="cr-news-paste" style={{ bottom: bar, height: H + up, width: w }}>
       <button
@@ -638,7 +703,7 @@ function Fought({
         <Strip
           side="blue"
           tone="ink"
-          name={BY[last?.way ?? 'blood'].toUpperCase()}
+          name={how.toUpperCase()}
           x={-10}
           y={up + T + N + 5}
           w={w + 20}
@@ -653,12 +718,15 @@ function Fought({
               <Says board={b} view={view} />
             </span>
             <Fit
-              say={[
-                [`${nameOf(played(b, view, won))} against ${nameOf(played(b, view, lost))}.`, ...rest].join(
-                  ' ',
-                ),
-                rest[0] ?? `${nameOf(played(b, view, won))} against ${nameOf(played(b, view, lost))}.`,
-              ]}
+              say={
+                match
+                  ? [
+                      [`${matchSay(match)}.`, against, ...rest].join(' '),
+                      `${matchSay(match)}. ${against}`,
+                      `${matchSay(match)}.`,
+                    ]
+                  : [[against, ...rest].join(' '), rest[0] ?? against]
+              }
               w={w - 32}
               size={16}
               weight={700}
@@ -668,7 +736,7 @@ function Fought({
       </button>
       <X press={away} y={up + 6} />
       <p className="cr-duel-hear" role="status">
-        {`${over(b, view)} ${rest.join(' ')}`}
+        {[over(b, view), ...(match ? [`${matchSay(match)}.`] : []), ...rest].join(' ')}
       </p>
     </div>
   );
@@ -700,8 +768,9 @@ function Brief({
       : [`And ${n} more ${n === 1 ? 'duel' : 'duels'}.`],
     small = view
       ? change
-        ? [over(b, view), ...also(b, view, change)]
+        ? [change.what === 'cup' ? final(b, view) : over(b, view), ...also(b, view, change)]
         : [
+            ...(view.cup ? [`${matchSay(view.cup)}.`] : []),
             ...also(b, view, null),
             `${nameOf(played(b, view, view.won ?? 'a'))} against ${nameOf(played(b, view, other(view.won ?? 'a')))}.`,
           ]

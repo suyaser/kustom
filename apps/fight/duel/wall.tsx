@@ -38,7 +38,10 @@ import {
   type Pt,
 } from '../pages/fighters-kit';
 import { bust, cutline, cutout, photo, sun, WEARS, within, type Placed } from '../pages/tonight-press';
+import { paintCup } from './cup-kit';
 import { cardFiles, champOf, crownSpot, paintCard, paintCrown, Says, usePress } from './kit';
+import { cupAt, cupName } from './cup-words';
+import { cupWon, ending, isFinal, roundOf, winnerOf } from './match';
 import {
   ago,
   CARDS,
@@ -174,14 +177,19 @@ export function worth(view: DuelView): string | null {
     ? some(o.change, 'point')
     : `${some(o.change, 'point')}, half for the second win that day`;
 }
-/** How it ended, and that it was about the crown. A dodge that freed it is told as one. */
+/** How it ended, and that it was about the crown or which match of a tournament. A dodge that freed the crown is told as one. */
 export function told(board: DuelBoard, view: DuelView): string {
+  if (view.cup) return `${roundOf(view)}: ${view.won ? over(board, view) : ending(board, view, null)}`;
   if (!view.won) return `${over(board, view)} That was the second time.`;
   return view.crown ? over(board, view).replace(/\.$/, ' in a duel for the crown.') : over(board, view);
 }
 /** The card, the points and when, behind each other. */
-const facts = (board: DuelBoard, view: DuelView): string =>
-  `${CARDS[view.card].name}${worth(view) ? `. ${worth(view)}` : ''}, ${ago(board.at - view.since)}`;
+const facts = (board: DuelBoard, view: DuelView): string => {
+  const at = ago(board.at - view.since);
+  // a final nobody had to play has no card and no points
+  if (view.cup && !view.won) return at.replace(/^j/, 'J');
+  return `${CARDS[view.card].name}${worth(view) ? `. ${worth(view)}` : ''}, ${at}`;
+};
 
 interface Piece {
   text: string;
@@ -190,7 +198,7 @@ interface Piece {
 /** The headline word by word, the names whole and with the colour of their corner. */
 function wordsOf(board: DuelBoard, view: DuelView): Piece[][] {
   // of the two in a dodge the king is the one who lost something
-  const won = view.won ?? other(view.king ?? 'b'),
+  const won = winnerOf(view) ?? other(view.king ?? 'b'),
     champs = champsIn(board, view),
     put: Record<string, Piece> = {
       '{W}': { text: nameIn(board, view, won), side: won },
@@ -365,10 +373,11 @@ function LeadPhoto({
   seen: boolean;
 }) {
   const champs = champsIn(board, view),
-    dodge = !view.won,
-    win = view.won ?? other(view.king ?? 'b'),
+    dodge = !winnerOf(view),
+    win = winnerOf(view) ?? other(view.king ?? 'b'),
     lose = other(win),
     crown = view.crown && !dodge,
+    cup = cupWon(view) !== null,
     a = Math.round(Math.min(70, w * 0.13)),
     left = win === 'a';
   return (
@@ -432,6 +441,19 @@ function LeadPhoto({
               g.rect(0, -a, w, h + a);
               g.clip();
               man(g, champs[win], side, w, h, at, r, { lift: 13, crown });
+              // the cup stands on their name, on the side of whoever did not get it
+              if (cup)
+                paintCup(
+                  g,
+                  w * (left ? 0.78 : 0.22),
+                  h - Math.max(46, h * 0.17) + 16,
+                  w * 0.31,
+                  left ? 6 : -6,
+                  true,
+                  {
+                    no: view.cup?.cup,
+                  },
+                );
             }
           }}
         />
@@ -440,7 +462,7 @@ function LeadPhoto({
         <>
           <Pasted
             x={left ? w * 0.6 : -10}
-            y={h * 0.58}
+            y={h * (cup ? 0.38 : 0.58)}
             w={w * 0.4 + 10}
             h={Math.max(26, h * 0.075)}
             tone={CORNER[lose]}
@@ -515,7 +537,7 @@ function leadOf(stories: readonly DuelView[]): DuelView | undefined {
 /** The two of a story, small: whoever won in front. */
 function Two({ board, view, size }: { board: DuelBoard; view: DuelView; size: number }) {
   const champs = champsIn(board, view),
-    win = view.won ?? other(view.king ?? 'b');
+    win = winnerOf(view) ?? other(view.king ?? 'b');
   return (
     <span className="dw-two" style={{ width: size * 1.5, height: size * 1.12 } as CSSProperties} aria-hidden>
       <Face champ={champs[other(win)]} size={Math.round(size * 0.66)} gone className={CORNER[other(win)]} />
@@ -523,9 +545,11 @@ function Two({ board, view, size }: { board: DuelBoard; view: DuelView; size: nu
     </span>
   );
 }
-/** What else it changed: a title, a new number one. */
+/** What else it changed: a title, a new number one. Of a final everybody knows what it was about. */
 function also(board: DuelBoard, view: DuelView): string {
-  const big = view.outcome?.moved.find((m) => m.to !== null && m.what !== 'crown');
+  const big = view.outcome?.moved.find(
+    (m) => m.to !== null && m.what !== 'crown' && !(m.what === 'cup' && isFinal(view)),
+  );
   return big ? `${movedSay(board, big)}.` : '';
 }
 function Short({
@@ -551,7 +575,7 @@ function Short({
     >
       <Two board={board} view={view} size={phone ? 60 : wide ? 96 : span === 4 ? 68 : 78} />
       <h3>
-        <Says board={board} view={view} />
+        <Says board={board} view={{ ...view, won: winnerOf(view) }} />
       </h3>
       <p>
         {told(board, view)} {also(board, view)} <span>{facts(board, view)}</span>
@@ -681,7 +705,8 @@ function Page2({
             <a href={duelAt(v.id)}>
               <Two board={board} view={v} size={40} />
               <span>
-                <b>{told(board, v)}</b> {CARDS[v.card].name}, {ago(board.at - v.since)}
+                <b>{told(board, v)}</b>{' '}
+                {v.cup && !v.won ? facts(board, v) : `${CARDS[v.card].name}, ${ago(board.at - v.since)}`}
               </span>
             </a>
           </li>
@@ -2112,10 +2137,10 @@ function Kings({ board, w }: { board: DuelBoard; w: number }) {
     W = phone ? w : Math.min(1560, w - 72),
     cw = phone ? 178 : 218,
     ch = Math.round(cw * 0.86) + (phone ? 144 : 122),
-    { kings, months } = board,
-    nobody = !kings.length && !months.length,
-    row = (title: string, no: string, list: ReactNode[]) => (
-      <div className="dw-row">
+    { kings, months, champions } = board,
+    nobody = !kings.length && !months.length && !champions.length,
+    row = (title: string, no: string, list: ReactNode[], kind?: 'cups') => (
+      <div className={cx('dw-row', kind)}>
         <h3>{title}</h3>
         <ul>
           {list.length ? (
@@ -2137,8 +2162,8 @@ function Kings({ board, w }: { board: DuelBoard; w: number }) {
         </ul>
       </div>
     ),
-    photo = (who: string, i: number, side: Side, words: ReactNode) => (
-      <a href={cardOf(who)}>
+    photo = (who: string, i: number, side: Side, words: ReactNode, href = cardOf(who)) => (
+      <a href={href}>
         <Snap w={cw} h={ch} champ={champOf(board, who)} side={side} seed={i * 7 + 3} seen={seen} />
         <span className="dw-snap" style={{ top: Math.round(cw * 0.86) + 18 }}>
           {words}
@@ -2177,6 +2202,28 @@ function Kings({ board, w }: { board: DuelBoard; w: number }) {
             ),
           ),
         )}
+        {champions.length > 0 &&
+          row(
+            'Rift Cup winners',
+            '',
+            champions.map(({ cup, no, who, at, players }, i) =>
+              photo(
+                who,
+                i + 5,
+                i % 2 ? 'red' : 'blue',
+                <>
+                  <b>{who === board.me ? 'You' : called(board, who)}</b>
+                  <span>{cupName({ no })}</span>
+                  <span>
+                    First of {players}, {ago(board.at - at)}
+                  </span>
+                </>,
+                // the bracket of an old one is not here any more
+                board.cups[cup] ? cupAt(cup) : cardOf(who),
+              ),
+            ),
+            'cups',
+          )}
         {row(
           'Number one of the month',
           `Whoever leads when ${monthName(board.month, board.at)} ends hangs here.`,
@@ -2224,6 +2271,12 @@ function Counts({ board }: { board: DuelBoard }) {
             <dt>2</dt>
             <dd>Both of you have to agree on who won. Then it counts.</dd>
           </div>
+          {(board.cup || board.champions.length > 0) && (
+            <div>
+              <dt>Cup</dt>
+              <dd>Every match of a Rift Cup counts like any other duel.</dd>
+            </div>
+          )}
         </dl>
       </Leaf>
       {board.host && <Host board={board} />}

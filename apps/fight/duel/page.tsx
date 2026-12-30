@@ -34,6 +34,7 @@ import {
   Fit,
   faceFile,
   Name,
+  Pasted,
   type Pt,
   printed,
   shout,
@@ -45,17 +46,19 @@ import {
   whose,
 } from '../pages/fighters-kit';
 import { Burst, heard, useKnock } from '../pages/tonight-kit';
-import { bust, Cut, photo, scrap, within } from '../pages/tonight-press';
+import { bust, Cut, photo, scrap, setLine, within } from '../pages/tonight-press';
 import { once } from '../sound/evening';
 import { tick } from '../sound/hands';
 import { nameOf } from '../ui/face';
 import { cutFile } from '../ui/fighter';
-import { cx, useBox } from '../ui/kit';
+import { cx, fit, useBox } from '../ui/kit';
 import { META } from '../ui/meta';
 import { Bake, DEEP } from '../ui/paint';
 import { askWho } from '../ui/who';
 import { Ribbon, WhoWins } from './calls';
 import { Choose, Front, INKS, playedBy } from './champs';
+import { CupArt } from './cup-kit';
+import { cupAt, roundIn } from './cup-words';
 import {
   CardArt,
   CardBack,
@@ -68,6 +71,19 @@ import {
   WHEEL,
   Wheel,
 } from './kit';
+import {
+  after,
+  cupOf,
+  cupWon,
+  ending,
+  isFinal,
+  mostOf,
+  needsOf,
+  roundOf,
+  spare,
+  through,
+  winnerOf,
+} from './match';
 import {
   BY,
   CARDS,
@@ -104,7 +120,7 @@ const LASTS: Record<Act, number> = { spin: 3500, turn: 900, cross: 560, slam: 10
 
 function actsOf(was: DuelView, now: DuelView): Act[] {
   if (now.step === 'done') return was.step === 'done' ? [] : ['fall'];
-  if (now.step === 'off') return [];
+  if (now.step === 'off') return was.step !== 'off' && cupWon(now) ? ['fall'] : [];
   const acts: Act[] = [];
   if (was.step === 'called' && now.card === 'spin' && now.plays) acts.push('spin');
   if (now.step === 'play' && now.picks && (!was.picks || was.games.length !== now.games.length)) {
@@ -188,6 +204,11 @@ interface Half {
   crop: Pt[];
   name: Spot;
 }
+/** What a match of a tournament needs room for: how it stands, and the cup itself when somebody has won it. */
+interface Match {
+  score: boolean;
+  won: boolean;
+}
 interface Plan {
   tall: boolean;
   half: Record<DuelSide, Half>;
@@ -205,6 +226,8 @@ interface Plan {
   loud: Spot;
   lost: Spot;
   how: Spot;
+  /** The paper cup, in the final. */
+  cup?: Spot;
 }
 const spot = (x: number, y: number, w: number, h: number, tilt = 0): Spot => ({ x, y, w, h, tilt });
 
@@ -217,26 +240,33 @@ function plan(
   won: DuelSide | null,
   three = false,
   king = false,
+  cup: Match | null = null,
 ): Plan {
   const tall = H > W * 0.95;
   // on a phone the two cards go up to the edge while somebody picks, and the champions get the rest
   if (look === 'cards' && desk && tall) {
-    const top = clamp(H * 0.27, 138, 230),
+    // in a tournament the name of the round hangs over them
+    const low = cup ? 12 : 0,
+      top = clamp(H * 0.27, 138, 230) + low,
       up = flat(W, top, clamp(top * 0.2, 30, 42)),
-      ch = top - 36,
+      ch = top - 36 - low,
       cw = Math.round(ch * 0.7);
     return {
       ...up,
       tall: true,
       // next to the way back, which hangs in the left corner
-      slot: { a: spot(W * 0.5 - cw - 8, 32, cw, ch, -3), b: spot(W * 0.5 + 12, 30, cw, ch, 3) },
+      slot: { a: spot(W * 0.5 - cw - 8, 32 + low, cw, ch, -3), b: spot(W * 0.5 + 12, 30 + low, cw, ch, 3) },
       card: spot(W - ch * 0.58 - 10, 12, ch * 0.58, ch * 0.78, 4),
       desk: spot(0, top - 4, W, H - top + 4),
     };
   }
-  if (look === 'won' && won) return result(W, H, tall, won, king);
+  if (look === 'won' && won) return result(W, H, tall, won, king, cup);
   return tall ? stacked(W, H) : flat(W, H, clamp(H * 0.13, 40, 100), look === 'cards' && desk, three);
 }
+
+/** How wide the paper in the middle is, where somebody picks. */
+const deskWide = (W: number, three: boolean): number =>
+  clamp(W * (three ? 0.56 : 0.45), 380, three ? 940 : 760);
 
 function flat(W: number, H: number, y0: number, desk = false, three = false): Plan {
   const small = H < 300,
@@ -247,7 +277,7 @@ function flat(W: number, H: number, y0: number, desk = false, three = false): Pl
     face = y0 + (y1 - y0) * 0.41,
     r = Math.min((y1 - y0) * 0.235, W * 0.108),
     // three big cards want more room than a list of faces. What it leaves on its two sides is for the two, whole
-    dw = clamp(W * (three ? 0.56 : 0.45), 380, three ? 940 : 760),
+    dw = deskWide(W, three),
     free = (W - dw) / 2,
     nw = desk ? free + 3 : W * 0.506;
   // the card that is played hangs in the middle, over the tear
@@ -376,7 +406,7 @@ function stacked(W: number, H: number): Plan {
 }
 
 /** The winner takes the wall: their sheet grows over it, the headline stands next to them and the loser is a small grey poster. */
-function result(W: number, H: number, tall: boolean, won: DuelSide, king: boolean): Plan {
+function result(W: number, H: number, tall: boolean, won: DuelSide, king: boolean, cup: Match | null): Plan {
   const base = tall ? stacked(W, H) : flat(W, H, clamp(H * 0.13, 40, 100)),
     a = won === 'a',
     // everything is worked out for a winner on the left
@@ -391,7 +421,10 @@ function result(W: number, H: number, tall: boolean, won: DuelSide, king: boolea
       top = clamp(H * 0.09, 30, 70),
       y1 = H - nh * 0.62,
       lw = Math.min(W * 0.13, H * 0.27),
-      hw = Math.min(W * 0.24, 330);
+      hw = Math.min(W * 0.24, 330),
+      // the headline of a winner on the right begins under the name of the round
+      under = cup && !a ? strips(W).foot - 56 : 0,
+      s = Math.min(H * 0.52, W * 0.26);
     return {
       ...base,
       half: {
@@ -404,7 +437,7 @@ function result(W: number, H: number, tall: boolean, won: DuelSide, king: boolea
             [-40, y1 + 12],
           ]),
           // with the crown on their head they stand lower
-          face: [x(W * 0.285), top + (y1 - top) * (king ? 0.55 : 0.44)],
+          face: [x(W * (cup?.won ? 0.225 : 0.285)), top + (y1 - top) * (king ? 0.55 : 0.44)],
           r: Math.min((y1 - top) * (king ? 0.24 : 0.27), W * 0.125),
           floor: y1,
           crop: turn([
@@ -417,9 +450,21 @@ function result(W: number, H: number, tall: boolean, won: DuelSide, king: boolea
         },
       },
       mid: spot(x(W * 0.655, W * 0.17), H - W * 0.125 - 8, W * 0.17, W * 0.12, -4),
-      loud: spot(x(W * 0.612, W * 0.362), a ? 26 : 62, W * 0.362, H - lw * 1.36 - (a ? 58 : 94)),
+      loud: spot(
+        x(W * 0.612, W * 0.362),
+        (a ? 26 : 62) + under,
+        W * 0.362,
+        H - lw * 1.36 - (a ? 58 : 94) - under,
+      ),
       lost: spot(x(W * 0.968 - lw, lw), H - lw * 1.36 - 4, lw, lw * 1.36, a ? 4 : -4),
-      how: spot(x(W * 0.57 - hw * 0.62, hw), H * (king ? 0.62 : 0.6), hw, hw * 0.27, a ? -7 : 6),
+      ...(cup?.won
+        ? {
+            how: spot(x(W * 0.59 - hw * 0.8, hw * 0.8), top + 6, hw * 0.8, hw * 0.22, a ? 5 : -5),
+            cup: spot(x(W * 0.475 - s / 2, s), H - nh - 4 - s * 0.97, s, s, a ? 6 : -6),
+          }
+        : {
+            how: spot(x(W * 0.57 - hw * 0.62, hw), H * (king ? 0.62 : 0.6), hw, hw * 0.27, a ? -7 : 6),
+          }),
     };
   }
   const nh = clamp(H * 0.115, 42, 92),
@@ -428,7 +473,11 @@ function result(W: number, H: number, tall: boolean, won: DuelSide, king: boolea
     lw = clamp(W * 0.2, 66, 150),
     hw = Math.min(W * 0.42, 260),
     // a duel for the crown: the score wants room next to the name, and the crown stands clear of the way back
-    wide = king ? 0.74 : 0.84;
+    wide = king || cup?.score ? 0.74 : 0.84,
+    line = m - nh * 0.62,
+    // the cup stands on the score, and that lies higher than the name on a tablet
+    foot = Math.min(line, m - nh * 0.14 - W * 0.085 - 4),
+    s = clamp(foot - lw * 1.34, 92, W * 0.46);
   return {
     ...base,
     half: {
@@ -455,8 +504,26 @@ function result(W: number, H: number, tall: boolean, won: DuelSide, king: boolea
     // the score lies at the end of the name, on the same line
     mid: spot(x(W * 0.725, W * 0.255), m - nh * 0.14 - W * 0.085, W * 0.255, W * 0.17, a ? -5 : 4),
     loud: spot(16, m + nh * 0.52, W - 32, H - m - nh * 0.52 - 4),
-    lost: spot(a ? W - lw - 12 : Math.max(104, W * 0.2), 10, lw, lw * 1.34, a ? 5 : -5),
-    how: spot(x(W - hw - 8, hw), m - nh * 0.62 - hw * 0.27 - 10, hw, hw * 0.27, a ? -6 : 5),
+    // on the left the round hangs in the corner
+    lost: spot(
+      a ? W - lw - 12 : cup ? 12 : Math.max(104, W * 0.2),
+      cup && !a ? strips(W).foot - 4 : 10,
+      lw,
+      lw * 1.34,
+      a ? 5 : -5,
+    ),
+    ...(cup?.won
+      ? {
+          how: spot(x(W * 0.17, hw * 0.92), line - hw * 0.25 - 4, hw * 0.92, hw * 0.25, a ? -5 : 5),
+          // on the left it stands beside the poster of the one who lost
+          cup: a
+            ? spot(W - s + 2, foot - s * 0.92, s, s, 6)
+            : spot(12 + lw * 0.86, foot - W * 0.25 * 0.92, W * 0.25, W * 0.25, -4),
+        }
+      : cup && !a
+        ? // that poster hangs where the stamp would be, so the stamp goes under the chin of the winner
+          { how: spot(W * 0.83 - hw * 0.92, line - hw * 0.25 - 4, hw * 0.92, hw * 0.25, 5) }
+        : { how: spot(x(W - hw - 8, hw), m - nh * 0.62 - hw * 0.27 - 10, hw, hw * 0.27, a ? -6 : 5) }),
   };
 }
 
@@ -535,11 +602,14 @@ function Sheet({
   side,
   half,
   grey,
+  gold,
   className,
 }: {
   side: DuelSide;
   half: Half;
   grey?: boolean;
+  /** Whoever has won a tournament stands before gold. */
+  gold?: boolean;
   className?: string;
 }) {
   const { x, y, w, h } = edges(half.quad),
@@ -561,10 +631,10 @@ function Sheet({
       className={className}
       w={W}
       h={H}
-      on={[side, grey, ...half.quad.flat().map(Math.round)]}
+      on={[side, grey, gold, ...half.quad.flat().map(Math.round)]}
       style={{ left: x - m, top: y - m }}
       draw={(g) =>
-        printed(g, INKS[side], W, H, {
+        printed(g, gold ? 'red' : INKS[side], W, H, {
           core: tear(at(7 * rough + 2), side === 'a' ? 5 : 9, rough),
           shape: tear(at(0), side === 'a' ? 12 : 16, rough),
           stops: grey
@@ -573,11 +643,17 @@ function Sheet({
                 [0.5, '#a39d95'],
                 [1, '#cfc9be'],
               ]
-            : DEEP[INKS[side]],
+            : gold
+              ? [
+                  [0, '#ffef9a'],
+                  [0.5, '#ffc93a'],
+                  [1, '#ff9a1a'],
+                ]
+              : DEEP[INKS[side]],
           sun: [half.face[0] - x + m, half.face[1] - y + m],
           n: 24,
           step: Math.max(6, Math.min(w, h) / 58),
-          ...(grey ? { ink: '#3c3836' } : {}),
+          ...(grey ? { ink: '#3c3836' } : gold ? { ink: '#e2600c' } : {}),
           wear: 0.35,
           fold: 0.4,
         })
@@ -857,6 +933,7 @@ function Won({
   H,
   tall,
   stack,
+  room,
 }: {
   view: DuelView;
   side: DuelSide;
@@ -865,15 +942,27 @@ function Won({
   tall: boolean;
   /** One below the other: on the result the crown is as wide as the wall lets it be. */
   stack: boolean;
+  /** How high the pile of them may be. A match over five games has more than a duel for the crown. */
+  room?: number | undefined;
 }) {
   const games = view.games
-    .map((game, i) => ({ ...game, no: i + 1 }))
-    .filter((game): game is DuelGame & { no: number } => game.won === side && game.picks !== null);
-  if (games.length === 0) return null;
-  const { s, b, w, h: whole } = photoSize(W, H),
+      .map((game, i) => ({ ...game, no: i + 1 }))
+      .filter((game): game is DuelGame & { no: number } => game.won === side && game.picks !== null),
+    ahead = view.cup?.lead === side,
+    n = games.length + (ahead ? 1 : 0);
+  if (n === 0) return null;
+  const size = photoSize(W, H),
     // on a phone they hang one below the other, without the line that says how
-    h = tall ? s + b * 2 : whole;
-  return games.map((game, i) => {
+    bare = tall || (view.cup !== null && size.w < 74),
+    under = bare ? size.b : size.h - size.s - size.b,
+    s = room === undefined ? size.s : Math.floor(Math.min(size.s, (room - 7 * (n - 1)) / n - size.b - under)),
+    { b } = size,
+    w = s + b * 2,
+    h = s + b + under;
+  const all: (DuelGame & { no: number })[] = ahead
+    ? [{ no: 0, won: side, way: 'gaveup', by: 'players', picks: null, seconds: null }, ...games]
+    : games;
+  return all.map((game, i) => {
     const champ = game.picks?.[side] ?? 'New',
       edge = tall ? 12 : 22,
       at = stack
@@ -892,13 +981,17 @@ function Won({
         className={cx('dp-photo', side)}
         style={{ ...at, width: w, height: h, rotate: `${[-4, 3, -2][i] ?? 0}deg` }}
         role="img"
-        aria-label={`Game ${game.no}: won ${BY[game.way]} with ${nameOf(champ)}`}
+        aria-label={
+          game.no === 0
+            ? 'One game up from the start, because they came here unbeaten'
+            : `Game ${game.no}: won ${BY[game.way]} with ${nameOf(champ)}`
+        }
       >
         <Bake
           w={w + 20}
           h={h + 20}
           need={[faceFile(champ), FACES]}
-          on={[champ]}
+          on={[champ, game.no === 0]}
           style={{ left: -10, top: -10 }}
           draw={(g) => {
             const d = g.getTransform().a || 1;
@@ -909,11 +1002,24 @@ function Won({
             g.fillStyle = '#fffdf6';
             g.fillRect(10, 10, w, h);
             g.restore();
-            snapshot(g, champ, 10 + w / 2, 10 + b + s / 2, s, 0, 0);
+            if (game.no) return snapshot(g, champ, 10 + w / 2, 10 + b + s / 2, s, 0, 0);
+            // the game nobody had to play
+            g.fillStyle = '#ffc629';
+            g.fillRect(10 + b, 10 + b, s, s);
+            g.fillStyle = '#0d0b0c';
+            setLine(g, '+1', 10 + b + s * 0.14, 10 + b + s * 0.26, s * 0.72, s * 0.5);
           }}
         />
-        {!tall && (
-          <b>{game.seconds ? clock(game.seconds) : game.way === 'gaveup' ? 'Won' : WAYS[game.way]}</b>
+        {!bare && (
+          <b>
+            {game.no === 0
+              ? 'Unbeaten'
+              : game.seconds
+                ? clock(game.seconds)
+                : game.way === 'gaveup'
+                  ? 'Won'
+                  : WAYS[game.way]}
+          </b>
         )}
       </span>
     );
@@ -936,6 +1042,32 @@ const OFF: Record<string, string> = {
   left: 'WALKED OUT',
   host: 'CALLED OFF',
 };
+/** The same in a tournament, when it was neither of the two alone. */
+const NOBODY: Record<string, string> = { late: 'NOBODY CAME', left: 'BOTH GAVE UP', host: 'NEVER SETTLED' };
+
+/** How big the two strips are that say which match it is, where the lower one hangs and where they end. */
+function strips(W: number) {
+  const phone = W < 620,
+    top = phone ? 4 : 9,
+    h1 = phone ? 40 : clamp(W * 0.042, 44, 74),
+    h2 = phone ? 32 : clamp(W * 0.027, 34, 46),
+    // the upper one hangs askew and its edge is torn: however long the name of the round is, it never bites into the letters below
+    low = top + h1 + (phone ? 8.5 : 12.5) + W * 0.004;
+  return { phone, top, h1, h2, low, foot: low + h2 + (phone ? 3 : 8) };
+}
+/** Where the cup stands while the two still fight for it: between them, and never over a face. */
+function cupAtStake(look: Look, p: Plan, W: number, H: number, picking: boolean): Spot | null {
+  const { a } = p.half;
+  if (look === 'poster') {
+    const s = p.tall ? clamp(H * 0.27, 84, 140) : clamp(p.mid.y + 4, 74, 270);
+    return p.tall ? spot(W - s + 4, 0, s, s, 5) : spot(W / 2 - s / 2, 3, s, s, 3);
+  }
+  if (look !== 'cards') return null;
+  if (picking) return p.tall ? null : spot(p.desk.x + p.desk.w - 92, -8, 132, 132, 8);
+  const low = p.card ? p.card.y + p.card.h : H * 0.4,
+    s = clamp(a.name.y + (p.tall ? a.name.h * 0.5 : 6) - low, 80, p.tall ? 150 : 240);
+  return spot(p.tall ? W * 0.78 - s / 2 : W / 2 - s / 2, low, s, s, 4);
+}
 
 function Scene({
   board,
@@ -960,6 +1092,10 @@ function Scene({
   w: number;
   h: number;
 }) {
+  const cup = view.cup,
+    // a final nobody had to play has a winner all the same
+    won = winnerOf(view),
+    goes = cup && view.step === 'off' ? through(board, view) : undefined;
   const look: Look =
       act === 'spin'
         ? 'wheel'
@@ -969,24 +1105,26 @@ function Scene({
             ? 'call'
             : view.step === 'pick'
               ? 'cards'
-              : view.step === 'off'
+              : view.step === 'off' && !won
                 ? 'off'
-                : view.step === 'done' && !(act === 'fall' && !run)
+                : (view.step === 'done' || won) && !(act === 'fall' && !run)
                   ? 'won'
                   : 'poster',
     picking = look === 'cards' && act === null && view.does.includes('lock') && me !== null,
     slam = act === 'slam' && run,
     fall = act === 'fall' && run,
     crown = crownAt(view),
+    score = needsOf(view) > 1 && view.score.a + view.score.b > 0,
+    match: Match | null = cup && { score, won: cupWon(view) !== null },
     p = under(
-      plan(look, W, H, picking, view.won, view.offer !== null, view.crown),
+      plan(look, W, H, picking, won, view.offer !== null, view.crown, match),
       crown === 'b' && look !== 'won',
     ),
     cards = slam ? plan('cards', W, H, false, null) : p,
     on = `${look}${picking}${act === 'cross'}`,
     who = people(board, view),
     choice = view.plays === 'choice',
-    champs = view.picks ?? (view.won ? (list(view)?.picks ?? null) : null) ?? who,
+    champs = view.picks ?? (won ? (list(view)?.picks ?? null) : null) ?? who,
     stands = look === 'call' || (look === 'off' && !view.picks) ? who : champs,
     files = SIDES.map((side) => cutFile(stands[side])),
     there = usePictures(files),
@@ -994,8 +1132,16 @@ function Scene({
 
   // whose fault it was that nothing came of it: their half hangs down and has lost its colour
   const blame = look === 'off' ? (view.off?.by ?? null) : null,
+    // in a tournament it is whoever does not go through, and that can be both
+    out = (side: DuelSide) => (cup ? look === 'off' && goes !== undefined && goes !== side : blame === side),
     figures = look === 'call' || look === 'poster' || look === 'off' || look === 'won',
-    shown = look === 'won' && view.won && !fall ? [view.won] : SIDES;
+    shown = look === 'won' && won && !fall ? [won] : SIDES,
+    pinned = (side: DuelSide) =>
+      photosAt(p, side, look, W, H, picking, cup && side === 'a' ? strips(W).foot : 0),
+    trophy =
+      !cup || !isFinal(view) || p.cup || act === 'turn' || act === 'cross'
+        ? null
+        : cupAtStake(look, p, W, H, picking);
 
   const spotOf = (side: DuelSide) => {
     const half = p.half[side];
@@ -1033,7 +1179,6 @@ function Scene({
     wears = high && { ...high, w: Math.min(high.w, Math.max(24, (high.y - roof - 6) / 0.92)) },
     drop = high && 'drop' in high ? (high.drop ?? 0) : 0;
 
-  const score = view.crown && view.games.length > 0;
   return (
     <>
       {(look === 'cards' || look === 'wheel' || slam) &&
@@ -1080,10 +1225,10 @@ function Scene({
         })}
       {figures &&
         SIDES.filter((side) => shown.includes(side) || fall).map((side) => {
-          const gone = look === 'won' && side !== view.won,
+          const gone = look === 'won' && side !== won,
             half = gone ? plan('poster', W, H, false, null).half[side] : p.half[side],
             box = edges(half.quad),
-            grey = blame === side,
+            grey = out(side),
             f = figure(stands[side], half, side);
           return (
             <Piece
@@ -1095,7 +1240,7 @@ function Scene({
               className={cx('dp-half', side, slam && 'crash', gone && 'falls', look === 'off' && 'off')}
             >
               <div className="dp-in" style={{ left: -box.x, top: -box.y, width: W, height: H }}>
-                <Sheet side={side} half={half} grey={grey} />
+                <Sheet side={side} half={half} grey={grey} gold={p.cup !== undefined && side === won} />
                 <Cut
                   {...f}
                   side={INKS[side]}
@@ -1114,11 +1259,19 @@ function Scene({
       {score &&
         (look === 'poster' || look === 'won' || (look === 'cards' && !(picking && p.tall))) &&
         shown.map((side) => (
-          <div key={`won-${side}`} className="dp-photos" style={photosAt(p, side, look, W, H, picking)}>
-            <Won view={view} side={side} W={W} H={H} tall={p.tall} stack={p.tall || look === 'won'} />
+          <div key={`won-${side}`} className="dp-photos" style={pinned(side)}>
+            <Won
+              view={view}
+              side={side}
+              W={W}
+              H={H}
+              tall={p.tall}
+              stack={p.tall || look === 'won' || (cup !== null && look === 'cards' && !picking)}
+              room={cup && !picking ? p.half[side].name.y - Number(pinned(side).top) - 8 : undefined}
+            />
           </div>
         ))}
-      {SIDES.filter((side) => look !== 'won' || side === view.won).map((side) => (
+      {SIDES.filter((side) => look !== 'won' || side === won).map((side) => (
         <Plate
           key={`name-${side}`}
           board={board}
@@ -1142,7 +1295,7 @@ function Scene({
           text={
             !score
               ? 'VS'
-              : look === 'won' && view.won === 'b'
+              : look === 'won' && won === 'b'
                 ? `${view.score.b}:${view.score.a}`
                 : `${view.score.a}:${view.score.b}`
           }
@@ -1160,9 +1313,49 @@ function Scene({
       {picking && me && (
         <Desk board={board} view={view} me={me} at={p.desk} chosen={chosen} choose={choose} tall={p.tall} />
       )}
-      {look === 'won' && view.won && <Result board={board} view={view} won={view.won} p={p} champ={champs} />}
+      {trophy && (
+        <Piece
+          at={trophy}
+          on={on}
+          still={still}
+          className={cx('dp-cup-art', look === 'cards' && 'dp-cup-over')}
+        >
+          <CupArt size={trophy.w} no={cup?.cup} tilt={0} label={`The cup of ${cupOf(view)}`} />
+        </Piece>
+      )}
+      {look === 'won' && won && <Result board={board} view={view} won={won} p={p} champ={champs} />}
       {look === 'poster' && !slam && <Claims view={view} p={p} W={W} H={H} />}
-      {look === 'off' && <OffStamp view={view} p={p} W={W} H={H} />}
+      {look === 'off' &&
+        (cup ? (
+          <OffStamps view={view} goes={goes} p={p} W={W} H={H} />
+        ) : (
+          <OffStamp view={view} p={p} W={W} H={H} />
+        ))}
+      {look === 'won' && p.cup && won && (
+        <span
+          className="dp-cup-won"
+          style={{ left: p.cup.x, top: p.cup.y, width: p.cup.w, height: p.cup.h, rotate: `${p.cup.tilt}deg` }}
+        >
+          <CupArt
+            size={p.cup.w}
+            no={cup?.cup}
+            tilt={0}
+            label={`${cupOf(view)}, won by ${nameIn(board, view, won)}`}
+          />
+        </span>
+      )}
+      {fall && p.cup && (
+        <Burst
+          x={p.cup.x + p.cup.w / 2}
+          y={p.cup.y + p.cup.h * 0.4}
+          n={46}
+          seed={cup?.cup ?? 1}
+          tones={['#ffc629', '#fffdf6', '#e4002e', '#ffe680', '#1673ff']}
+          far={Math.min(W, 1100) * 0.46}
+          d={0.1}
+          big={p.tall ? 1 : 1.5}
+        />
+      )}
       {wears && there && (
         <Piece
           at={{
@@ -1230,12 +1423,14 @@ const photosAt = (
   W: number,
   H: number,
   picking: boolean,
+  /** The name of the round hangs in that corner: they begin below it. */
+  low = 0,
 ): CSSProperties => {
   // beside the champions to pick from they hang over the lower edge of the secret cards
   if (picking) return { left: 68, right: 68, top: p.half[side].name.y - photoSize(W, H).h - 10 };
-  if (!p.tall) return { left: 0, right: 0, top: look === 'cards' ? H * 0.42 : H * 0.17 };
+  if (!p.tall) return { left: 0, right: 0, top: look === 'cards' ? H * 0.42 : Math.max(H * 0.17, low) };
   const { quad } = p.half[side];
-  return { left: 0, right: 0, top: (quad[0]?.[1] ?? 0) + (side === 'a' ? 26 : 34) };
+  return { left: 0, right: 0, top: Math.max(low, (quad[0]?.[1] ?? 0) + (side === 'a' ? 26 : 34)) };
 };
 
 /** How it stands in a duel for the crown, for the one of the two who picks: "You won the first one with Zed." */
@@ -1249,6 +1444,29 @@ function soFar(board: DuelBoard, view: DuelView, me: DuelSide): string {
   if (!first || !one) return '';
   const champ = one.picks?.[first];
   return `${name(first)} won the first one${champ ? ` with ${nameOf(champ)}` : ''}.`;
+}
+
+/** The same in a tournament, where a match can go over five games and somebody can be one up before the first. */
+function tally(board: DuelBoard, view: DuelView, me: DuelSide): string {
+  const [mine, theirs] = [view.score[me], view.score[other(me)]],
+    them = nameIn(board, view, other(me)),
+    last = needsOf(view) - 1;
+  if (mine === last && theirs === last) return `It stands ${mine}:${theirs}, so this one decides.`;
+  if (view.games.length === 0 && mine + theirs === 0)
+    return `${needsOf(view) === 2 ? 'Two' : 'Three'} wins, and ${isFinal(view) ? 'the cup is yours' : 'you are through'}.`;
+  const so =
+    view.games.length === 0
+      ? mine > theirs
+        ? 'You came here unbeaten, so you start one game up.'
+        : `${them} came here unbeaten and starts one game up.`
+      : mine === theirs
+        ? `It stands ${mine}:${mine}.`
+        : mine > theirs
+          ? `You lead ${mine}:${theirs}.`
+          : `${them} leads ${theirs}:${mine}.`;
+  if (mine === last)
+    return `${so} One more win, and ${isFinal(view) ? 'the cup is yours' : 'you are through'}.`;
+  return theirs === last ? `${so} You have to win this one.` : so;
 }
 
 /** Where somebody picks: the paper with the search and the faces, or the three cards of Roulette. */
@@ -1276,7 +1494,11 @@ function Desk({
     pad = tall ? 14 : 28,
     // on a phone the paper goes over both sides of the screen
     side = tall ? 34 : 20,
-    title = choice ? `Pick what ${them} has to play` : view.offer ? 'Pick one of these' : 'Pick in secret';
+    title = choice ? `Pick what ${them} has to play` : view.offer ? 'Pick one of these' : 'Pick in secret',
+    long = view.cup !== null && needsOf(view) > 1,
+    // on a wide screen the cup of the final stands on the corner of the paper
+    air = !tall && isFinal(view) ? 78 : 0,
+    rule = choice ? `${them} picks one for you.` : view.offer ? 'The site gave you these three.' : card.rule;
   return (
     <section className={cx('dp-desk', tall && 'tall')} style={{ left: x, top: y, width: w, height: h }}>
       <Bake
@@ -1288,18 +1510,16 @@ function Desk({
       />
       <div className="dp-desk-in" style={{ padding: `${tall ? 14 : 26}px ${pad}px ${tall ? 6 : 20}px` }}>
         <header>
-          <Fit as="h2" w={w - pad * 2} size={(tall ? 27 : Math.min(46, w * 0.074)) / 0.74} max={112}>
+          <Fit as="h2" w={w - pad * 2 - air} size={(tall ? 27 : Math.min(46, w * 0.074)) / 0.74} max={112}>
             {shout(title)}
           </Fit>
-          <p>
-            <b>{view.games.length > 0 ? `Game ${view.games.length + 1} of 3` : card.name}.</b>{' '}
-            {view.games.length > 0
-              ? soFar(board, view, me)
-              : choice
-                ? `${them} picks one for you.`
-                : view.offer
-                  ? 'The site gave you these three.'
-                  : card.rule}
+          <p style={air ? { paddingRight: air } : undefined}>
+            <b>{view.games.length > 0 ? `Game ${view.games.length + 1} of ${mostOf(view)}` : card.name}.</b>{' '}
+            {long
+              ? `${view.games.length > 0 ? '' : `${rule} `}${tally(board, view, me)}`
+              : view.games.length > 0
+                ? soFar(board, view, me)
+                : rule}
           </p>
         </header>
         <Choose board={board} view={view} side={me} chosen={chosen} choose={choose} />
@@ -1325,12 +1545,16 @@ function Result({
   const lost = other(won),
     last = list(view),
     way = last?.way ?? 'blood',
-    moves = view.outcome?.moved ?? [],
+    // the cup first, whatever else came with it
+    moves = [...(view.outcome?.moved ?? [])].sort((x, y) => +(y.what === 'cup') - +(x.what === 'cup')),
     up = view.outcome?.up,
     news = [
       ...moves.map((move) => ({
         say: movedSay(board, move),
-        from: move.from && move.from !== move.to ? board.people[move.from]?.name : undefined,
+        from:
+          move.what !== 'cup' && move.from && move.from !== move.to
+            ? board.people[move.from]?.name
+            : undefined,
       })),
       ...(up && view.outcome
         ? [{ say: `New rank: ${rankName(view.outcome.ranks[won])}`, from: undefined }]
@@ -1344,7 +1568,7 @@ function Result({
     <>
       <div className="dp-loud" style={{ left: loud.x, top: loud.y, width: loud.w, height: loud.h }}>
         <Loud
-          parts={headline(board, view)}
+          parts={said(board, view, won)}
           w={loud.w}
           h={loud.h - lines - (lines ? 8 : 0)}
           names={{ a: nameIn(board, view, 'a'), b: nameIn(board, view, 'b') }}
@@ -1385,11 +1609,25 @@ function Result({
         tilt={p.how.tilt}
         style={{ left: p.how.x, top: p.how.y }}
       >
-        {way === 'gaveup' ? 'WALKED OUT' : shout(WAYS[way])}
+        {view.won !== won
+          ? view.off?.why === 'late'
+            ? 'TOO LATE'
+            : view.off?.why === 'left'
+              ? 'GAVE UP'
+              : 'A HOST DECIDED'
+          : way !== 'gaveup'
+            ? shout(WAYS[way])
+            : view.cup
+              ? 'GAVE UP'
+              : 'WALKED OUT'}
       </Stamp>
     </>
   );
 }
+/** The headline of a duel. A final nobody had to play has nobody who won the duel, only somebody who won the cup. */
+const said = (board: DuelBoard, view: DuelView, won: DuelSide) =>
+  headline(board, view.won === won ? view : { ...view, won });
+
 /** The headline as big as its room lets it be, the two names in the colours of their corners. */
 function Loud({
   parts,
@@ -1491,6 +1729,127 @@ function OffStamp({ view, p, W, H }: { view: DuelView; p: Plan; W: number; H: nu
     >
       {view.off ? (OFF[view.off.why] ?? 'CALLED OFF') : 'CALLED OFF'}
     </Stamp>
+  );
+}
+
+/** A match that was decided without a game: who is out, and who is through. */
+function OffStamps({
+  view,
+  goes,
+  p,
+  W,
+  H,
+}: {
+  view: DuelView;
+  goes: DuelSide | null | undefined;
+  p: Plan;
+  W: number;
+  H: number;
+}) {
+  const why = view.off?.why ?? 'host',
+    w = Math.min(p.tall ? W * (goes ? 0.47 : 0.62) : W * 0.32, 440),
+    h = w * 0.25,
+    // on the chest of whom it is about, on a phone beside their face. For both of them it lies in the middle
+    at = (side: DuelSide | null): CSSProperties => {
+      const half = side && edges(p.half[side].quad),
+        x = !half
+          ? W / 2
+          : p.tall
+            ? W * (side === 'a' ? 0.74 : 0.26)
+            : clamp(half.x + half.w / 2, w * 0.56, W - w * 0.56),
+        y = half ? half.y + half.h * (p.tall ? 0.52 : 0.7) : p.tall ? p.half.a.name.y - h * 0.64 : H * 0.46;
+      return { left: x - w / 2, top: y - h / 2 };
+    };
+  if (!goes)
+    return (
+      <Stamp className="dp-how" w={w} h={h} tilt={-8} style={at(null)}>
+        {goes === undefined ? 'CALLED OFF' : (NOBODY[why] ?? 'NOBODY')}
+      </Stamp>
+    );
+  return (
+    <>
+      {why !== 'host' && (
+        <Stamp className="dp-how" w={w} h={h} tilt={goes === 'a' ? 7 : -8} style={at(other(goes))}>
+          {why === 'left' ? 'GAVE UP' : 'TOO LATE'}
+        </Stamp>
+      )}
+      <Stamp className="dp-how" w={w} h={h} tilt={goes === 'a' ? -6 : 5} tone="#0d0b0c" style={at(goes)}>
+        THROUGH
+      </Stamp>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ which match it is */
+
+/** Two strips in the corner: the round, and the tournament it belongs to. They lead back to the bracket. */
+function Round({
+  board,
+  view,
+  W,
+  most,
+  small,
+}: {
+  board: DuelBoard;
+  view: DuelView;
+  W: number;
+  /** As far as they may go into the wall. */
+  most: number;
+  /** On a phone, while somebody picks, there is room for one. */
+  small: boolean;
+}) {
+  useType();
+  const cup = view.cup;
+  if (!cup || !W) return null;
+  const { phone, top, h1, h2, low } = strips(W),
+    pad = phone ? 13 : 24,
+    line = (text: string, h: number, most: number) => {
+      const size = (h * 0.6) / 0.74;
+      return { text, size, w: Math.min(most - pad * 2, size / fit(document, text, 1, 1e4, 108, 108).size) };
+    },
+    round = line(shout(cup.name), h1, most),
+    name = line(shout(cupOf(view)), h2, most * 0.9),
+    wide = (w: number) => Math.round(w + pad * 2 + 14);
+  return (
+    <a
+      className="dp-round"
+      href={board.cups[cup.id] ? cupAt(cup.id) : DUEL_FRONT}
+      aria-label={`${cup.name}, ${cupOf(view)}. To the bracket`}
+      style={{ width: wide(Math.max(round.w, small ? 0 : name.w)) - 14, height: small ? top + h1 : low + h2 }}
+    >
+      {!small && (
+        <Pasted
+          className="dp-round-cup"
+          x={-14}
+          y={low}
+          w={wide(name.w)}
+          h={h2}
+          tone="paper"
+          seed={37}
+          tilt={0.7}
+          node={
+            <Fit w={name.w} size={name.size}>
+              {name.text}
+            </Fit>
+          }
+        />
+      )}
+      <Pasted
+        className="dp-round-name"
+        x={-14}
+        y={top}
+        w={wide(round.w)}
+        h={h1}
+        tone={isFinal(view) ? 'gold' : 'ink'}
+        seed={12}
+        tilt={-1.2}
+        node={
+          <Fit w={round.w} size={round.size}>
+            {round.text}
+          </Fit>
+        }
+      />
+    </a>
   );
 }
 
@@ -1657,6 +2016,8 @@ function Leave({
     }
   }, [asked]);
   const them = nameIn(board, view, other(me)),
+    // nobody calls off a match of a tournament: the other one goes through
+    quit = view.cup !== null,
     leave = (label: string) => (
       <button
         ref={yes}
@@ -1692,19 +2053,27 @@ function Leave({
           ask(true);
         }}
       >
-        {view.leaving === 'both' ? 'Call the duel off' : 'Leave the duel'}
+        {quit ? 'Give up' : view.leaving === 'both' ? 'Call the duel off' : 'Leave the duel'}
       </button>
     );
   return (
-    <div className="dp-leave" data-asks role="group" aria-label="Leave the duel">
+    <div className="dp-leave" data-asks role="group" aria-label={quit ? 'Give up' : 'Leave the duel'}>
       <p>
-        {view.leaving === 'lost'
-          ? `If you leave now, ${them} wins.`
-          : view.leaving === 'both'
-            ? `You can have played it by now, so ${them} has to want that too.`
-            : 'If you leave now, it is off and nobody wins.'}
+        {quit
+          ? `If you give up now, ${them} ${isFinal(view) ? 'wins the cup' : 'goes through'}${
+              isFinal(view)
+                ? ''
+                : spare(board, view)
+                  ? '. You still have your second life'
+                  : ' and you are out'
+            }.`
+          : view.leaving === 'lost'
+            ? `If you leave now, ${them} wins.`
+            : view.leaving === 'both'
+              ? `You can have played it by now, so ${them} has to want that too.`
+              : 'If you leave now, it is off and nobody wins.'}
       </p>
-      {leave(view.leaving === 'both' ? 'Call it off' : 'Leave')}
+      {leave(quit ? 'Give up' : view.leaving === 'both' ? 'Call it off' : 'Leave')}
       <button type="button" className="btn" onClick={() => ask(false)}>
         Stay
       </button>
@@ -1764,7 +2133,11 @@ function Counter({
     leave = me && (can('leave') || view.quits === me) && (
       <Leave board={board} view={view} me={me} busy={busy} push={push} />
     ),
-    until = view.until && <Left until={view.until} />;
+    until = view.until && <Left until={view.until} />,
+    { cup } = view,
+    final = isFinal(view),
+    // the clock has asked for a host: they never said who won, or the next game never began
+    silent = view.picks ? 'Nobody said in time who won.' : 'The next game never began.';
 
   if (act === 'spin') return <Talk big="What are you two going to play?" small="The wheel says it." />;
   if (act === 'turn' || act === 'cross')
@@ -1858,11 +2231,24 @@ function Counter({
                     : 'Nobody sees it yet'
             }
             small={
-              chosen
-                ? choice
-                  ? `${them} finds out when both have locked.`
-                  : `${them} sees it when both have locked.`
-                : `${spun}${view.locked[other(me)] ? 'Only you are missing. ' : ''}Tap a champion, then lock.`
+              cup ? (
+                <>
+                  {!chosen && spun}
+                  {chosen ? 'Lock it' : 'Tap a champion and lock'} within {until}, or{' '}
+                  {view.locked[other(me)]
+                    ? `${them} ${final ? 'wins the cup' : 'goes through'}`
+                    : 'you lose the match'}
+                  .
+                </>
+              ) : chosen ? (
+                choice ? (
+                  `${them} finds out when both have locked.`
+                ) : (
+                  `${them} sees it when both have locked.`
+                )
+              ) : (
+                `${spun}${view.locked[other(me)] ? 'Only you are missing. ' : ''}Tap a champion, then lock.`
+              )
             }
           >
             {chosen ? go(`Lock ${nameOf(chosen)}`, { do: 'lock', id, champ: chosen }, true) : null}
@@ -1878,6 +2264,7 @@ function Counter({
                 {view.mine &&
                   (choice ? `${them} has to play ${nameOf(view.mine)}. ` : `You have ${nameOf(view.mine)}. `)}
                 {until} left for them.
+                {cup && (final ? ' After that the cup is yours.' : ' After that you go through.')}
               </>
             }
           >
@@ -1890,7 +2277,7 @@ function Counter({
           small={
             <>
               {spun}
-              {until} left.
+              {until} left.{cup && ' Whoever has not locked by then loses the match.'}
             </>
           }
         >
@@ -1911,14 +2298,19 @@ function Counter({
             />
             <div className="dp-rule">
               <p>
-                <b>{RULE}</b> {HOW}
+                <b>{RULE}</b>{' '}
+                {cup && until ? (
+                  <>Make a custom game in League, one against one, and say within {until} who won.</>
+                ) : (
+                  HOW
+                )}
               </p>
               {leave}
             </div>
           </div>
         );
       return (
-        <Talk big="The duel is on" small={RULE}>
+        <Talk big={cup ? `${upper(roundIn(cup.name))} is on` : 'The duel is on'} small={RULE}>
           <WhoWins board={board} view={view} className="dp-calls" />
         </Talk>
       );
@@ -1931,7 +2323,8 @@ function Counter({
             small={
               mine ? (
                 <>
-                  Waiting for {whose(them)} yes. No answer in {until}, and a host decides.
+                  Waiting for {whose(them)} yes. No answer in {until}, and{' '}
+                  {cup ? 'it counts' : 'a host decides'}.
                 </>
               ) : (
                 'It counts in a moment.'
@@ -1948,7 +2341,11 @@ function Counter({
         return (
           <Talk
             big={`${claim(board, view, me)} Right?`}
-            small={<>No answer in {until}, and a host decides.</>}
+            small={
+              <>
+                No answer in {until}, and {cup ? 'it counts' : 'a host decides'}.
+              </>
+            }
           >
             {go('Yes', { do: 'answer', id, right: true }, true)}
             {go('No', { do: 'answer', id, right: false })}
@@ -1957,7 +2354,13 @@ function Counter({
       return (
         <Talk
           big={view.said ? claim(board, view, me) : 'The result is in'}
-          small={me ? 'It counts in a moment.' : 'It counts when both agree.'}
+          small={
+            me
+              ? 'It counts in a moment.'
+              : cup
+                ? 'It counts unless the other one says no.'
+                : 'It counts when both agree.'
+          }
         >
           {!me && <WhoWins board={board} view={view} className="dp-calls" />}
         </Talk>
@@ -1975,9 +2378,12 @@ function Counter({
                   : 'You two do not agree'
             }
             small={
-              view.again.includes(me)
-                ? 'You want to play it again. It needs both.'
-                : `${claim(board, view, me)} ${view.said?.by === me ? `${them} says no.` : 'You say no.'} Playing again needs both.`
+              <>
+                {view.again.includes(me)
+                  ? 'You want to play it again. It needs both.'
+                  : `${claim(board, view, me)} ${view.said?.by === me ? `${them} says no.` : 'You say no.'} Playing again needs both.`}
+                {cup && until && <> After {until} a host decides.</>}
+              </>
             }
           >
             {can('again') && go('Play it again', { do: 'again', id }, true)}
@@ -2010,8 +2416,14 @@ function Counter({
             />
             <div className="dp-rule">
               <p>
-                <b>You decide this one.</b> {claim(board, view, null)}{' '}
+                <b>You decide this one.</b> {cup && !view.said ? silent : claim(board, view, null)}{' '}
                 {view.said && `${nameIn(board, view, other(view.said.by))} says no.`}
+                {cup && until && (
+                  <>
+                    {' '}
+                    If no host does within {until}, nobody {final ? 'wins the cup' : 'goes through'}.
+                  </>
+                )}
               </p>
               <button
                 type="button"
@@ -2019,7 +2431,7 @@ function Counter({
                 disabled={busy}
                 onClick={(e) => push({ do: 'decide', id, won: null, way: 'blood' }, e.currentTarget)}
               >
-                Nobody won, call it off
+                {cup ? (final ? 'Nobody wins the cup' : 'Neither goes through') : 'Nobody won, call it off'}
               </button>
             </div>
           </div>
@@ -2027,14 +2439,31 @@ function Counter({
       return (
         <Talk
           big={
-            me && view.again.includes(other(me)) ? `${them} wants to play it again` : 'A host decides who won'
+            me && view.again.includes(other(me))
+              ? `${them} wants to play it again`
+              : cup
+                ? `A host decides who ${final ? 'wins the cup' : 'goes through'}`
+                : 'A host decides who won'
           }
           small={
-            me
-              ? view.again.includes(me)
-                ? `Or you play it again, as soon as ${them} wants that too.`
-                : `${claim(board, view, me)} ${view.said ? (view.said.by === me ? `${them} says no.` : 'You say no.') : ''}`
-              : `${A} and ${B} do not agree.`
+            <>
+              {me
+                ? view.again.includes(me)
+                  ? `Or you play it again, as soon as ${them} wants that too.`
+                  : cup && !view.said
+                    ? silent
+                    : `${claim(board, view, me)} ${view.said ? (view.said.by === me ? `${them} says no.` : 'You say no.') : ''}`
+                : cup && !view.said
+                  ? 'They did not settle it themselves.'
+                  : `${A} and ${B} do not agree.`}
+              {cup && until && (
+                <>
+                  {' '}
+                  No word in {until}, and{' '}
+                  {final ? 'nobody wins the cup' : `neither of ${me ? 'you' : 'them'} goes through`}.
+                </>
+              )}
+            </>
           }
         >
           {me && can('again') && go('Play it again', { do: 'again', id })}
@@ -2042,8 +2471,10 @@ function Counter({
         </Talk>
       );
     case 'done':
+      if (cup) return <MatchOver board={board} view={view} me={me} />;
       return <Ended board={board} view={view} me={me} go={go} />;
     default:
+      if (cup) return <MatchOver board={board} view={view} me={me} />;
       return (
         <Talk
           big={over(board, view) || 'This duel is off. Nobody won it.'}
@@ -2054,6 +2485,7 @@ function Counter({
       );
   }
 }
+const upper = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 /** What there is to say, and next to it what there is to press. */
 const Talk = ({ big, small, children }: { big: ReactNode; small?: ReactNode; children?: ReactNode }) => (
   <>
@@ -2081,6 +2513,73 @@ function Next({ board, view, me }: { board: DuelBoard; view: DuelView; me: DuelS
   );
 }
 
+/** What it was worth on the ladder. */
+function Points({ board, view, won }: { board: DuelBoard; view: DuelView; won: DuelSide }) {
+  const { outcome } = view;
+  if (!outcome) return null;
+  return (
+    <>
+      <ul className="dp-points">
+        {[won, other(won)].map((side) => (
+          <li key={side} className={side}>
+            <b>
+              {side === won ? '+' : '−'}
+              {outcome.change}
+            </b>
+            <span>
+              {nameIn(board, view, side)}
+              <i>{outcome.points[side]} points</i>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {outcome.part < 1 && (
+        <p className="dp-small">
+          {outcome.part === 0
+            ? 'No points for a third win over the same person on one day.'
+            : 'Half the points for a second win over the same person on one day.'}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** A match of a tournament is over: what comes next, what it was worth, and the way back to the bracket. */
+function MatchOver({ board, view, me }: { board: DuelBoard; view: DuelView; me: DuelSide | null }) {
+  const { big, small, go } = after(board, view, me),
+    // without a game it says first how that came
+    how = view.step === 'off' ? ending(board, view, me) : '',
+    cup = view.cup && board.cups[view.cup.id];
+  return (
+    <>
+      <div className="dp-say">
+        <p className="dp-big">{how || big || over(board, view)}</p>
+        {how
+          ? (big || small) && (
+              <p className="dp-small">{[big && `${big}.`, small].filter(Boolean).join(' ')}</p>
+            )
+          : small && <p className="dp-small">{small}</p>}
+        {view.won && (
+          <div className="dp-worth">
+            <Points board={board} view={view} won={view.won} />
+            <WhoWins board={board} view={view} />
+          </div>
+        )}
+      </div>
+      <div className="dp-do">
+        {go && (
+          <a className="btn gold" href={go.href}>
+            {go.say}
+          </a>
+        )}
+        <a className={cx('btn', !go && 'gold')} href={cup ? cupAt(cup.id) : DUEL_FRONT}>
+          {cup ? 'The bracket' : 'All duels'}
+        </a>
+      </div>
+    </>
+  );
+}
+
 function Ended({
   board,
   view,
@@ -2092,35 +2591,13 @@ function Ended({
   me: DuelSide | null;
   go: (label: string, body: DuelBody, gold?: boolean) => ReactNode;
 }) {
-  const { outcome, won } = view,
+  const { won } = view,
     back = Object.values(board.duels).find((duel) => duel.revenge === view.id);
   if (!won) return null;
   return (
     <>
       <div className="dp-say">
-        {outcome && (
-          <ul className="dp-points">
-            {[won, other(won)].map((side) => (
-              <li key={side} className={side}>
-                <b>
-                  {side === won ? '+' : '−'}
-                  {outcome.change}
-                </b>
-                <span>
-                  {nameIn(board, view, side)}
-                  <i>{outcome.points[side]} points</i>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {outcome && outcome.part < 1 && (
-          <p className="dp-small">
-            {outcome.part === 0
-              ? 'No points for a third win over the same person on one day.'
-              : 'Half the points for a second win over the same person on one day.'}
-          </p>
-        )}
+        <Points board={board} view={view} won={won} />
         <WhoWins board={board} view={view} />
       </div>
       <div className="dp-do">
@@ -2149,6 +2626,12 @@ function Ended({
 function title(board: DuelBoard, view: DuelView): string {
   const a = nameIn(board, view, 'a'),
     b = nameIn(board, view, 'b');
+  if (view.cup) {
+    const won = winnerOf(view);
+    if (view.step === 'off' && !won) return ending(board, view, sideOf(view, board.me));
+    if (won) return headlineText(board, { ...view, won }) || over(board, view);
+    return `${roundOf(view)}: ${a} against ${b}`;
+  }
   if (view.step === 'done') return headlineText(board, view) || over(board, view);
   if (view.step === 'off') return over(board, view) || `${a} against ${b}`;
   if (view.step !== 'called') return `${a} against ${b}${view.crown ? ', for the crown' : ''}`;
@@ -2160,7 +2643,14 @@ function tell(board: DuelBoard, view: DuelView): string {
   const a = nameIn(board, view, 'a'),
     b = nameIn(board, view, 'b');
   if (view.step === 'play' && view.picks)
-    return `Both have locked. ${a} plays ${nameOf(view.picks.a)}, ${b} plays ${nameOf(view.picks.b)}. The duel is on.`;
+    return `Both have locked. ${a} plays ${nameOf(view.picks.a)}, ${b} plays ${nameOf(view.picks.b)}. The ${view.cup ? 'match' : 'duel'} is on.`;
+  if (view.cup && (view.step === 'done' || view.step === 'off')) {
+    const me = sideOf(view, board.me),
+      { big, small } = after(board, view, me);
+    return [view.step === 'off' ? ending(board, view, me) : over(board, view), big && `${big}.`, small]
+      .filter(Boolean)
+      .join(' ');
+  }
   if (view.step === 'done') return `${over(board, view)} ${headlineText(board, view)}`;
   return standing(board, view);
 }
@@ -2177,6 +2667,7 @@ function Duel({ board, view }: { board: DuelBoard; view: DuelView }) {
     knock = useKnock<HTMLDivElement>([act, run], 185, 1, act === 'slam' && run),
     slow = useSlow(busy),
     pick = chosen?.no === view.games.length && view.does.includes('lock') ? chosen.champ : null,
+    picks = view.step === 'pick' && act === null && view.does.includes('lock'),
     choose = useCallback((champ: string) => set({ no: view.games.length, champ }), [view.games.length]);
 
   const push: Push = (body, from) =>
@@ -2204,8 +2695,9 @@ function Duel({ board, view }: { board: DuelBoard; view: DuelView }) {
     const t = setTimeout(
       () => {
         if (!heard()) return;
-        if (act === 'slam') once(`duel ${view.id} ${view.games.length} vs`, view.crown ? 'gold' : 'call');
-        else once(`duel ${view.id} end`, me && me !== view.won ? 'end' : 'win');
+        if (act === 'slam')
+          once(`duel ${view.id} ${view.games.length} vs`, view.crown || isFinal(view) ? 'gold' : 'call');
+        else once(`duel ${view.id} end`, me && me !== winnerOf(view) ? 'end' : 'win');
       },
       act === 'slam' ? 150 : 60,
     );
@@ -2236,9 +2728,23 @@ function Duel({ board, view }: { board: DuelBoard; view: DuelView }) {
         {act === 'spin' || act === 'turn' || act === 'cross' ? '' : tell(board, view)}
       </p>
       <div className="dp-first">
-        <a className="dp-back" href={DUEL_FRONT}>
-          All duels
-        </a>
+        {view.cup ? (
+          <Round
+            board={board}
+            view={view}
+            W={w}
+            most={
+              picks && h <= w * 0.95
+                ? (w - deskWide(w, view.offer !== null)) / 2 - 22
+                : w * (w < 620 ? 0.47 : 0.36)
+            }
+            small={picks && h > w * 0.95}
+          />
+        ) : (
+          <a className="dp-back" href={DUEL_FRONT}>
+            All duels
+          </a>
+        )}
         <div ref={ref} className="dp-stage">
           <div ref={knock} className="dp-knock">
             {w > 0 && h > 0 && (

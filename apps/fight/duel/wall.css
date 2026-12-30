@@ -727,6 +727,11 @@
   flex: none;
   max-width: 50%;
 }
+/* two of the cup winners, however many kings hang beside them */
+.dw-row.cups {
+  flex: none;
+  max-width: 36%;
+}
 .dw-row h3 {
   font: 800 24px / 1.1 Arc;
   white-space: nowrap;

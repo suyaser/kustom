@@ -22,6 +22,9 @@ import { Bake, dots, folds, type G, paper, sheet, specks, trace } from '../ui/pa
 import { go } from '../ui/shell';
 import { WhoWins } from './calls';
 import { CallOut, type CallOutProps, colour, endsOf, foesOf, Paper, put, standIn, tornOff } from './callout';
+import { CupFront, cupIsOn } from './cup-front';
+import { CupMark } from './cup-kit';
+import { CUP_FRONT, cupAt, cupName, roundIn } from './cup-words';
 import { CardArt, CardBack, champOf, crownSpot, Left, paintCrown, usePress } from './kit';
 import { Wall } from './wall';
 import { BY, CARDS, called, cardOf, duelAt, held, nameIn, other, over, sideOf, standing } from './words';
@@ -56,7 +59,9 @@ export function Front() {
     mine = board.me === null ? undefined : board.people[board.me],
     // nothing moves by itself while somebody plays
     still = round || open.some((view) => view.step === 'play' && sideOf(view, board.me)),
-    wait = board.waits.length > 0;
+    wait = board.waits.length > 0,
+    // while people sign up or play it hangs under the poster, else further down
+    cup = cupIsOn(board);
   return (
     <div
       className={cx('dk-wall du', still && 'still', over > 0 && 'has')}
@@ -76,7 +81,9 @@ export function Front() {
           <CallOut ask={ask} />
         </div>
       </div>
+      {cup && <CupFront board={board} />}
       <Now board={board} choose={choose} />
+      {!cup && <CupFront board={board} />}
       {!(mine && mine.won + mine.lost > 0) && <Goes board={board} />}
       <Wall board={board} />
     </div>
@@ -88,6 +95,9 @@ const viewsOf = (board: DuelBoard, ids: readonly string[]): DuelView[] =>
 /** The other one, for one of the two. */
 const against = (board: DuelBoard, view: DuelView): DuelSide => (sideOf(view, board.me) === 'a' ? 'b' : 'a');
 const paperOf = (side: DuelSide): Side => (side === 'a' ? 'blue' : 'red');
+/** " in the semi-final of Rift Cup 1", for a match of a tournament. */
+const inCup = ({ cup }: DuelView): string =>
+  cup ? ` in ${roundIn(cup.name)} of ${cupName({ no: cup.cup })}` : '';
 
 /* ------------------------------------------------------------------ what waits for you */
 
@@ -140,15 +150,15 @@ function wants(board: DuelBoard, view: DuelView): Wants {
     return {
       big: ['Pick your', 'champion'],
       say: view.locked[them]
-        ? `${name} has picked. You see both the moment you do.`
-        : `You against ${name}. Both pick in secret.`,
+        ? `${name} has picked${inCup(view)}. You see both the moment you do.`
+        : `You against ${name}${inCup(view)}. Both pick in secret.`,
       button: 'Pick a champion',
       side: them,
     };
   if (can('decide'))
     return {
       big: ['A host has', 'to decide'],
-      say: `${nameIn(board, view, 'a')} and ${nameIn(board, view, 'b')} do not agree on who won.`,
+      say: `${nameIn(board, view, 'a')} and ${nameIn(board, view, 'b')} do not agree on who won${inCup(view)}.`,
       button: 'Decide it',
       side: 'a',
     };
@@ -397,7 +407,36 @@ function Slip({ board, view, i }: { board: DuelBoard; view: DuelView; i: number 
 
 /* ------------------------------------------------------------------ what came to nothing */
 
+/** A match of a tournament that ended without a game, said to one of the two. */
+function without(board: DuelBoard, view: DuelView): string {
+  const me = sideOf(view, board.me),
+    them = nameIn(board, view, against(board, view)),
+    match = board.cups[view.cup?.id ?? '']?.matches.find((one) => one.no === view.cup?.no),
+    by = view.off?.by ?? null,
+    who = by === me ? 'You' : them;
+  // the whole tournament was called off
+  if (!match || match.how === null) return over(board, view);
+  const final = match.part === 'final',
+    on = !match.won
+      ? 'Neither of you goes through.'
+      : match.won === me
+        ? final
+          ? 'The cup is yours.'
+          : 'You go through.'
+        : final
+          ? `${them} has the cup.`
+          : `${them} goes through.`;
+  switch (view.off?.why) {
+    case 'late':
+      return by ? `${who} did not lock in time. ${on}` : `Neither you nor ${them} locked in time. ${on}`;
+    case 'left':
+      return by ? `${who} gave up. ${on}` : `You and ${them} both gave up. ${on}`;
+    default:
+      return `A host decided your match with ${them}. ${on}`;
+  }
+}
 function fizz(board: DuelBoard, view: DuelView): string {
+  if (view.cup) return without(board, view);
   const me = sideOf(view, board.me),
     by = view.off?.by ?? null,
     mine = by !== null && by === me,
@@ -429,9 +468,13 @@ function Fizzled({ board, choose }: { board: DuelBoard; choose: Choose }) {
         return (
           <li key={view.id}>
             <span>{fizz(board, view)}</span>
-            <button type="button" onClick={() => choose(them, false)}>
-              {them === null ? 'Call again' : 'Call them out again'}
-            </button>
+            {view.cup ? (
+              <a href={cupAt(view.cup.id)}>See the bracket</a>
+            ) : (
+              <button type="button" onClick={() => choose(them, false)}>
+                {them === null ? 'Call again' : 'Call them out again'}
+              </button>
+            )}
           </li>
         );
       })}
@@ -794,19 +837,29 @@ function Now({ board, choose }: { board: DuelBoard; choose: Choose }) {
         .sort((x, y) => worth(board, y) - worth(board, x) || y.since - x.since),
     [board],
   );
+  // up to sixteen matches of a tournament are on at once: a few of them hang here, the bracket has them all
+  const others = list.filter((view) => view.cup && !sideOf(view, board.me)),
+    rest = others.length > 5 ? others.slice(4) : [],
+    bills = list.filter((view) => !rest.includes(view)),
+    cup = rest[0]?.cup;
   // before the first duel ever there is nothing to say here, only how it goes
   if (!list.length && !board.news.length) return null;
   return (
     <section className="du-now" aria-label="Open and on right now">
       <h2 className="du-now-head">{list.length ? 'On right now' : 'Nobody is fighting'}</h2>
       {list.length ? (
-        <div className={cx('du-bills', `n${Math.min(6, list.length)}`)}>
-          {list.map((view, i) => (
+        <div className={cx('du-bills', `n${Math.min(6, bills.length)}`)}>
+          {bills.map((view, i) => (
             <Bill key={view.id} board={board} view={view} i={i} />
           ))}
         </div>
       ) : (
         <Invitation board={board} choose={choose} />
+      )}
+      {cup && (
+        <a className="btn du-rest" href={CUP_FRONT}>
+          {rest.length} more matches of {cupName({ no: cup.cup })}
+        </a>
       )}
     </section>
   );
@@ -860,7 +913,8 @@ function Bill({ board, view, i }: { board: DuelBoard; view: DuelView; i: number 
     names = [nameIn(board, view, 'a'), nameIn(board, view, 'b')] as const,
     both = `${names[0]} against ${view.b === null ? 'anybody' : names[1]}`,
     take = view.does.includes('accept') && view.b === null,
-    asked = askedOn(board, view);
+    asked = askedOn(board, view),
+    see = view.cup ? 'See the match' : 'See the duel';
   return (
     <article className={cx('du-bill', big && 'big')} style={{ '--t': `${TURN[i % 6]}deg` } as CSSProperties}>
       <h3 className="only-read">{both}</h3>
@@ -868,7 +922,7 @@ function Bill({ board, view, i }: { board: DuelBoard; view: DuelView; i: number 
       <a
         className="du-bill-pic"
         href={duelAt(view.id)}
-        {...(take ? { 'aria-label': `See the duel, ${both}` } : { tabIndex: -1, 'aria-hidden': true })}
+        {...(take ? { 'aria-label': `${see}, ${both}` } : { tabIndex: -1, 'aria-hidden': true })}
       >
         <span ref={ref} className="du-bill-box">
           {w > 0 && (
@@ -899,6 +953,12 @@ function Bill({ board, view, i }: { board: DuelBoard; view: DuelView; i: number 
         <p className="du-bill-card">
           {CARDS[view.plays ?? view.card].name}
           {view.crown && <b>For the crown</b>}
+          {view.cup && (
+            <b className="cup">
+              <CupMark size={20} />
+              {cupName({ no: view.cup.cup })}, {view.cup.name.toLowerCase()}
+            </b>
+          )}
         </p>
         <p className="du-bill-say">{stands(board, view)}</p>
         {take ? (
@@ -917,8 +977,8 @@ function Bill({ board, view, i }: { board: DuelBoard; view: DuelView; i: number 
             Take it
           </button>
         ) : (
-          <a className="du-bill-go" href={duelAt(view.id)} aria-label={`See the duel, ${both}`}>
-            See the duel
+          <a className="du-bill-go" href={duelAt(view.id)} aria-label={`${see}, ${both}`}>
+            {see}
           </a>
         )}
         {said && (
