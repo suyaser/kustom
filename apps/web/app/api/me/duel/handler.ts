@@ -4,7 +4,8 @@ import { loadDuelGroup } from '@/lib/duel/load';
 import { type DuelGroup, pressDuel } from '@/lib/duel/service';
 import type { DuelStore } from '@/lib/duel/store';
 import { supabaseDuelStore } from '@/lib/duel/supabaseStore';
-import { type TellOptions, tellCallOut } from '@/lib/duel/tell';
+import { type TellOptions, type TellPlace, tellCallOut } from '@/lib/duel/tell';
+import { tellCups } from '@/lib/duel/tellCup';
 import { noteWrite, withLiveSignal } from '@/lib/live/bump';
 import { DUEL_NOT_LINKED, NOT_IN_THIS_GROUP } from '@/lib/me/copy';
 import type { MeContext, MeRouteOptions } from '@/lib/me/route';
@@ -24,7 +25,7 @@ export interface DuelRouteOptions extends MeRouteOptions {
   /** Injection points for tests. The defaults are the group's tables and what the page knows about the group. */
   store?: (context: MeContext) => DuelStore;
   group?: (groupId: string) => Promise<DuelGroup>;
-  /** The same for the group's Discord channel, which hears of a call-out after the answer. */
+  /** The same for the group's Discord channel, which hears of a call-out and of a tournament after the answer. */
   tell?: TellOptions;
 }
 
@@ -50,17 +51,18 @@ async function handle(
   const store = options.store ? options.store(context) : supabaseDuelStore(client, groupId);
   const group = await (options.group ? options.group(groupId) : loadDuelGroup({ id: groupId }));
   const viewer = { me: player.puuid, host: isAtLeast(role, 'admin') };
+  const channel: TellPlace = { client, groupId, store, group, origin: siteOrigin(context.request) };
+  const due = () => tellCups(channel, options.tell);
   const pressed = await withLiveSignal(client, (live) =>
     noteWrite(
       live,
       groupId,
       'duel',
-      () => pressDuel(store, group, viewer, input),
+      () => pressDuel(store, group, viewer, input, { due }),
       ({ ok }) => ok,
     ),
   );
   if (!pressed.ok) return context.fail(pressed.status, pressed.error);
-  const origin = siteOrigin(context.request);
-  tellCallOut(input, pressed, { client, groupId, store, group, origin }, options.tell);
+  tellCallOut(input, pressed, channel, options.tell);
   return context.respond(duelResponseSchema, pressed, 'done');
 }

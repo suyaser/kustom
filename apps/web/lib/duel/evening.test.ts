@@ -92,6 +92,7 @@ describe('the evening without its duels', () => {
   it('counts them when their duel is not on right now: they can be the first two of ten', async () => {
     const said = { by: 'a', won: 'a', way: 'blood' } as const;
     const game: Duel['rounds'][number] = { lock: {} };
+    const cup = { id: 'a-cup', no: 1, needs: 2, ms: 30 * 60_000, k: 32 };
     const cases: [string, Duel, string][] = [
       ['a call-out nobody has answered', between(12, 13), 'filling'],
       [
@@ -112,6 +113,18 @@ describe('the evening without its duels', () => {
         between(12, 13, { name: 'pick', since }, { crown: true, rounds: [game, game] }),
         'idle',
       ],
+      [
+        'picking for a match of a tournament',
+        between(12, 13, { name: 'pick', since }, { cup, rounds: [game] }),
+        'filling',
+      ],
+      [
+        'between two games of a match',
+        between(12, 13, { name: 'pick', since }, { cup, rounds: [game, game] }),
+        'idle',
+      ],
+      ['on the poster of a match', between(12, 13, PLAY, { cup, rounds: [game] }), 'idle'],
+      ['done with a match', between(12, 13, done(1), { cup, rounds: [game] }), 'idle'],
     ];
     for (const [what, duel, kind] of cases) {
       expect([what, (await evening([theirs()], async () => [duel])).state.kind]).toEqual([what, kind]);

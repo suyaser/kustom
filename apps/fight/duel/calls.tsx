@@ -8,6 +8,7 @@ import { cx, useBox } from '../ui/kit';
 import { Bake, strip } from '../ui/paint';
 import { askWho } from '../ui/who';
 import { Stamp, usePress } from './kit';
+import { isFinal } from './match';
 import { called, nameIn, other } from './words';
 import './calls.css';
 
@@ -78,7 +79,9 @@ export function WhoWins({
     open = view.callsUntil !== null && serverNow() < view.callsUntil,
     mine = SIDES.find((side) => board.me !== null && view.calls[side].includes(board.me)) ?? null,
     any = view.calls.a.length + view.calls.b.length > 0,
-    need = open && !may && board.me === null ? missing() : null;
+    need = open && !may && board.me === null ? missing() : null,
+    // in a tournament it is about more than this one game
+    ask = !view.cup ? 'Who wins?' : isFinal(view) ? 'Who wins the cup?' : 'Who goes through?';
 
   if (view.won) return any ? <Called board={board} view={view} won={view.won} className={className} /> : null;
   if (view.off || (!may && !need && !any)) return null;
@@ -87,8 +90,8 @@ export function WhoWins({
     col = Math.floor((w - gap) / 2),
     h = w < 340 ? 52 : w < 560 ? 58 : 66;
   return (
-    <section className={cx('dk-calls', className)} aria-label="Who wins?">
-      <p className="dk-calls-ask">{open ? 'Who wins?' : 'What the others say'}</p>
+    <section className={cx('dk-calls', className)} aria-label={ask}>
+      <p className="dk-calls-ask">{open ? ask : 'What the others say'}</p>
       <div ref={ref} className="dk-calls-two" style={{ gap }}>
         {w > 0 &&
           SIDES.map((side) => {

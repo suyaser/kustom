@@ -1,0 +1,153 @@
+/* The Rift Cup in the small window: the sticker on a match, the prize between the two, and the line at the foot. Prefix cr-cup. */
+.cr-cup-tag {
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+  color: var(--ink);
+  rotate: -3deg;
+  pointer-events: none;
+}
+.cr-cup-tag .ck-cup {
+  z-index: 1;
+  margin-right: -20px;
+}
+.cr-cup-tag > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 12px 7px 26px;
+  background: var(--paper);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+.cr-cup-tag b {
+  font: 800 17px / 1 Arc;
+}
+.cr-cup-tag i {
+  font: 700 15px / 1 Arc;
+}
+/* another duel waits: its label has the upper corner */
+.cr-duel-has-more .cr-cup-tag,
+.cr-duel-has-more .cr-cup-side {
+  top: 56px !important;
+}
+/* on a result the label is as long as it likes to be, so the sticker goes down to the strips */
+.cr-duel-has-more-r .cr-cup-tag {
+  top: var(--low);
+}
+/* a low window has room for the cup alone */
+.cr-cup-low {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  z-index: 4;
+}
+.cr-duel-has-more-r .cr-cup-low {
+  display: none;
+}
+/* between the two on the poster */
+.cr-cup-score b {
+  z-index: 1;
+}
+.cr-cup-score em {
+  z-index: 1;
+  margin-top: -4px;
+  padding: 6px 10px 5px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 800 16px / 1 Arc;
+  white-space: nowrap;
+  rotate: -2deg;
+  text-align: center;
+}
+.cr-cup-score em span {
+  display: block;
+}
+.cr-cup-score em span + span {
+  margin-top: 3px;
+}
+.cr-cup-score b + em {
+  margin-top: 0;
+}
+.cr-cup-side {
+  right: 10px;
+  transform: none;
+}
+/* the cup itself, big: in front of the two secret cards, and beside whoever has won it */
+.cr-cup-big {
+  position: absolute;
+  z-index: 4;
+}
+.cr-cup-gold {
+  color: var(--gold);
+}
+/* how long there is to say yes or no, over the two buttons */
+.cr-cup-until {
+  padding: 14px 14px 0;
+}
+/* in the news it flies like the crown, but it turns around its foot and lands on it */
+.cr-news-crown.cr-news-cup {
+  transform-origin: 47.8% 93%;
+}
+/* the line */
+.cr-cup-line {
+  position: absolute;
+  left: 0;
+  z-index: 20;
+  color: var(--ink);
+}
+.cr-cup-line .cr-cup-stands {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.corner button.cr-cup-says {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  color: inherit;
+}
+.cr-cup-says .cm-lines {
+  gap: 3px;
+}
+/* what the server said when it did not take the press: over both lines */
+.cr-cup-says .cr-cup-no {
+  color: #a80021;
+  font: 700 15px / 17px Arc;
+  white-space: normal;
+}
+.corner button.cr-cup-do {
+  position: absolute;
+  right: 48px;
+  top: 5px;
+  height: 44px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 800 18px / 1 Arc;
+  text-align: center;
+  white-space: nowrap;
+}
+.corner button.cr-cup-do:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.cr-cup-do:active {
+  transform: translateY(2px);
+}
+.cr-cup-do[data-busy] {
+  opacity: 0.55;
+}
+.corner .cr-cup-line button.cr-cup-x {
+  width: 42px;
+  height: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-cup-line {
+    animation: cr-low 0.28s cubic-bezier(0.15, 0.8, 0.25, 1) backwards;
+  }
+}

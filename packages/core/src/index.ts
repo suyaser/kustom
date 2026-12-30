@@ -17,8 +17,9 @@
  * M18.2 the balancer (`balance`, `preGameOdds`) reads Kustom Ratings through `winProbability`;
  * the fold and the reads follow in the same switch deploy (M18.5, M18.6).
  *
- * `duel/` is the Rift Duel, the 1v1 mode on the site: the steps of one duel, and the crown, ladder,
- * titles and rivals worked out from all of them. It shares no number with the ratings above.
+ * `duel/` is the Rift Duel, the 1v1 mode on the site: the steps of one duel, the crown, ladder,
+ * titles and rivals worked out from all of them, and the tournaments made of them (`cup*.ts`). It
+ * shares no number with the ratings above.
  */
 
 export {
@@ -67,12 +68,38 @@ export {
   SETTLING_GAMES,
 } from './config';
 export {
+  actCup,
+  actCupDuel,
   actDuel,
   type CaughtGame,
   type CaughtSide,
+  CUP_GAMES,
+  CUP_LEAST,
+  CUP_MINUTES,
+  CUP_MOST,
+  CUP_NO,
+  CUP_ORDERS,
+  CUP_PLAY_MS,
+  type Cup,
+  type CupAction,
+  type CupActor,
+  type CupChampion,
+  type CupMatch,
+  type CupNo,
+  type CupRules,
+  type CupTell,
+  type CupView,
   callOut,
+  catchCupDuel,
   catchDuel,
   crownAgainFrom,
+  cupDuels,
+  cupId,
+  cupMatchName,
+  cupNumber,
+  cupOver,
+  cupTells,
+  cupView,
   DUEL_CARDS,
   DUEL_K,
   DUEL_K_RANGE,
@@ -88,6 +115,8 @@ export {
   type DuelBoardInput,
   type DuelCard,
   type DuelDo,
+  type DuelInCup,
+  type DuelMatch,
   type DuelNo,
   type DuelSide,
   type DuelView,
@@ -96,8 +125,15 @@ export {
   duelBoard,
   duelOver,
   duelSeason,
+  duelUntil,
+  openCup,
+  type PointsAt,
+  pointsAt,
   revengeOf,
+  settleCup,
+  settleCups,
   settleDuel,
+  toldCup,
 } from './duel/index';
 export {
   type CheckSeat,

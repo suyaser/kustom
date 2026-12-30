@@ -241,7 +241,9 @@
   gap: 0 16px;
   font: 700 18px / 1.3 Arc;
 }
-.du-fizz button {
+.du-fizz :is(button, a) {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   color: var(--gold);
   font-weight: 800;
@@ -322,6 +324,18 @@
   padding: 6px 9px 5px;
   background: var(--gold);
   font: 800 16px / 1 Arc;
+}
+/* a match of the tournament: as blue as its banner */
+.du-bill-card .cup {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px 4px 6px;
+  background: #1440e6;
+  color: #fff;
+}
+.du-rest {
+  margin-top: 34px;
 }
 .du-bill-say {
   font: 600 17px / 1.35 Arc;

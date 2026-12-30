@@ -57,6 +57,41 @@
   background: var(--ink);
 }
 
+/* which match of a tournament it is: two strips in the corner, and they lead back to the bracket */
+.dp-round {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  color: var(--ink);
+  text-decoration: none;
+}
+.dp-round .ft-pasted {
+  pointer-events: none;
+}
+.dp-round:hover .line {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.08em;
+}
+.dp-round:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: 3px;
+}
+/* the cup of the final: over the sheets and the cards, under every name */
+.dp-cup-art {
+  z-index: 2;
+  pointer-events: none;
+}
+.dp-cup-over {
+  z-index: 6;
+}
+.dp-cup-won {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+}
+
 /* the names */
 .dp-name {
   z-index: 3;
@@ -603,15 +638,17 @@
   white-space: nowrap;
 }
 .dp-ways > div {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
+/* "First blood" is not quite 5.5 times as wide as its letters are big: it keeps 8px of its paper free on both sides */
 .dp-way {
   position: relative;
   min-height: 60px;
   color: var(--ink);
-  font: 900 21px / 1 Any;
+  font: 900 min(21px, (100cqi - 76px) / 16.5) / 1 Any;
   font-stretch: 84%;
   white-space: nowrap;
 }
@@ -667,8 +704,12 @@
   font-style: normal;
   font-weight: 600;
 }
-.dp-say > .dk-calls {
+.dp-say > .dk-calls,
+.dp-worth > .dk-calls {
   margin-top: 10px;
+}
+.dp-worth:not(:empty) {
+  margin-top: 14px;
 }
 .dp-back-at {
   display: flex;
@@ -851,6 +892,10 @@
   }
   .dp:not(.still) .dp-vs.land {
     animation: dp-land 0.28s cubic-bezier(0.3, 0.7, 0.3, 1) 0.3s backwards;
+  }
+  /* it is thrown onto the wall with the headline */
+  .dp:not(.still) .dp-cup-won > .ck-cup {
+    animation: dp-land 0.34s cubic-bezier(0.3, 0.7, 0.3, 1) 0.12s backwards;
   }
   .dp:not(.still) .dp-plate.hit {
     animation: dp-hit 0.24s cubic-bezier(0.3, 0.7, 0.3, 1) 0.19s backwards;

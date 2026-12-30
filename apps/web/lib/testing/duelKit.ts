@@ -1,4 +1,4 @@
-import type { CaughtGame, CaughtSide, Duel, DuelView } from '@customs/core';
+import type { CaughtGame, CaughtSide, Cup, CupMatch, CupView, Duel, DuelView } from '@customs/core';
 import { duelRequestSchema } from '@customs/db/schemas';
 import { memoryDuelStore } from '../duel/memoryStore';
 import { type DuelGroup, duelBoardFor, pressDuel } from '../duel/service';
@@ -21,18 +21,34 @@ export const DUELLISTS: DuelGroup = {
   dayOf: (at) => new Date(at - 4 * HOUR).toISOString().slice(0, 10),
 };
 
+/** The same group with more people in it: `p1` to `p32`, and Hana, who is a host. */
+export const CROWD: DuelGroup = {
+  ...DUELLISTS,
+  members: Object.fromEntries(
+    [...Array.from({ length: 32 }, (_, n) => `p${n + 1}`), 'hana'].map((who) => [
+      who,
+      { name: who, signedIn: true },
+    ]),
+  ),
+};
+
+/** How a tournament is played when a test does not care: everybody picks freely, and the list is the bracket. */
+const CUP = { do: 'cup', lives: 1, card: 'classic', games: 'short', order: 'hand', minutes: 30 } as const;
+
 /** A body as the page sends it, through the schema of the route. */
 export const press = (body: object) => duelRequestSchema.parse({ groupId: DUEL_GROUP, ...body });
 
 export function duelTable({
   store = memoryDuelStore(),
   group = DUELLISTS,
+  rng = () => 0,
 }: {
   store?: DuelStore;
   group?: DuelGroup;
+  rng?: () => number;
 } = {}) {
   let now = T0;
-  const clock = { now: () => now, rng: () => 0 };
+  const clock = { now: () => now, rng };
   const as = (me: string) => ({ me, host: me === 'hana' });
 
   const presses = (me: string, body: object) => pressDuel(store, group, as(me), press(body), clock);
@@ -75,12 +91,81 @@ export function duelTable({
     wait(MINUTE);
     return id;
   };
-  return { store, clock, now: () => now, wait, presses, refused, does, board, view, onPoster, fight };
+
+  /** A tournament: the first of them opens it, and the others sign up. It starts by itself in an hour. */
+  const cupOf = async (people: readonly string[], more: object = {}): Promise<string> => {
+    const [first = '', ...others] = people;
+    const id = await does(first, { ...CUP, until: now + HOUR, ...more });
+    for (const who of others) await does(who, { do: 'join', id });
+    return id;
+  };
+  /** The same, and started. */
+  const cupOn = async (people: readonly string[], more: object = {}): Promise<string> => {
+    const id = await cupOf(people, more);
+    return does(people[0] ?? '', { do: 'start', id });
+  };
+  const cup = async (id: string, me: string | null = null): Promise<CupView> => {
+    const seen = (await board(me)).cups[id];
+    if (seen === undefined) throw new Error(`${me} does not see the tournament ${id}`);
+    return seen;
+  };
+  const match = async (id: string, no: number, me: string | null = null): Promise<CupMatch> => {
+    const seen = (await cup(id, me)).matches.find((one) => one.no === no);
+    if (seen === undefined) throw new Error(`there is no match ${no}`);
+    return seen;
+  };
+  /** The two of a match and its duel, once both are known. */
+  const pairOf = async (id: string, no: number): Promise<{ a: string; b: string; duel: string }> => {
+    const { who, duel } = await match(id, no);
+    if (who.a === null || who.b === null || duel === null)
+      throw new Error(`match ${no} has nobody in it yet`);
+    return { a: who.a, b: who.b, duel };
+  };
+  /** Both lock for the next game of a match. Answers the duel's id. */
+  const lockMatch = async (id: string, no: number): Promise<string> => {
+    const { a, b, duel } = await pairOf(id, no);
+    await does(a, { do: 'lock', id: duel, champ: 'C1' });
+    await does(b, { do: 'lock', id: duel, champ: 'C2' });
+    return duel;
+  };
+  /** A whole match, however many games it takes: the other one says every time that `winner` has won. */
+  const playMatch = async (id: string, no: number, winner: string): Promise<string> => {
+    const { a, b, duel } = await pairOf(id, no);
+    while ((await match(id, no)).at === null) {
+      await lockMatch(id, no);
+      await does(winner === a ? b : a, { do: 'say', id: duel, won: winner === a ? 'a' : 'b', way: 'blood' });
+      wait(MINUTE);
+    }
+    return duel;
+  };
+  return {
+    store,
+    clock,
+    now: () => now,
+    wait,
+    presses,
+    refused,
+    does,
+    board,
+    view,
+    onPoster,
+    fight,
+    cupOf,
+    cupOn,
+    cup,
+    match,
+    pairOf,
+    lockMatch,
+    playMatch,
+  };
 }
 
 /** Every duel as it is kept, for what no page shows. */
 export const keptIn = async (store: DuelStore): Promise<Duel[]> =>
   ((await store.read())?.duels ?? []).map(({ duel }) => duel);
+/** The same for the tournaments. */
+export const cupsIn = async (store: DuelStore): Promise<Cup[]> =>
+  ((await store.read())?.cups ?? []).map(({ cup }) => cup);
 
 /** The game of two people as the PC app caught it: the first one had first blood and stayed. */
 export function caught(

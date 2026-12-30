@@ -18,6 +18,7 @@ import { Nights, NightPage } from './pages/nights';
 import { Belt } from './pages/belt';
 import { Lanes } from './pages/lanes';
 import { Fearless } from './pages/fearless';
+import { CupPage } from './duel/cup';
 import { Front } from './duel/front';
 import { DuelPage } from './duel/page';
 import { Person } from './duel/person';
@@ -111,7 +112,16 @@ function App() {
   else if (tab === 'lanes') page = x === 'fearless' ? <Fearless /> : <Lanes at={x} />;
   else if (tab === 'belt') page = <Belt />;
   else if (tab === 'duel' && duel)
-    page = x === 'p' && y ? <Person who={un(y)} /> : x ? <DuelPage id={un(x)} /> : <Front />;
+    page =
+      x === 'p' && y ? (
+        <Person who={un(y)} />
+      ) : x === 'cup' ? (
+        <CupPage id={y ? un(y) : undefined} />
+      ) : x ? (
+        <DuelPage id={un(x)} />
+      ) : (
+        <Front />
+      );
   else if (tab === 'you') page = <You />;
   else if (tab === 'hello') {
     at = 'you';

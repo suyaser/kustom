@@ -1,0 +1,12 @@
+/* The paper cup: in its own box, or in a line of text. */
+.ck-cup {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.ck-mark {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.16em;
+  overflow: visible;
+}

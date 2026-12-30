@@ -1,8 +1,8 @@
-import { callOut, type Duel } from '@customs/core';
+import { type Cup, callOut, type Duel, openCup } from '@customs/core';
 import type { Database } from '@customs/db';
 import { createClient } from '@supabase/supabase-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DUEL_GROUP, T0 } from '../testing/duelKit';
+import { DUEL_GROUP, HOUR, T0 } from '../testing/duelKit';
 import { supabaseDuelStore } from './supabaseStore';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -20,7 +20,24 @@ function called(n: number, more: Partial<Parameters<typeof callOut>[0]> = {}): D
   if (!got.ok) throw new Error(got.why);
   return got.duel;
 }
-const row = (duel: Duel, rev = 0) => ({ id: duel.id, rev, state: duel });
+/** A tournament of Ann's that nobody else has signed up for yet. */
+function opened(n: number): Cup {
+  const got = openCup({
+    id: uuid(n),
+    no: 1,
+    by: 'ann',
+    now: T0,
+    until: T0 + HOUR,
+    rules: { lives: 1, card: 'classic', games: 'normal', order: 'draw', minutes: 30 },
+    dice: 7,
+    champs: ['C0', 'C1'],
+    k: 32,
+    owns: ['C1'],
+  });
+  if (!got.ok) throw new Error(got.why);
+  return got.cup;
+}
+const row = (state: Duel | Cup, rev = 0) => ({ id: state.id, rev, state });
 
 interface Asked {
   /** `GET duels` */
@@ -79,7 +96,7 @@ describe('reading', () => {
   });
 
   it('has the usual K while the group has no rules of its own', async () => {
-    expect(await storeOver(() => undefined).store.read()).toEqual({ duels: [], k: 32 });
+    expect(await storeOver(() => undefined).store.read()).toEqual({ duels: [], cups: [], k: 32 });
   });
 
   it.each([
@@ -109,6 +126,44 @@ describe('reading', () => {
     const kept = await storeOver(on('GET duels', [200, rows])).store.read();
     expect(kept?.duels.map(({ duel }) => duel.id)).toEqual([uuid(1), uuid(3)]);
     expect(errors).toHaveBeenCalledWith(expect.stringContaining(newer.id), expect.anything());
+  });
+
+  it('knows the tournaments from the duels they share the table with', async () => {
+    const rows = [row(called(1)), row(opened(2), 5), row(called(3), 1), row(opened(4))];
+    expect(await storeOver(on('GET duels', [200, rows])).store.read()).toEqual({
+      duels: [
+        { duel: called(1), rev: 0 },
+        { duel: called(3), rev: 1 },
+      ],
+      cups: [
+        { cup: opened(2), rev: 5 },
+        { cup: opened(4), rev: 0 },
+      ],
+      k: 32,
+    });
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('leaves out a tournament it cannot read, and nobody loses their duel over it', async () => {
+    const strange = [
+      { ...opened(2), step: { name: 'party', since: T0 } },
+      { ...opened(3), rules: { ...opened(3).rules, games: 'endless' } },
+      { ...opened(4), duels: { 1: { ...called(5), step: { name: 'thumbwar', since: T0 } } } },
+      { kind: 'cup' },
+      { kind: 'league' },
+      null,
+    ];
+    const rows = [
+      row(called(1)),
+      ...strange.map((state, n) => ({ id: uuid(20 + n), rev: 0, state })),
+      row(opened(9)),
+    ];
+    const kept = await storeOver(on('GET duels', [200, rows])).store.read();
+    expect(kept?.duels.map(({ duel }) => duel.id)).toEqual([uuid(1)]);
+    expect(kept?.cups.map(({ cup }) => cup.id)).toEqual([uuid(9)]);
+    for (const [n] of strange.entries()) {
+      expect(errors).toHaveBeenCalledWith(expect.stringContaining(uuid(20 + n)), expect.anything());
+    }
   });
 });
 
@@ -162,6 +217,48 @@ describe('writing', () => {
     await expect(storeOver(on('POST duels', same)).store.add(called(7))).rejects.toThrow('duels_pkey');
     await expect(storeOver(on('GET players', [200, []])).store.add(called(7))).rejects.toThrow(
       'no player row',
+    );
+  });
+
+  it('has a whole tournament in one row that is in the way of no duel', async () => {
+    const { store, asked } = storeOver(on('POST duels', [201, null]));
+    const cup = opened(7);
+    expect(await store.addCup(cup)).toBe('written');
+    // Neither open nor for the crown: that is what the three unique indexes go by.
+    expect(asked.at(-1)?.body).toEqual({
+      id: cup.id,
+      group_id: DUEL_GROUP,
+      open: false,
+      crown: false,
+      caller_id: uuid(901),
+      opponent_id: null,
+      state: cup,
+    });
+  });
+
+  it('writes a tournament over the version it read, and nothing else of the row', async () => {
+    const { store, asked } = storeOver(on('PATCH duels', [200, [{ id: uuid(7) }]]));
+    const cup: Cup = { ...opened(7), told: ['open'] };
+    expect(await store.saveCup(cup, 3)).toBe('written');
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.query).toMatchObject({ id: `eq.${cup.id}`, group_id: `eq.${DUEL_GROUP}`, rev: 'eq.3' });
+    expect(asked[0]?.body).toEqual({ state: cup, rev: 4 });
+    expect(await storeOver(() => undefined).store.saveCup(cup, 3)).toBe('lost');
+  });
+
+  it('knows that somebody else has opened that tournament, and that anything else is a failure', async () => {
+    const taken = (index: string): Answer => [
+      409,
+      { code: '23505', message: `duplicate key value violates unique constraint "${index}"` },
+    ];
+    const adding = (what: string, answer: Answer) => storeOver(on(what, answer)).store.addCup(opened(7));
+    expect(await adding('POST duels', taken('duels_pkey'))).toBe('lost');
+    await expect(adding('POST duels', taken('duels_one_open_pair_idx'))).rejects.toThrow('one_open_pair');
+    await expect(adding('GET players', [200, []])).rejects.toThrow('no player row');
+    const down: Answer = [500, { code: 'XX000', message: 'database down' }];
+    await expect(adding('POST duels', down)).rejects.toThrow('database down');
+    await expect(storeOver(on('PATCH duels', down)).store.saveCup(opened(7), 0)).rejects.toThrow(
+      'database down',
     );
   });
 

@@ -1,0 +1,757 @@
+/* The page of a tournament. Everything printed is painted once; only transform, translate and opacity move. */
+.cu {
+  overflow: hidden;
+  overflow: clip;
+  padding: 0 36px 90px;
+}
+.cu :where(a:not(.btn)) {
+  color: inherit;
+}
+.cu a.btn {
+  text-decoration: none;
+}
+.cu :is(a, button, summary, .kb-scroll):focus-visible {
+  outline: 4px solid var(--gold);
+  outline-offset: 3px;
+}
+.cu .dl-paper :is(a, button, summary):focus-visible,
+.cu .btn.gold:focus-visible {
+  outline-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.cu button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.cu-back {
+  display: flex;
+  gap: 26px;
+  padding: 10px 0 0;
+}
+.cu-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font: 800 16px / 1 Arc;
+  text-underline-offset: 4px;
+}
+.cu-h {
+  position: relative;
+  font: 900 46px / 0.95 Any;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.cu-quiet {
+  min-height: 44px;
+  padding: 0 2px;
+  color: inherit;
+  font: 800 16px / 1.2 Arc;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cu-quiet:hover {
+  text-decoration-thickness: 3px;
+}
+.cu-said {
+  padding: 10px 14px;
+  background: var(--r3);
+  color: #fff;
+  font: 700 16px / 1.35 Arc;
+}
+
+/* what stands on a paper can be read before the paper is painted: on a slow computer that takes a while */
+:is(.cu-mine, .cu-band, .cu-sheet, .cu-won-say)::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  background: #f3f0e9;
+}
+.cu-mine.hot::before {
+  background: #f2bb2c;
+}
+
+/* the title: one line, or the cup stands between its two halves */
+.cu-title {
+  position: relative;
+  z-index: 1;
+  color: var(--paper);
+  font: inherit;
+}
+.cu-title.halves {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.cu-title.halves > :last-child {
+  text-align: right;
+  justify-content: flex-end;
+}
+
+/* ---- people sign up ---- */
+.cu.open .cu-back {
+  position: absolute;
+  z-index: 6;
+}
+.cu-open {
+  position: relative;
+  margin: 0 -36px;
+}
+.cu-poster {
+  position: relative;
+  padding: 58px 36px 0;
+}
+.cu-cup {
+  position: absolute;
+  z-index: 2;
+}
+.cu-stand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+}
+.cu-crowd {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cu-crowd li {
+  position: absolute;
+}
+.cu-name {
+  position: absolute;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 3px 8px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.cu-name.me {
+  background: var(--gold);
+}
+.cu-name.you {
+  background: var(--ink);
+  color: var(--gold);
+}
+.cu-band {
+  position: relative;
+  z-index: 4;
+  width: min(1120px, calc(100% - 72px));
+  margin: -40px auto 0;
+  color: var(--ink);
+}
+.cu-band > .dl-paper-in {
+  display: grid;
+  grid-template: "when do" auto "rules rules" auto / minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 30px 48px;
+  padding: 32px 42px 36px;
+}
+.cu-when {
+  grid-area: when;
+  display: grid;
+  gap: 8px;
+}
+.cu-when p {
+  font: 700 18px / 1.3 Arc;
+}
+.cu-when > .line + p {
+  margin-top: 6px;
+  font-weight: 800;
+}
+.cu-do {
+  grid-area: do;
+  display: grid;
+  gap: 14px;
+}
+.btn.gold.cu-in {
+  min-height: 84px;
+  padding: 0 34px;
+  font: 900 44px / 1 Any;
+  text-transform: uppercase;
+}
+.cu .btn.gold.cu-in:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--gold);
+}
+.cu-isin {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.cu-rules {
+  grid-area: rules;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 22px 34px;
+  margin: 0;
+  padding-top: 24px;
+  border-top: 5px solid var(--ink);
+}
+.cu-rules > div {
+  grid-column: span 2;
+}
+.cu-rules > div:nth-child(n + 4) {
+  grid-column: span 3;
+}
+.cu-rules dt {
+  margin-bottom: 5px;
+  font: 400 20px / 1.2 Box;
+}
+.cu-rules dd {
+  margin: 0;
+  font: 500 17px / 1.4 Arc;
+  text-wrap: pretty;
+}
+.cu-rules b {
+  font-weight: 800;
+}
+.cu-more {
+  margin: 26px 36px 0;
+  font: 700 16px / 1.3 Arc;
+}
+.cu-more ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.cu-more li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- for whoever runs it ---- */
+.cu-run {
+  position: relative;
+  margin-top: 60px;
+}
+.cu-sheet {
+  position: relative;
+  max-width: 940px;
+  color: var(--ink);
+}
+.cu-sheet > .dl-paper-in,
+.cu-sheet details[open] {
+  display: grid;
+  gap: 20px;
+}
+.cu-sheet > .dl-paper-in {
+  padding: 32px 36px 34px;
+}
+.cu-sheet h2 {
+  font: 900 34px / 1 Any;
+  text-transform: uppercase;
+}
+.cu-sheet h3 {
+  margin-top: 16px;
+  font: 400 21px / 1.2 Box;
+}
+.cu-sheet p {
+  max-width: 62ch;
+  font: 500 17px / 1.4 Arc;
+}
+.cu-sheet .cu-said {
+  font-weight: 700;
+}
+.cu-sheet summary {
+  display: grid;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.cu-sheet summary::-webkit-details-marker {
+  display: none;
+}
+.cu-sheet summary span {
+  font: 700 16px / 1.35 Arc;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cu-list,
+.cu-matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cu-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 0 40px;
+}
+.cu-list.hand {
+  grid-template-columns: minmax(0, 620px);
+}
+.cu-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-bottom: 2px solid rgba(13, 11, 12, 0.16);
+}
+.cu-list li > b {
+  width: 34px;
+  font: 900 26px / 1 Any;
+  text-align: right;
+}
+.cu-list-name {
+  flex: 1;
+  min-width: 110px;
+  font: 800 18px / 1.2 Arc;
+  overflow-wrap: anywhere;
+}
+.cu-list-name i {
+  display: block;
+  margin-top: 3px;
+  font: 500 15px / 1.3 Arc;
+}
+.cu-list-move {
+  display: flex;
+  gap: 4px;
+}
+.cu-list-move button,
+.cu-puts button {
+  min-width: 58px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 16px / 1.1 Arc;
+}
+.cu-list-move button:hover:not(:disabled),
+.cu-puts button:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+.cu-matches li {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0 18px;
+}
+.cu-matches li + li {
+  border-top: 2px solid rgba(13, 11, 12, 0.16);
+}
+.cu-matches p b {
+  font-weight: 800;
+}
+.cu-puts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cu-sure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cu-sure p {
+  flex-basis: 100%;
+  font: 700 17px / 1.4 Arc;
+}
+.cu-list .cu-sure {
+  flex-basis: 100%;
+}
+.cu-run-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 30px;
+}
+.cu-giveup {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 40px;
+}
+
+/* ---- it is on ---- */
+.cu-on {
+  position: relative;
+  padding-top: 12px;
+}
+.cu-mine {
+  position: relative;
+  z-index: 5;
+  width: fit-content;
+  max-width: 470px;
+  margin-top: 20px;
+  color: var(--ink);
+}
+.cu-mine > .dl-paper-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 16px 20px 17px;
+}
+.cu-mine p {
+  font: 800 20px / 1.25 Arc;
+  text-wrap: balance;
+}
+.cu-mine span {
+  font: 700 16px / 1.25 Arc;
+}
+.cu-way {
+  position: relative;
+  z-index: 5;
+  max-width: 58ch;
+  min-height: 48px;
+  margin: 18px 0 26px;
+  color: var(--paper);
+  font: 700 17px / 1.4 Arc;
+  text-wrap: balance;
+}
+/* beside the sentence, on the other side of the cup */
+.cu-on:not(.slim):not(.two) .cu-way {
+  position: absolute;
+  right: 0;
+  top: calc(var(--line) + 34px);
+  max-width: 420px;
+  min-height: 0;
+  margin: 0;
+  text-align: right;
+}
+.cu-on:not(.slim):not(.two) .cu-mine {
+  min-height: 78px;
+  margin-bottom: 36px;
+}
+.cu-on.two.roomy .cu-way {
+  position: absolute;
+  right: 0;
+  top: 18px;
+  width: 25%;
+  margin: 0;
+  text-align: right;
+}
+.cu-on.two.roomy .cu-mine {
+  margin-bottom: 40px;
+}
+.cu-told {
+  position: sticky;
+  z-index: 8;
+  bottom: 22px;
+  height: 0;
+}
+.cu-told span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  max-width: 74ch;
+  padding: 14px 18px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 17px / 1.4 Arc;
+}
+
+/* ---- it is over ---- */
+.cu-over {
+  padding-top: 34px;
+}
+.cu-over .cu-h {
+  margin-top: 76px;
+}
+.cu-won {
+  position: relative;
+}
+.cu-won-pic {
+  position: relative;
+}
+.cu-won-cup {
+  position: absolute;
+}
+.cu-won-name {
+  position: absolute;
+  left: 34px;
+  bottom: 44px;
+  display: grid;
+  gap: 16px;
+  color: var(--gold);
+  font: inherit;
+}
+.cu-won-name > :last-child {
+  color: var(--paper);
+}
+.cu-won-say {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  max-width: 640px;
+  margin: -14px 0 0 34px;
+  color: var(--ink);
+}
+.cu-won-say > .dl-paper-in {
+  display: grid;
+  gap: 8px;
+  padding: 18px 24px 18px;
+}
+.cu-won-say p {
+  font: 600 18px / 1.4 Arc;
+  text-wrap: pretty;
+}
+.cu-won-say b {
+  font-weight: 800;
+}
+.cu-won-say a {
+  font: 800 16px / 1.3 Arc;
+  text-underline-offset: 4px;
+}
+.cu-next {
+  position: absolute;
+  right: 26px;
+  bottom: 40px;
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cu-next.under {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  justify-content: flex-start;
+  gap: 14px;
+  margin-top: 52px;
+}
+.cu-next li {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--paper);
+}
+.cu-next li:nth-child(odd) .cu-snap {
+  rotate: 2.4deg;
+}
+.cu-next li:nth-child(even) .cu-snap {
+  rotate: -2.8deg;
+}
+.cu-snap {
+  position: relative;
+  display: block;
+}
+.cu-snap-name {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 42px;
+  text-align: center;
+}
+.cu-snap-say {
+  font: 700 16px / 1 Arc;
+}
+.cu-another {
+  position: relative;
+  margin-top: 90px;
+  scroll-margin-top: 80px;
+}
+.cu-before {
+  position: relative;
+  margin-top: 84px;
+}
+.cu-before ol {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+}
+.cu-before li > * {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 88px;
+  padding: 10px 0;
+  text-decoration: none;
+}
+.cu-before li b {
+  width: 1.3em;
+  color: var(--gold);
+  font: 900 72px / 0.8 Any;
+}
+.cu-before-name {
+  font: 900 40px / 1 Any;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.cu-before a:hover .cu-before-name {
+  text-decoration: underline;
+  text-decoration-thickness: 4px;
+}
+.cu-before li span:last-child {
+  font: 700 16px / 1.3 Arc;
+}
+
+/* ---- off, or none ---- */
+.cu-off {
+  padding-top: 18px;
+}
+.cu-off-mid {
+  display: flex;
+  align-items: center;
+  gap: 60px;
+  margin-top: 10px;
+}
+/* it lies on its side */
+.cu-off-cup {
+  flex: none;
+  rotate: -64deg;
+}
+.cu-off-mid .cu-mine {
+  min-height: 0;
+  margin: 0;
+}
+.cu-off-mid .cu-mine > .dl-paper-in {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 22px 26px 22px;
+}
+.cu-off-mid .dk-box {
+  margin-bottom: 8px;
+}
+.cu-off .cu-h {
+  margin-top: 60px;
+}
+.cu-none {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  max-width: 760px;
+  padding: 60px 0 40px;
+}
+.cu-none h1 {
+  font: 900 64px / 0.95 Any;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.cu-none p {
+  max-width: 56ch;
+  font: 700 18px / 1.45 Arc;
+}
+
+@media (max-width: 860px) {
+  .cu {
+    padding: 0 16px 70px;
+  }
+  .cu-open {
+    margin: 0 -16px;
+  }
+  .cu-more {
+    margin: 26px 16px 0;
+  }
+  .cu-band {
+    width: calc(100% - 24px);
+    margin-top: -30px;
+  }
+  .cu-band > .dl-paper-in {
+    grid-template: "when" auto "do" auto "rules" auto / minmax(0, 1fr);
+    gap: 14px;
+    padding: 20px 20px 24px;
+  }
+  .btn.gold.cu-in {
+    width: 100%;
+  }
+  .btn.gold.cu-in.long {
+    padding: 0 12px;
+    font-size: clamp(24px, 7.6vw, 44px);
+  }
+  .cu-rules {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 10px;
+  }
+  .cu-rules > div:nth-child(n) {
+    grid-column: auto;
+  }
+  .cu-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cu-sheet > .dl-paper-in {
+    padding: 26px 18px 26px;
+  }
+  .cu-name {
+    padding: 3px 5px;
+  }
+  .cu-mine {
+    max-width: none;
+    margin-top: 20px;
+    margin-bottom: 26px;
+  }
+  .cu-way {
+    margin: 16px 0 20px;
+  }
+  .cu-told {
+    bottom: 72px;
+  }
+  .cu-told span {
+    left: -8px;
+    right: -8px;
+    padding: 12px 14px;
+  }
+  .cu-h {
+    font-size: 36px;
+  }
+  .cu-won-name {
+    left: 14px;
+    bottom: 36px;
+    gap: 11px;
+  }
+  .cu-won-say {
+    margin-left: 0;
+  }
+  .cu-before li > * {
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+  .cu-before li b {
+    font-size: 52px;
+  }
+  .cu-before-name {
+    flex: 1;
+    font-size: 26px;
+  }
+  .cu-before li span:last-child {
+    flex-basis: 100%;
+  }
+  .cu-off-mid {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .cu-none h1 {
+    font-size: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .cu-poster {
+    padding: 48px 16px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cu:not(.still) .cu-isin .land {
+    animation: cu-land 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+}
+@keyframes cu-land {
+  0% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.96);
+    opacity: 1;
+  }
+}

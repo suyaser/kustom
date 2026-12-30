@@ -1,3 +1,5 @@
+import type { DuelInCup } from './cup-model';
+
 /**
  * The Rift Duel: one member of a group against another, arranged on the site and played in a normal custom game.
  *
@@ -91,6 +93,8 @@ export interface Duel {
   king?: DuelSide;
   /** The duel it is the revenge for. */
   revenge?: string;
+  /** It is a match of a tournament (`cup-model.ts`). Those begin with the pick: both have said yes by signing up. */
+  cup?: DuelInCup;
   /** When it was called. */
   at: number;
   rounds: DuelRound[];
@@ -154,12 +158,15 @@ export const duelOther = (side: DuelSide): DuelSide => (side === 'a' ? 'b' : 'a'
 /** Which of the two somebody is, or `null` for everybody else. */
 export const duelSideOf = (duel: Duel, who: string | null): DuelSide | null =>
   who === null ? null : duel.a === who ? 'a' : duel.b === who ? 'b' : null;
-export const duelWins = (duel: Duel): Record<DuelSide, number> => ({
-  a: duel.rounds.filter((round) => round.result?.won === 'a').length,
-  b: duel.rounds.filter((round) => round.result?.won === 'b').length,
-});
+/** Games won. Whoever comes unbeaten into the final of a tournament with two lives has one from the start. */
+export const duelWins = (duel: Duel): Record<DuelSide, number> => {
+  const of = (side: DuelSide) =>
+    duel.rounds.filter((round) => round.result?.won === side).length + (duel.cup?.lead === side ? 1 : 0);
+  return { a: of('a'), b: of('b') };
+};
 /** Games somebody has to win. */
-export const duelNeeds = (duel: Pick<Duel, 'crown'>): number => (duel.crown ? 2 : 1);
+export const duelNeeds = (duel: Pick<Duel, 'crown' | 'cup'>): number =>
+  duel.cup?.needs ?? (duel.crown ? 2 : 1);
 export const duelOver = (duel: Duel): boolean => duel.step.name === 'done' || duel.step.name === 'off';
 
 /** The champion each of them plays. `undefined` until the one who decides about it has locked. */

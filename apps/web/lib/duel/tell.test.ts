@@ -154,6 +154,12 @@ describe('what is not posted', () => {
     expect(toldOf(duels, { 'old-bob': 'bob' })).toEqual(['first']);
   });
 
+  it("a match of a tournament, which is nobody's call-out and in the way of none", () => {
+    const cup = { id: 'cup-1', no: 1, needs: 1, ms: 30 * MINUTE, k: 32 };
+    const matches = Array.from({ length: 6 }, (_, n) => called(`match ${n}`, n, { cup }));
+    expect(toldOf([...matches, called('called out', 7)])).toEqual(['called out']);
+  });
+
   it('a duel that is not there', () => {
     expect(isTold([], 'nothing')).toBe(false);
   });

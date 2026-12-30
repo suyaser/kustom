@@ -9,6 +9,10 @@ import {
   duelUntil,
   settleDuel,
 } from './act';
+import { cupDuels, cupOver, settleCups } from './cup';
+import { CUP_FIX_MS, type Cup, type CupChampion, type CupView } from './cup-model';
+import { cupMatchName, cupPlan } from './cup-plan';
+import { cupChampions, cupView, withCupNews } from './cup-view';
 import {
   DUEL_ANSWER_MS,
   DUEL_REVENGE_MS,
@@ -86,6 +90,14 @@ export interface DuelBoard {
   /** Everybody who can be called out or is named here, by puuid. */
   people: Record<string, DuelFighter>;
   pairs: DuelRivals[];
+  /** The tournament that takes sign-ups or is on, else the newest one somebody has won. `null`: there has been none. */
+  cup: string | null;
+  /** That one and the last few, by id. */
+  cups: Record<string, CupView>;
+  /** Every tournament somebody has won, newest first. The first of them has the cup now. */
+  champions: CupChampion[];
+  /** `me` can open one now. */
+  canCup: boolean;
 }
 
 export type DuelPress = DuelDo | 'revenge';
@@ -135,6 +147,20 @@ export interface DuelView {
   off: { why: DuelOff; by: DuelSide | null } | null;
   won: DuelSide | null;
   outcome: DuelOutcome | null;
+  /** The match of a tournament it is. `null`: an ordinary duel. */
+  cup: DuelMatch | null;
+}
+export interface DuelMatch {
+  id: string;
+  /** The number of the match, and the one of the tournament. */
+  no: number;
+  cup: number;
+  /** "Semi-final" */
+  name: string;
+  /** Games somebody has to win. */
+  needs: number;
+  /** Who began it one game up. */
+  lead: DuelSide | null;
 }
 export interface DuelGame {
   won: DuelSide;
@@ -163,6 +189,8 @@ export interface DuelFighter extends DuelRecord {
   titles: DuelTitleId[];
   /** How often they have been the king. */
   crowns: number;
+  /** Tournaments they have won. */
+  cups: number;
   calls: DuelCaller | null;
 }
 export interface DuelRivals {
@@ -178,6 +206,8 @@ export interface DuelViewer {
 }
 export interface DuelBoardInput extends DuelWorld {
   duels: readonly Duel[];
+  /** The tournaments, with their matches in them. */
+  cups?: readonly Cup[];
   now: number;
   viewer: DuelViewer;
   dayOf: (at: number) => string;
@@ -189,6 +219,8 @@ export interface DuelBoardInput extends DuelWorld {
 /** Results on the page, and the last duels of one person. The rest is in the numbers. */
 const NEWS = 40;
 const LAST = 8;
+/** Tournaments that are over and still have their bracket on the page. */
+const OLD_CUPS = 5;
 
 /** What needs somebody first: a yes or no, then the duel that is on, a dispute, a champion, a call-out, and other people's disputes. */
 const URGENT: readonly DuelPress[] = ['answer', 'say', 'again', 'lock', 'refuse', 'decide'];
@@ -201,9 +233,14 @@ const urgency = (view: DuelView): number =>
 export function duelBoard(input: DuelBoardInput): DuelBoard {
   const { now, viewer, members } = input;
   const { me } = viewer;
-  const duels = input.duels.map((duel) => settleDuel(duel, now));
+  const plain = input.duels.map((duel) => settleDuel(duel, now));
+  const cups = settleCups(input.cups ?? [], plain, now, input.dayOf);
+  const duels = [...plain, ...cups.flatMap(cupDuels)];
   const byId = new Map(duels.map((duel) => [duel.id, duel]));
-  const season = duelSeason(duels, now, input.dayOf);
+  const season = withCupNews(duelSeason(duels, now, input.dayOf), cups, byId);
+  const champions = cupChampions(cups);
+  const running = cups.findLast((cup) => !cupOver(cup));
+  const shown = running ?? cups.find((cup) => cup.id === champions[0]?.cup);
   const pending = duels.filter((duel) => !duelOver(duel)).sort((x, y) => y.step.since - x.step.since);
   const news = season.news.slice(0, NEWS);
   const fizzled = duels
@@ -219,11 +256,16 @@ export function duelBoard(input: DuelBoardInput): DuelBoard {
     )
     .sort((x, y) => y.step.since - x.step.since);
 
-  const people = fightersOf(season, members);
+  const people = fightersOf(season, members, cups, champions);
   const named = new Set([
+    ...(shown ? cupDuels(shown).map((duel) => duel.id) : []),
     ...pending.map((duel) => duel.id),
     ...news,
     ...fizzled.map((duel) => duel.id),
+    // Whoever still has the link reads what became of it. A revenge that came to nothing is not worth a word.
+    ...duels.flatMap(({ id, step, revenge }) =>
+      step.name === 'off' && !revenge && now < step.since + DUEL_ANSWER_MS ? [id] : [],
+    ),
     ...Object.values(people).flatMap((fighter) => fighter.last),
     ...Object.values(season.titles).flatMap((title) => (title ? [title.duel] : [])),
     ...[...season.kings, ...(season.king ? [season.king] : [])].map((reign) => reign.duel),
@@ -232,7 +274,8 @@ export function duelBoard(input: DuelBoardInput): DuelBoard {
   for (const id of named) {
     const duel = byId.get(id);
     if (!duel) continue;
-    const view = viewOf(duel, viewer, now, season, revengeOf(duel, me, now, duels));
+    const cup = duel.cup && cups.find((one) => one.id === duel.cup?.id);
+    const view = viewOf(duel, viewer, now, season, revengeOf(duel, me, now, duels), cup);
     // A call to anybody is not for somebody who has a duel open with the caller already.
     const twice = me !== null && duel.b === null && pending.some((other) => isPair(other, duel.a, me));
     views[id] = twice ? { ...view, does: view.does.filter((press) => press !== 'accept') } : view;
@@ -245,6 +288,9 @@ export function duelBoard(input: DuelBoardInput): DuelBoard {
   const moments = [
     ...pending.flatMap((duel) => [duelUntil(duel), duelCallsUntil(duel)]),
     ...Object.values(views).map((view) => view.revengeUntil),
+    running?.step.name === 'open' ? running.until : null,
+    // so long a host has buttons on one that is over
+    ...cups.map(({ step }) => (viewer.host && step.name === 'done' ? step.since + CUP_FIX_MS : null)),
   ].filter((at) => at !== null && at > now) as number[];
 
   return {
@@ -276,13 +322,32 @@ export function duelBoard(input: DuelBoardInput): DuelBoard {
         pending.some((duel) => duel.revenge && duel.b !== null && pairKey(duel.a, duel.b) === pairKey(x, y)),
       ),
     })),
+    cup: shown?.id ?? null,
+    cups: Object.fromEntries(
+      cups
+        // One that never started is only of interest until there is another one.
+        .filter((cup) => cup.started !== null || cup === cups.at(-1))
+        .filter((cup, i, all) => cup === shown || all.length - i <= OLD_CUPS + 1)
+        .map((cup) => {
+          const busy = cups.some((other) => other !== cup && !cupOver(other));
+          return [cup.id, cupView(cup, { ...viewer, busy }, now)];
+        }),
+    ),
+    champions,
+    canCup: me !== null && running === undefined,
   };
 }
 
-function fightersOf(season: DuelSeason, members: DuelBoardInput['members']): Record<string, DuelFighter> {
+function fightersOf(
+  season: DuelSeason,
+  members: DuelBoardInput['members'],
+  cups: readonly Cup[],
+  champions: readonly CupChampion[],
+): Record<string, DuelFighter> {
   const place = new Map(season.ladder.map((row, index) => [row.who, { ...row, place: index + 1 }]));
   const reigns = [...season.kings, ...(season.king ? [season.king] : [])];
-  const everybody = new Set([...Object.keys(members), ...Object.keys(season.people)]);
+  const signedUp = cups.flatMap((cup) => cup.in.map(({ who }) => who));
+  const everybody = new Set([...Object.keys(members), ...Object.keys(season.people), ...signedUp]);
   return Object.fromEntries(
     [...everybody].map((who): [string, DuelFighter] => {
       const row = place.get(who);
@@ -307,6 +372,7 @@ function fightersOf(season: DuelSeason, members: DuelBoardInput['members']): Rec
           last: (person?.duels ?? []).slice(0, LAST),
           titles: DUEL_TITLES.map((title) => title.id).filter((id) => season.titles[id]?.who === who),
           crowns: reigns.filter((reign) => reign.who === who).length,
+          cups: champions.filter((champion) => champion.who === who).length,
           calls: season.callers[who] ?? null,
         },
       ];
@@ -320,6 +386,7 @@ function viewOf(
   now: number,
   season: DuelSeason,
   revengeUntil: number | null,
+  cup: Cup | undefined,
 ): DuelView {
   const { step } = duel;
   const side = duelSideOf(duel, viewer.me);
@@ -367,6 +434,22 @@ function viewOf(
     off: step.name === 'off' ? { why: step.why, by: step.by } : null,
     won: step.name === 'done' ? step.won : null,
     outcome: season.outcomes[duel.id] ?? null,
+    cup: cup ? matchIn(cup, duel) : null,
+  };
+}
+
+/** What a match says about itself: which one it is, of which tournament, and how many games it goes over. */
+function matchIn(cup: Cup, duel: Duel): DuelMatch | null {
+  const { cup: match } = duel;
+  const spot = match && cupPlan(cup.in.length, cup.rules.lives).find(({ no }) => no === match.no);
+  if (!match || !spot) return null;
+  return {
+    id: cup.id,
+    no: match.no,
+    cup: cup.no,
+    name: cupMatchName(spot, cup.in.length, cup.rules.lives),
+    needs: match.needs,
+    lead: match.lead ?? null,
   };
 }
 
@@ -381,12 +464,16 @@ function picksOf(duel: Duel, lock: Duel['rounds'][number]['lock']): Record<DuelS
   return a !== undefined && b !== undefined ? { a, b } : null;
 }
 
+/** A duel of these two that is in the way of another one. A match of a tournament never is. */
 const isPair = (duel: Duel, x: string, y: string): boolean =>
-  duel.b !== null && pairKey(duel.a, duel.b) === pairKey(x, y);
+  duel.b !== null && !duel.cup && pairKey(duel.a, duel.b) === pairKey(x, y);
 
-/** Until when `me` can ask for it once more. Not while the two have something open, and only once per duel. */
+/**
+ * Until when `me` can ask for it once more. Not while the two have something open, only once per duel, and not after a
+ * match of a tournament: there the bracket says what comes next.
+ */
 export function revengeOf(duel: Duel, me: string | null, now: number, all: readonly Duel[]): number | null {
-  if (duel.step.name !== 'done' || duel.b === null || me === null) return null;
+  if (duel.step.name !== 'done' || duel.b === null || me === null || duel.cup) return null;
   const until = duel.step.since + DUEL_REVENGE_MS;
   if (now >= until || duelSideOf(duel, me) !== duelOther(duel.step.won)) return null;
   const { a, b } = duel;

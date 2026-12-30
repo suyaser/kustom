@@ -125,6 +125,8 @@ duels          (id, group_id -> groups, rev, open, crown, caller_id -> players.i
                 -- one 1v1 per row: state is the whole of it (core's Duel), the other columns are what the indexes
                 -- and the write (where rev is the one that was read) need. Crown, ladder and titles are worked out
                 -- from the list, never stored. Service role only: state holds a champion locked in secret
+                -- a tournament is a row here too: state is core's Cup (kind 'cup', its matches inside), open and
+                -- crown false, caller_id who opened it, opponent_id null
 duel_rules     (group_id pk, k default 32 -- 8 to 64, updated_at)   -- 0053: no row is the default; service role only
 group_invites  (group_id pk, code unique -- 22 url-safe chars, stored as is, rotated_at, rotated_by)  -- 0021, M13.5
 pairing_codes  (code_hash pk -- sha256 of 6 chars, group_id, auth_user_id, discord_id, created_at,
@@ -1080,6 +1082,9 @@ watching: on lobby event -> POST /api/companion/lobby
     a host's decision, the ladder's K). Core decides whether it is allowed and what it does
     (`packages/core/src/duel/act.ts`), `lib/duel/service.ts` writes it where nobody was faster and else asks core
     again. The answer is the board as the caller sees it (core's `duelBoard`), the one `GET /fight/duel` gives.
+    The same address takes the presses on a tournament (`cup` opens one; `join`, `quit`, `start`, `stop`, `kick`,
+    `move`, `put`): core decides them in `packages/core/src/duel/cup.ts`, and a press on one of its matches is a press
+    on that duel, written into the tournament it belongs to.
 - **Creating, joining and pairing** (M13.5; `lib/groups/`, schemas in `packages/db/src/schemas/invites.ts`).
   Session routes that come before a group is the caller's, so they carry no `groupId` to check and use
   `lib/groups/sessionRoute.ts` (`resolveMe` without `withViewerAuth`'s membership step): `POST /api/groups

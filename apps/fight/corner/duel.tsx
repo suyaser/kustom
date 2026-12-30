@@ -13,6 +13,8 @@ import {
   useDuel,
   useServerNow,
 } from '../data/duel';
+import { CupArt } from '../duel/cup-kit';
+import { cupAt, cupName, roundIn } from '../duel/cup-words';
 import { CardArt, CardBack, champOf, Crown, Figure, Says, Stamp, usePress } from '../duel/kit';
 import {
   BY,
@@ -35,6 +37,7 @@ import { going, resting } from '../ui/kept';
 import { cx, Line, type Side } from '../ui/kit';
 import { Bake, sheet } from '../ui/paint';
 import { shout, viewOf, type Size } from './bits';
+import { behind, beside, cupOf, goesOn, nextUp, Prize, scored, Tag, unplayedBefore } from './cup-match';
 import { toSite } from './open';
 import { Fit, painted, Paper, Photo } from './pieces';
 import './duel.css';
@@ -84,7 +87,9 @@ const MIN = 60_000,
   STAYS = 30 * MIN,
   ASKED = 10 * MIN,
   /** A Mirror for the crown goes straight on: for so long the window still shows how the last game went. */
-  BETWEEN = 15_000;
+  BETWEEN = 15_000,
+  /** The next match of a cup is up and its clock runs: for so long the window still shows how the last one went. */
+  READS = 90_000;
 /** What has the window to itself as long as somebody has it in front of them: no news comes over it. */
 export const HOLDS: readonly Kind[] = [
   'result',
@@ -125,13 +130,22 @@ const fresh = (view: DuelView, now: number) => {
   return at !== 0 && now - view.since < DAY && (view.step === 'done' || at === undefined || now - at < STAYS);
 };
 
+/** They are through and the next match waits for them, and by now they have read how they got there. Or that one is being played already. */
+const overtaken = (b: DuelBoard, view: DuelView, now: number) => {
+  if (!view.cup) return false;
+  const next = nextUp(b, view),
+    at = next?.step === 'play' ? next.since : read()[game(view)];
+  return (!!next && !!at && now - at > READS) || behind(b, view);
+};
+
 /** The other one wants it once more: that call-out is what the window shows from then on, not the win it answers. */
 const answered = (b: DuelBoard, view: DuelView) =>
   Object.values(b.duels).some((x) => x.revenge === view.id && sideOf(x, b.me) === 'b');
 function kindOf(b: DuelBoard, view: DuelView, now: number): Kind | null {
   const me = sideOf(view, b.me);
   if (!me) return view.does.includes('decide') ? 'decide' : null;
-  if (view.step === 'done') return fresh(view, now) && !answered(b, view) ? 'result' : null;
+  if (view.step === 'done')
+    return fresh(view, now) && !answered(b, view) && !overtaken(b, view, now) ? 'result' : null;
   // How the last game went, until they pick for the next one: once the next poster is up, that one needs a winner.
   // A Mirror has nothing to pick, so there it only stands for a moment.
   const between =
@@ -192,7 +206,7 @@ export function word({ kind, view }: Due, me: string | null): string {
     case 'lock':
       return 'your pick';
     case 'play':
-      return view.games.length ? `${view.score.a}:${view.score.b}` : 'it is on';
+      return scored(view) ? `${view.score.a}:${view.score.b}` : 'it is on';
     case 'lost':
     case 'told':
     case 'claimed':
@@ -206,7 +220,9 @@ export function word({ kind, view }: Due, me: string | null): string {
     case 'decide':
       return 'decide';
     case 'game':
-      return `${view.score.a}:${view.score.b}`;
+      return view.cup && side
+        ? `${view.score[side]}:${view.score[other(side)]}`
+        : `${view.score.a}:${view.score.b}`;
     default:
       return view.won === side ? 'you won' : 'you lost';
   }
@@ -215,14 +231,15 @@ export function word({ kind, view }: Due, me: string | null): string {
 /** The same for another duel that waits behind the one on screen, as a sentence. */
 function waits(b: DuelBoard, { kind, view }: Due): string {
   const me = sideOf(view, b.me),
-    they = nameIn(b, view, me ? other(me) : 'a');
+    they = nameIn(b, view, me ? other(me) : 'a'),
+    it = view.cup ? 'match' : 'duel';
   switch (kind) {
     case 'called':
       return view.revenge ? `${they} wants revenge` : `${they} calls you out`;
     case 'lock':
-      return 'Your pick waits';
+      return view.cup ? `Your pick for ${roundIn(view.cup.name)} waits` : 'Your pick waits';
     case 'play':
-      return `Your duel against ${they} is on`;
+      return `Your ${it} against ${they} is on`;
     case 'answer':
       return `${they} says they won`;
     case 'claimed':
@@ -230,15 +247,15 @@ function waits(b: DuelBoard, { kind, view }: Due): string {
     case 'split':
       return `${they} does not agree`;
     case 'host':
-      return 'A host decides your duel';
+      return `A host decides your ${it}`;
     case 'decide':
-      return 'You decide a duel';
+      return `You decide a ${it}`;
     case 'game':
       return `Game ${view.games.length} against ${they} is over`;
     case 'result':
       return view.won === me ? `You beat ${they}` : `${they} beat you`;
     default:
-      return `Your duel against ${they}`;
+      return `Your ${it} against ${they}`;
   }
 }
 
@@ -478,6 +495,27 @@ function Called({ w, h, b, view, open }: Scene) {
   );
 }
 
+/** What there is to know before the champion for a match: the other one has theirs, how it stands, or what is played. */
+function lockSay(b: DuelBoard, view: DuelView, side: DuelSide, card: string): string[] {
+  const match = view.cup,
+    they = other(side),
+    name = nameIn(b, view, they);
+  if (!match) return [];
+  const up =
+      match.lead && !view.games.length
+        ? `${match.lead === side ? 'You start' : `${name} starts`} one game up.`
+        : match.needs > 1
+          ? `Game ${view.games.length + 1}${scored(view) ? `, ${view.score[side]}:${view.score[they]}` : ''}.`
+          : null,
+    locked = view.locked[they] ? `${name} is locked.` : null,
+    how = view.games.length ? null : unplayedBefore(b, view);
+  return [
+    ...(how && !locked ? [how] : []),
+    ...(locked && up ? [`${up} ${locked}`] : []),
+    locked ?? up ?? `${cupName({ no: match.cup })}, ${card}.`,
+    ...(locked ? ['They are locked.'] : [`${card}.`]),
+  ];
+}
 /** Two cards on the wall, both face down: yours is still empty. */
 function Lock({ w, h, b, view, me, open }: Scene) {
   const side = me ?? 'b',
@@ -488,7 +526,9 @@ function Lock({ w, h, b, view, me, open }: Scene) {
     time = useLeft(view.until),
     card = view.plays ?? view.card,
     won = (who: DuelSide) => view.games.filter((g) => g.won === who).length,
-    about = `Game ${view.games.length + 1} for the crown${view.games.length ? `, ${won(side)}:${won(they)}` : ''}.`;
+    about = `Game ${view.games.length + 1} for the crown${view.games.length ? `, ${won(side)}:${won(they)}` : ''}.`,
+    match = view.cup,
+    P = Math.min(w * 0.46, H * 0.46);
   return (
     <>
       <div className="dk-wall cr-duel-wall" />
@@ -503,16 +543,27 @@ function Lock({ w, h, b, view, me, open }: Scene) {
       <span className="cr-duel-lay" style={{ left: w * 0.06, top: H * 0.12, rotate: '-6deg' }}>
         <CardBack w={cw} h={cw * 1.38} label="Your pick" />
       </span>
+      {match && (
+        <CupArt
+          size={P}
+          no={match.cup}
+          tilt={4}
+          label={cupName({ no: match.cup })}
+          className="cr-cup-big"
+          style={{ left: (w - P) / 2, top: H * 0.655 - P * 0.93 }}
+        />
+      )}
       <Strip
         side={COLOUR[side]}
-        name="YOUR PICK"
+        tone={match ? 'ink' : undefined}
+        name={match ? shout(match.name) : 'YOUR PICK'}
         x={-10}
         y={H * 0.63}
-        w={w * 0.66}
+        w={w * (match ? 0.8 : 0.66)}
         h={H * 0.12}
         seed={61}
         tilt={-2.4}
-        className="slam cr-d1"
+        className={cx('slam cr-d1', match && 'cr-duel-gold')}
       />
       <Strip
         side={COLOUR[they]}
@@ -530,11 +581,15 @@ function Lock({ w, h, b, view, me, open }: Scene) {
         w={w}
         h={h}
         big={card === 'choice' ? 'PICK FOR THEM' : 'LOCK YOUR CHAMPION'}
-        small={[
-          `${view.locked[they] ? `${name} is locked.` : view.crown ? about : `${CARDS[card].name}.`} ${time} left.`,
-          ...(view.crown ? [`${about} ${time} left.`] : []),
-          `${time} left.`,
-        ]}
+        small={
+          match
+            ? [...lockSay(b, view, side, CARDS[card].name).map((x) => `${x} ${time} left.`), `${time} left.`]
+            : [
+                `${view.locked[they] ? `${name} is locked.` : view.crown ? about : `${CARDS[card].name}.`} ${time} left.`,
+                ...(view.crown ? [`${about} ${time} left.`] : []),
+                `${time} left.`,
+              ]
+        }
         press={open}
       />
     </>
@@ -558,12 +613,14 @@ function Play(s: Scene) {
           blue={{ name: shout(nameIn(b, view, 'a')), champ: plays(s, 'a') }}
           red={{ name: shout(nameIn(b, view, 'b')), champ: plays(s, 'b') }}
           seed={9}
-          over={(x, y) =>
+          over={(x, y, tall) =>
             crown ? (
               <span className="cr-duel-score" style={{ left: x / 2, top: y * 0.03 }}>
                 <Crown w={Math.min(76, x * 0.19)} tilt={-6} />
                 <b>{`${view.score.a}:${view.score.b}`}</b>
               </span>
+            ) : view.cup ? (
+              <Prize m={view.cup} view={view} x={x} y={y} tall={tall} />
             ) : null
           }
         />
@@ -661,10 +718,11 @@ function Lost(s: Scene) {
         h={H}
         side={COLOUR[won]}
         champ={plays(s, won)}
-        at={[w * 0.36, H * 0.35]}
+        at={[w * 0.36, Math.max(H * 0.35, view.cup ? 64 + r * 0.8 : 0)]}
         r={r}
         label={`${nameIn(b, view, won)} won`}
       />
+      {view.cup && <Tag m={view.cup} />}
       <span className="cr-duel-count" style={{ right: w * 0.05, top: H * 0.1 }} aria-hidden>
         <Line
           key={n}
@@ -714,6 +772,7 @@ function Claimed(s: Scene) {
     they = nameIn(b, view, other(won)),
     F = 158,
     H = h - F + 10,
+    r = Math.min(w * 0.21, H * 0.17),
     time = useLeft(view.until);
   return (
     <>
@@ -722,10 +781,11 @@ function Claimed(s: Scene) {
         h={H}
         side={COLOUR[won]}
         champ={plays(s, won)}
-        at={[w * 0.5, H * 0.36]}
-        r={Math.min(w * 0.21, H * 0.17)}
+        at={beside(view.cup, w, [w * 0.5, H * 0.36], r)}
+        r={r}
         label="You"
       />
+      {view.cup && <Tag m={view.cup} />}
       <Strip
         side={COLOUR[won]}
         name="YOU SAY YOU WON"
@@ -738,8 +798,32 @@ function Claimed(s: Scene) {
       />
       <Foot w={w} h={h} f={F}>
         <div className="cr-duel-say" role="status">
-          <b>{`${they} has to say yes.`}</b>
-          <span>{`${WAYS[view.said?.way ?? 'blood']}. ${time} left.`}</span>
+          {view.cup ? (
+            <>
+              <Fit
+                say={[`${they} has to say yes.`]}
+                w={w - 32}
+                size={21}
+                weight={800}
+                className="cr-cup-gold"
+              />
+              <Fit
+                say={[
+                  `${WAYS[view.said?.way ?? 'blood']}. Without an answer it counts in ${time}.`,
+                  `Without an answer it counts in ${time}.`,
+                  `No answer: it counts in ${time}.`,
+                ]}
+                w={w - 32}
+                size={16}
+                weight={600}
+              />
+            </>
+          ) : (
+            <>
+              <b>{`${they} has to say yes.`}</b>
+              <span>{`${WAYS[view.said?.way ?? 'blood']}. ${time} left.`}</span>
+            </>
+          )}
         </div>
         <div className="cr-duel-row">
           <Do busy={act.busy} onPress={(e) => void act.press({ do: 'undo', id: view.id }, e)}>
@@ -758,9 +842,13 @@ function Answer(s: Scene) {
     won = view.said?.won ?? 'a',
     name = nameIn(b, view, won),
     by = BY[view.said?.way ?? 'blood'],
-    F = 96,
+    time = useLeft(view.until),
+    // nobody waits for ever in a cup: there no answer is a yes, and that has to be read. A low window says it on the button
+    line = !!view.cup && h >= 350,
+    F = line ? 128 : 96,
     P = Math.round(Math.max(106, h * 0.26)),
-    H = h - F - P + 24;
+    H = h - F - P + 24,
+    r = Math.min(w * 0.2, H * 0.2);
   return (
     <>
       <Hero
@@ -768,10 +856,11 @@ function Answer(s: Scene) {
         h={H}
         side={COLOUR[won]}
         champ={plays(s, won)}
-        at={[w * 0.5, H * 0.42]}
-        r={Math.min(w * 0.2, H * 0.2)}
+        at={beside(view.cup, w, [w * 0.5, H * 0.42], r)}
+        r={r}
         label={name}
       />
+      {view.cup && <Tag m={view.cup} />}
       <Strip
         side={COLOUR[won]}
         name={shout(name)}
@@ -800,11 +889,22 @@ function Answer(s: Scene) {
         </h2>
       </Paper>
       <Foot w={w} h={h} f={F}>
+        {line && (
+          <div className="cr-duel-say cr-cup-until">
+            <Fit
+              say={[`Without an answer it counts in ${time}.`, `No answer: it counts in ${time}.`]}
+              w={w - 28}
+              size={16}
+              weight={700}
+            />
+          </div>
+        )}
         <div className="cr-duel-row cr-duel-tall">
           <Do
             gold
             busy={act.busy}
             label={`Yes, ${name} won`}
+            note={view.cup && !line ? `by itself in ${time}` : undefined}
             onPress={(e) => void act.press({ do: 'answer', id: view.id, right: true }, e)}
           >
             Yes
@@ -841,6 +941,9 @@ function Split(s: Scene) {
             blue={{ name: shout(nameIn(b, view, 'a')), champ: plays(s, 'a') }}
             red={{ name: shout(nameIn(b, view, 'b')), champ: plays(s, 'b') }}
             seed={9}
+            over={(x, y, tall) =>
+              view.cup ? <Prize m={view.cup} view={view} x={x} y={y} tall={tall} /> : null
+            }
           />
         </div>
         <Strip
@@ -899,6 +1002,9 @@ function Hosts(s: Scene) {
           blue={{ name: shout(nameIn(b, view, 'a')), champ: plays(s, 'a') }}
           red={{ name: shout(nameIn(b, view, 'b')), champ: plays(s, 'b') }}
           seed={9}
+          over={(x, y, tall) =>
+            view.cup ? <Prize m={view.cup} view={view} x={x} y={y} tall={tall} /> : null
+          }
         />
       </div>
       {me ? (
@@ -975,8 +1081,10 @@ function Won({
 
 /** What changed hands with it, said to one of the two: "You are number one now.", "You took Giant Slayer from Bot." */
 const changed = (b: DuelBoard, view: DuelView): string[] =>
-  (view.outcome?.moved ?? []).map((m) => {
+  (view.outcome?.moved ?? []).flatMap((m) => {
     const mine = m.to !== null && m.to === b.me;
+    // what the final did to the two of them says the sentence about the cup itself
+    if (m.what === 'cup') return [];
     if (m.what !== 'title') {
       const what = m.what === 'crown' ? 'the king' : 'number one';
       return mine
@@ -989,7 +1097,8 @@ const changed = (b: DuelBoard, view: DuelView): string[] =>
     if (mine) return m.from ? `You took ${title} from ${called(b, m.from)}.` : `You are the ${title} now.`;
     return m.from === b.me && m.to ? `${called(b, m.to)} took ${title} from you.` : `${movedSay(b, m)}.`;
   });
-/** It is decided: who won, how, and what it did. In a duel for the crown after every game, with the score so far. */
+const WINS = ['', 'One win takes', 'Two wins take', 'Three wins take'];
+/** It is decided: who won, how, and what it did. In a duel for the crown after every game, with the score so far, and so in a match over more than one. */
 function Result(s: Scene) {
   const { w, h, b, view, me, act, open, done } = s,
     [asked, ask] = useState(false),
@@ -1003,13 +1112,23 @@ function Result(s: Scene) {
     until = useLeft(view.revengeUntil),
     king = over && view.crown && (out?.moved.some((m) => m.what === 'crown') || view.king === won),
     n = view.games.length,
-    moved = over ? changed(b, view) : [],
+    match = view.cup,
+    cup = cupOf(b, match?.id),
+    // in a cup the first thing anybody wants to know is where it goes on
+    goes = over && match ? goesOn(b, cup, match.no) : null,
+    next = over ? nextUp(b, view) : null,
+    time = useLeft(next?.until ?? null),
+    prize =
+      !!match && over && !!cup?.won && cup.won === whoIs(view, won) && cup.matches.at(-1)?.no === match.no,
+    moved = over ? [...(goes ? [goes] : []), ...changed(b, view)] : [],
     // from the foot up: the buttons, the sheet with the numbers, how it was won, who won, and the rest is theirs
     F = 76,
     P = Math.round(Math.max(moved.length ? 126 : 106, Math.min(150, h * 0.205))),
     N = Math.round(Math.max(44, Math.min(74, h * 0.115))),
     Y = h - F - P - N * 1.94 - 6,
-    H = Y + N;
+    H = Y + N,
+    // a low window has no room for the sticker over whoever won: there the sentence under it says which match it was
+    low = Y < 150;
   // a second win over the same person on one day counts half, a third nothing: that explains the number, so it comes before the joke
   const less =
       over && out && out.part < 1
@@ -1022,11 +1141,16 @@ function Result(s: Scene) {
         ? out.change
           ? `${mine ? '+' : '-'}${out.change}`
           : '0'
-        : `${view.score.a}:${view.score.b}`,
+        : match && me
+          ? `${view.score[me]}:${view.score[other(me)]}`
+          : `${view.score.a}:${view.score.b}`,
     line =
       over && out && me
         ? `${out.points[me]} points now. ${out.up && mine ? 'New rank: ' : ''}${rankName(out.ranks[me])}.`
-        : 'Two wins take the crown.';
+        : match
+          ? `${WINS[match.needs]} ${roundIn(match.name)}.`
+          : 'Two wins take the crown.',
+    bracket = () => match && toSite(cupAt(match.id));
   return (
     <>
       <Hero
@@ -1039,15 +1163,39 @@ function Result(s: Scene) {
         crown={king}
         label={`${nameIn(b, view, won)} as ${nameOf(played(b, view, won))}`}
       />
-      <span className="cr-duel-down" style={{ left: w * 0.7, top: Y * 0.32 }}>
-        <Photo
-          champ={played(b, view, lost)}
-          x={Math.min(w * 0.13, Y * 0.2)}
-          y={Math.min(w * 0.13, Y * 0.2)}
-          size={Math.min(w * 0.25, Y * 0.4)}
-          tilt={9}
+      {match && !low && <Tag m={match} style={{ '--low': `${Y - 66}px` } as CSSProperties} />}
+      {match && low && !prize && Y > 56 && (
+        <CupArt
+          size={50}
+          no={match.cup}
+          tilt={6}
+          label={`${match.name}, ${cupName({ no: match.cup })}`}
+          className="cr-cup-low"
         />
-      </span>
+      )}
+      {prize && Y > 56 ? (
+        <CupArt
+          size={Math.min(w * 0.42, Y * 0.78)}
+          no={match.cup}
+          tilt={6}
+          label={cupName({ no: match.cup })}
+          className="cr-cup-big slam cr-d2"
+          style={{
+            left: w * 0.99 - Math.min(w * 0.42, Y * 0.78),
+            top: Y - Math.min(w * 0.42, Y * 0.78) * 0.88,
+          }}
+        />
+      ) : (
+        <span className="cr-duel-down" style={{ left: w * 0.7, top: Y * 0.32 }}>
+          <Photo
+            champ={played(b, view, lost)}
+            x={Math.min(w * 0.13, Y * 0.2)}
+            y={Math.min(w * 0.13, Y * 0.2)}
+            size={Math.min(w * 0.25, Y * 0.4)}
+            tilt={9}
+          />
+        </span>
+      )}
       <Paper y={h - F - P - 14} w={w} h={P + 24} seed={33} className="cr-duel-sum">
         <div className="cr-duel-big">
           <Line size={Math.min(64, P * 0.52) / 0.74} min={50} max={112} style={{ width: w * 0.27 }}>
@@ -1095,6 +1243,28 @@ function Result(s: Scene) {
               >
                 Revenge
               </Do>
+            ) : over && match ? (
+              next ? (
+                <Do
+                  gold
+                  note={`${time} left`}
+                  onPress={() => {
+                    done();
+                    // where nobody picks, the next match is on already, and this window shows it
+                    if (next.step === 'pick') toSite(duelAt(next.id));
+                  }}
+                >
+                  {next.step !== 'pick'
+                    ? 'Next match'
+                    : w >= 420 && next.cup?.name === 'Final'
+                      ? 'Lock for the final'
+                      : 'Lock now'}
+                </Do>
+              ) : (
+                <Do gold onPress={bracket}>
+                  The bracket
+                </Do>
+              )
             ) : over ? null : view.does.includes('lock') ? (
               <Do
                 gold
@@ -1107,9 +1277,13 @@ function Result(s: Scene) {
             ) : view.step === 'play' ? (
               <Do gold onPress={done}>{`On to game ${n + 1}`}</Do>
             ) : null}
-            <Do onPress={open} label="Open the duel on the site">
-              The duel
-            </Do>
+            {over && match ? (
+              next && <Do onPress={bracket}>{w < 400 ? 'Bracket' : 'The bracket'}</Do>
+            ) : (
+              <Do onPress={open} label="Open the duel on the site">
+                {match ? 'The match' : 'The duel'}
+              </Do>
+            )}
             {over && <Do onPress={done}>Close</Do>}
           </div>
         )}
@@ -1178,11 +1352,18 @@ export function Duel({
   if (!b) return null;
   // the label leads to the next one every time, and after the last one to the first again
   const at = all.findIndex((x) => x.view.id === due.view.id),
-    more = [...all.slice(at + 1), ...all.slice(0, Math.max(0, at))];
+    // the next match of a cup is on the button under how the last one went, so no label says it again
+    after = due.kind === 'result' ? nextUp(b, due.view)?.id : undefined,
+    more = [...all.slice(at + 1), ...all.slice(0, Math.max(0, at))].filter((x) => x.view.id !== after);
   return (
     <div
       ref={ref}
-      className={cx('cr-scene cr-duel', w < 370 && 'cr-duel-small')}
+      className={cx(
+        'cr-scene cr-duel',
+        w < 370 && 'cr-duel-small',
+        more.length > 0 &&
+          (due.kind === 'result' || due.kind === 'game' ? 'cr-duel-has-more-r' : 'cr-duel-has-more'),
+      )}
       onKeyDown={() => {
         typed.current = performance.now();
       }}

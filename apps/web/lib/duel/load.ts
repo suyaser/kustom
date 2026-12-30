@@ -11,7 +11,15 @@ import { getServiceClient, type ServiceClient } from '../supabase';
 import { viewerIsAdmin, viewerPuuid } from '../tonight/viewer';
 import { currentViewerState } from '../viewer';
 import { caughtGameOf } from './caught';
-import { catchDuelGame, type DuelGroup, type DuelViewer, duelBoardFor, duelGroupOf } from './service';
+import {
+  catchDuelGame,
+  type DuelClock,
+  type DuelGroup,
+  type DuelViewer,
+  duelBoardFor,
+  duelGroupOf,
+  everyDuel,
+} from './service';
 import { supabaseDuelStore } from './supabaseStore';
 
 /**
@@ -73,41 +81,45 @@ function boardFor(
   groupId: string,
   group: Promise<DuelGroup>,
   viewer: Promise<DuelViewer>,
+  telling: Pick<DuelClock, 'due'>,
 ): Promise<DuelBoard | null> {
   const known = Promise.all([group, viewer]).then(([all, { me }]): DuelGroup => {
     if (me !== null && Object.hasOwn(all.members, all.same?.[me] ?? me)) return all;
     const members = Object.entries(all.members).map(([who, one]) => [who, { ...one, signedIn: true }]);
     return { ...all, members: Object.fromEntries(members) };
   });
-  return duelBoardFor(storeOf(groupId), known, viewer);
+  return duelBoardFor(storeOf(groupId), known, viewer, telling);
 }
 
-/** The duels as whoever is asking sees them; `null` where there are none. Throws when a read fails. */
-export async function loadDuelBoard(group: Group): Promise<DuelBoard | null> {
+/**
+ * The duels as whoever is asking sees them; `null` where there are none. Throws when a read fails.
+ * @param due Here and below: what to do when a tournament has news nobody has written down yet ({@link DuelClock}).
+ */
+export async function loadDuelBoard(group: Group, due?: () => void): Promise<DuelBoard | null> {
   const viewer = currentViewerState(group.id).then(
     (state): DuelViewer => ({ me: viewerPuuid(state), host: viewerIsAdmin(state) }),
   );
-  return boardFor(group.id, loadDuelGroup(group), viewer);
+  return boardFor(group.id, loadDuelGroup(group), viewer, due ? { due } : {});
 }
 
 /** The same for the whole page, out of what it is reading anyway. A page without the duels is still the page. */
 export async function loadDuelBoardOrNone(
   group: Group,
   reads: { facts: Promise<Packed>; live: Promise<{ me: string | null; admin: boolean }> },
+  due?: () => void,
 ): Promise<DuelBoard | null> {
   try {
     const viewer = reads.live.then(({ me, admin }): DuelViewer => ({ me, host: admin }));
-    return await boardFor(group.id, loadDuelGroup(group, reads.facts), viewer);
+    return await boardFor(group.id, loadDuelGroup(group, reads.facts), viewer, due ? { due } : {});
   } catch (error) {
     console.error('fight: reading the duels failed', error);
     return null;
   }
 }
 
-/** Every duel of the group, for the evening that leaves their lobbies out. */
+/** Every duel of the group, the matches of its tournaments too, for the evening that leaves their lobbies out. */
 export async function loadDuels(groupId: string): Promise<Duel[] | null> {
-  const kept = await storeOf(groupId).read();
-  return kept?.duels.map(({ duel }) => duel) ?? null;
+  return everyDuel(storeOf(groupId), () => loadDuelGroup({ id: groupId }));
 }
 
 /**
@@ -119,14 +131,14 @@ export async function catchDuelOf(
   client: ServiceClient,
   { groupId, gameId }: { groupId: string; gameId: string },
   block: CompanionGameEogPayload,
+  due?: () => void,
 ): Promise<boolean> {
   if (block.participants.length !== 2) return false;
   try {
     const game = caughtGameOf(gameId, block);
-    return (
-      game !== null &&
-      (await catchDuelGame(storeOf(groupId, client), () => loadDuelGroup({ id: groupId }), game))
-    );
+    if (game === null) return false;
+    const group = () => loadDuelGroup({ id: groupId });
+    return await catchDuelGame(storeOf(groupId, client), group, game, due ? { due } : {});
   } catch (error) {
     console.error(`duel: game ${gameId} could not be looked up`, error);
     return false;

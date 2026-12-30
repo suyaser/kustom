@@ -181,3 +181,20 @@ export function freeHeadline(id: string): string {
   ];
   return lines[id.charCodeAt(0) % lines.length] ?? 'The crown is free.';
 }
+
+/** Somebody has won a tournament. `{W}` and `{L}` were in the final. `free`: nobody had to play it. */
+export function cupHeadline(id: string, no: number, how: 'played' | 'host' | 'free'): string {
+  const lines = {
+    played: [
+      `{W} wins Rift Cup ${no}. {L} had the best seat in the house.`,
+      `Rift Cup ${no} goes home with {W}. {L} holds the door.`,
+      'One cup, two hands. Both belong to {W}.',
+      `Everybody signed up for Rift Cup ${no}. {W} came to win it.`,
+    ],
+    host: [`Rift Cup ${no} goes to {W}. A host had the last word.`],
+    free: [`{W} wins Rift Cup ${no}. The final was over before it began.`],
+  }[how];
+  let n = 2_166_136_261;
+  for (const c of id) n = Math.imul(n ^ c.charCodeAt(0), 16_777_619) >>> 0;
+  return lines[n % lines.length] ?? `{W} wins Rift Cup ${no}.`;
+}

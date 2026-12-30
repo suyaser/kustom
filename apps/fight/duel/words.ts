@@ -92,9 +92,11 @@ export function standing(board: DuelBoard, view: DuelView): string {
       return who + score;
     }
     case 'play':
-      return `The duel is on.${score}`;
+      return `The ${view.cup ? 'match' : 'duel'} is on.${score}`;
     case 'said':
-      return 'The result is in. It counts when it is confirmed.';
+      return view.cup
+        ? 'The result is in. It counts unless the other one says no.'
+        : 'The result is in. It counts when it is confirmed.';
     case 'split':
       return 'They do not agree on who won.';
     case 'host':
@@ -109,12 +111,13 @@ export function over(board: DuelBoard, view: DuelView): string {
     const w = nameIn(board, view, view.won),
       l = nameIn(board, view, other(view.won)),
       last = view.games[view.games.length - 1];
-    if (view.games.length > 1 || view.crown)
+    if (view.games.length > 1 || view.crown || (view.cup?.needs ?? 1) > 1)
       return `${w} beat ${l} ${Math.max(view.score.a, view.score.b)}:${Math.min(view.score.a, view.score.b)}.`;
     return `${w} beat ${l} ${BY[last?.way ?? 'blood']}.`;
   }
   if (!view.off) return '';
   const by = view.off.by ? nameIn(board, view, view.off.by) : null;
+  if (view.cup) return offInCup(board, view, by);
   switch (view.off.why) {
     case 'refused':
       return `${by ?? 'They'} chickened out.`;
@@ -133,12 +136,24 @@ export function over(board: DuelBoard, view: DuelView): string {
   }
 }
 
+/** A match of a tournament that ended without a game. The other one goes through, so it says who did not come. */
+function offInCup(board: DuelBoard, view: DuelView, by: string | null): string {
+  if (view.off?.why === 'late') return by ? `${by} did not lock in time.` : 'Neither of them locked in time.';
+  if (view.off?.why === 'left') return by ? `${by} gave up.` : 'They both gave up.';
+  const match = board.cups[view.cup?.id ?? '']?.matches.find((one) => one.no === view.cup?.no);
+  if (match?.how === null) return 'The tournament was called off.';
+  return match?.won
+    ? `A host put ${nameIn(board, view, match.won)} through.`
+    : 'Neither of them went through.';
+}
+
 /** A headline with the names in it. The parts, so that a page can set the names in heavier letters. */
 export function headline(board: DuelBoard, view: DuelView): { text: string; strong: boolean }[] {
-  const line = view.outcome?.headline;
+  const line = view.outcome?.headline?.replace(/Rift Cup (?=\d)/, 'Rift Cup\u00a0');
   if (!line) return [];
-  // a crown that is free after two dodges: the king is the one who lost it
-  const w = view.won ?? other(view.king ?? 'b'),
+  // a crown that is free after two dodges: the king is the one who lost it. A final nobody played still has a winner.
+  const cup = view.outcome?.moved.find((move) => move.what === 'cup'),
+    w = view.won ?? sideOf(view, cup?.to ?? null) ?? other(view.king ?? 'b'),
     last = view.games[view.games.length - 1];
   const words: Record<string, string> = {
     '{W}': nameIn(board, view, w),
@@ -183,6 +198,7 @@ export function movedSay(board: DuelBoard, move: DuelMove): string {
   const to = move.to === null ? null : called(board, move.to);
   if (move.what === 'crown') return to ? `${to} is the king` : 'The crown is free';
   if (move.what === 'first') return `${to} is number one`;
+  if (move.what === 'cup') return `${to} won Rift Cup\u00a0${move.no}`;
   return to
     ? `${to} is the ${titleName(move.title).replace(/^The /, '')}`
     : `Nobody is the ${titleName(move.title).replace(/^The /, '')} now`;

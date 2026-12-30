@@ -1,3 +1,4 @@
+import { CUP_HOST_MS, CUP_PLAY_MS } from './cup-model';
 import {
   DUEL_ANSWER_MS,
   DUEL_CALLS_MS,
@@ -107,6 +108,11 @@ const lockedAt = (duel: Duel): number => {
 /** From when the game can be on. Not from the step they are in: a game they play again is not a new duel. */
 const begins = (duel: Duel): number => lockedAt(duel) + DUEL_CALLS_MS;
 const HOUR = 3_600_000;
+
+/** To lock and to answer. A match of a tournament brings its own time. */
+const answerMs = (duel: Duel): number => duel.cup?.ms ?? DUEL_ANSWER_MS;
+/** From the poster to the result. */
+const playMs = (duel: Duel): number => (duel.cup ? Math.max(duel.cup.ms, CUP_PLAY_MS) : DUEL_ANSWER_MS);
 
 /* ---------------------------------------------------------------------------------------------- calling somebody out */
 
@@ -240,17 +246,18 @@ export function duelUntil(duel: Duel): number | null {
   switch (step.name) {
     case 'called':
     case 'split':
+      return step.since + answerMs(duel);
     case 'play':
-      return step.since + DUEL_ANSWER_MS;
+      return step.since + playMs(duel);
     case 'pick':
       // The king has 48 hours from the call, for the answer and the champion together.
       return duel.king && duel.rounds.length === 1 && !last(duel).lock[duel.king]
         ? duel.at + DUEL_ANSWER_MS
-        : step.since + DUEL_ANSWER_MS;
+        : step.since + answerMs(duel);
     case 'said':
-      return step.since + (step.by === step.won ? DUEL_ANSWER_MS : DUEL_UNDO_MS);
+      return step.since + (step.by === step.won ? answerMs(duel) : DUEL_UNDO_MS);
     case 'host':
-      return step.since + DUEL_HOST_MS;
+      return step.since + (duel.cup ? CUP_HOST_MS : DUEL_HOST_MS);
     default:
       return null;
   }
@@ -261,6 +268,14 @@ export function duelUntil(duel: Duel): number | null {
  * gives the same answer, so the page, the window and the server never disagree about it.
  */
 export function settleDuel(duel: Duel, now: number): Duel {
+  let settled = duel;
+  // One step can end long before anybody looks, and then the one after it has ended too.
+  for (let next = tick(settled, now); next !== settled; next = tick(settled, now)) settled = next;
+  return settled;
+}
+
+/** The one step whose time is over by `now`, or the same duel. */
+function tick(duel: Duel, now: number): Duel {
   const until = duelUntil(duel);
   if (until === null || now < until) return duel;
   const { step } = duel;
@@ -270,21 +285,25 @@ export function settleDuel(duel: Duel, now: number): Duel {
     case 'called':
       return off('b');
     case 'pick': {
-      // Half a crown duel is nobody's to throw away.
-      if (duel.rounds.length > 1) return host();
       const { lock } = last(duel);
+      if (duel.rounds.length > 1) {
+        // Half a crown duel is nobody's to throw away. In a tournament whoever stops coming has lost the match.
+        if (!duel.cup || Boolean(lock.a) === Boolean(lock.b)) return host();
+        return forfeit(duel, lock.a ? 'b' : 'a', { now: until, k: duel.cup.k });
+      }
       const both = !lock.a && !lock.b;
       return off(duel.king && !lock[duel.king] ? duel.king : both ? null : lock.a ? 'b' : 'a');
     }
     case 'play':
-      return duel.crown ? host() : off(null);
+      return duel.crown || duel.cup ? host() : off(null);
     case 'split':
       return at(host(step.said), { name: 'host', since: until, said: step.said, again: step.again });
     case 'said': {
-      if (step.by === step.won) return host({ by: step.by, won: step.won, way: step.way });
+      // In a tournament the others wait for this one, so a claim nobody answers counts.
+      if (step.by === step.won && !duel.cup) return host({ by: step.by, won: step.won, way: step.way });
       const after = withLast(duel, { result: { won: step.won, way: step.way, at: until, by: 'players' } });
       return step.next
-        ? settleDuel(withNext(after, step.next, until), now)
+        ? withNext(after, step.next, until)
         : at(after, { name: 'done', since: until, won: step.won, k: step.k });
     }
     case 'host':
@@ -299,7 +318,7 @@ export function settleDuel(duel: Duel, now: number): Duel {
 /** Until when the others can say who wins, or `null` when they cannot (any more). */
 export function duelCallsUntil(duel: Duel): number | null {
   if (duel.b === null || duel.rounds.length > 1) return null;
-  if (duel.step.name === 'called' || duel.step.name === 'pick') return duel.step.since + DUEL_ANSWER_MS;
+  if (duel.step.name === 'called' || duel.step.name === 'pick') return duel.step.since + answerMs(duel);
   return duel.step.name === 'play' ? begins(duel) : null;
 }
 
@@ -308,7 +327,9 @@ export type DuelLeaving = 'off' | 'both' | 'lost';
 export function duelLeaving(duel: Duel, now: number): DuelLeaving {
   if (duel.rounds.length > 1) return 'lost';
   // From here on the game can have been played, and whoever lost it must not be able to wipe it out alone.
-  return duel.step.name === 'play' && now >= begins(duel) ? 'both' : 'off';
+  if (duel.step.name !== 'play' || now < begins(duel)) return 'off';
+  // In a tournament nobody has to agree when somebody gives up: the other one goes through either way.
+  return duel.cup ? 'lost' : 'both';
 }
 
 /** Everything somebody can press on this duel right now, `who: null` for a visitor. The buttons on screen are exactly these. */
@@ -390,20 +411,24 @@ export function actDuel(before: Duel, action: DuelAction, actor: DuelActor): Due
     case 'say': {
       const { won, way } = action;
       const said = { name: 'said', since: now, k: actor.k, from: step.since, by: me, won, way } as const;
-      if (won === me) return yes(at(duel, said));
-      // "I lost" counts by itself in five seconds. The next game of a crown duel is drawn now, so everybody sees the same one.
+      if (won === me && !duel.cup) return yes(at(duel, said));
+      // "I lost" counts by itself in five seconds, and in a tournament so does a claim nobody answers in time. The next
+      // game is drawn now, so everybody sees the same one.
       const after = decided(duel, { won, way, at: now, by: 'players' }, actor);
       return yes(at(duel, duelOver(after) ? said : { ...said, next: last(after) }));
     }
     case 'undo':
       // Back to the poster with the time it had, so that nobody gets new hours out of it. One hour is left in any case.
       if (step.name !== 'said') return no('notNow');
-      return yes(at(duel, { name: 'play', since: Math.max(step.from, now - DUEL_ANSWER_MS + HOUR) }));
+      return yes(at(duel, { name: 'play', since: Math.max(step.from, now - playMs(duel) + HOUR) }));
     case 'answer': {
       if (step.name !== 'said') return no('notNow');
       const { by, won, way } = step;
-      if (action.right) return yes(decided(duel, { won, way, at: now, by: 'players' }, actor));
-      return yes(at(duel, { name: 'split', since: now, again: [], said: { by, won, way } }));
+      if (!action.right)
+        return yes(at(duel, { name: 'split', since: now, again: [], said: { by, won, way } }));
+      const result: DuelResult = { won, way, at: now, by: 'players' };
+      if (step.next) return yes(withNext(withLast(duel, { result }), step.next, now));
+      return yes(decided(duel, result, actor));
     }
     case 'again': {
       if (step.name !== 'split' && step.name !== 'host') return no('notNow');
@@ -422,10 +447,27 @@ export function actDuel(before: Duel, action: DuelAction, actor: DuelActor): Due
   }
 }
 
-function forfeit(duel: Duel, loser: DuelSide, actor: DuelActor): Duel {
+function forfeit(duel: Duel, loser: DuelSide, { now, k }: Pick<DuelActor, 'now' | 'k'>): Duel {
+  return lose(duel, loser, 'gaveup', { now, k });
+}
+function lose(duel: Duel, loser: DuelSide, way: DuelEnd, { now, k }: Pick<DuelActor, 'now' | 'k'>): Duel {
   const won = duelOther(loser);
-  const result: DuelResult = { won, way: 'gaveup', at: actor.now, by: 'players' };
-  return at(withLast(duel, { result }), { name: 'done', since: actor.now, won, k: actor.k });
+  const result: DuelResult = { won, way, at: now, by: 'players' };
+  return at(withLast(duel, { result }), { name: 'done', since: now, won, k });
+}
+
+/**
+ * Somebody gives up a whole tournament, and with it the match they are in. Before anything can have been played it just
+ * ends. After that they have lost it, so giving up is no way around a defeat, and when the other one has said already how
+ * they won it, that is how. `loser: null`: both of them.
+ */
+export function giveUp(duel: Duel, loser: DuelSide | null, actor: Pick<DuelActor, 'now' | 'k'>): Duel {
+  const { step } = duel;
+  const played =
+    duel.rounds.length > 1 || (step.name === 'play' ? actor.now >= begins(duel) : step.name !== 'pick');
+  if (loser === null || !played) return at(duel, { name: 'off', since: actor.now, why: 'left', by: loser });
+  const won = step.name === 'said' && step.won !== loser && duelWins(duel)[step.won] + 1 >= duelNeeds(duel);
+  return lose(duel, loser, won ? step.way : 'gaveup', actor);
 }
 
 /* ---------------------------------------------------------------------------------- a game the group's PC app caught */

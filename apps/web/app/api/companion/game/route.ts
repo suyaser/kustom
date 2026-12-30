@@ -12,6 +12,7 @@ import { scheduleGameLine } from '@/lib/ai/afterIngest';
 import { invalidateGroup } from '@/lib/cache/tags';
 import { type CompanionContext, withCompanionAuth } from '@/lib/companionRoute';
 import { catchDuelOf } from '@/lib/duel/load';
+import { tellCupsOf } from '@/lib/duel/tellCup';
 import { jsonError, jsonOk } from '@/lib/http';
 import {
   blockGameMode,
@@ -378,8 +379,10 @@ async function handleGamePost(
 
   // The Rift Duel: a game of two may be the one somebody was called out for, and then it says who won. After
   // everything else, and never a reason for this post to fail. Asked on every post of the game: the first one
-  // may have come before the duel could be read, and a game only counts once.
-  if (!result.foreignDuplicate && (await catchDuelOf(client, result, payload))) {
+  // may have come before the duel could be read, and a game only counts once. In a tournament the next match
+  // can be up by then, and Discord hears of that.
+  const tell = () => tellCupsOf(result.groupId, request);
+  if (!result.foreignDuplicate && (await catchDuelOf(client, result, payload, tell))) {
     live.touch(result.groupId, 'duel');
   }
 

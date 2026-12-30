@@ -23,6 +23,7 @@ import { PLAYS_BLIND, Stands } from './stands';
 import { Strip } from './strip';
 import { Duel, HOLDS, opensOn, useDue, word } from './duel';
 import { DuelNews, Quietly } from './duel-news';
+import { CUP_LINE, CupLine, useCupLine } from './cup-line';
 import { Ask, ASK, asks } from './ask';
 import { useDraw } from './pieces';
 import { shows } from '../live';
@@ -152,8 +153,10 @@ export function Corner() {
       }, 900);
     return () => v.clearTimeout(t);
   }, [scene]);
+  // the Rift Cup, in one line between the two sides and the bar
+  const cup = useCupLine(ref, n.phase, side);
   // on top of the picks only what cannot wait: your lane, whom you play, the host's button, the result. Everything else is one press away, and the list gets the room
-  const H = Math.max(0, h - BAR),
+  const H = Math.max(0, h - BAR - (cup.said ? CUP_LINE : 0)),
     asked = asks(n),
     top = asked
       ? ASK
@@ -247,6 +250,11 @@ export function Corner() {
             )}
             <Mute className="cr-bar-mute" />
           </div>
+          {cup.said && (
+            <Quietly>
+              <CupLine w={w} bar={BAR} turn={cup} />
+            </Quietly>
+          )}
           {duel.on && (
             <Quietly>
               <DuelNews

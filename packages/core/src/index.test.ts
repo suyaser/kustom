@@ -19,6 +19,14 @@ describe('core skeleton', () => {
       'BalanceError',
       // M15.2 the mode model: ids, families, the five classes, rule options, rated defaults.
       'CLASS_TAGS',
+      // Tournaments of duels: how one can be played, how many it takes, and every no as a sentence.
+      'CUP_GAMES',
+      'CUP_LEAST',
+      'CUP_MINUTES',
+      'CUP_MOST',
+      'CUP_NO',
+      'CUP_ORDERS',
+      'CUP_PLAY_MS',
       // The Rift Duel (1v1): the cards, the ways to win, the ladder's K, and every no as a sentence.
       'DUEL_CARDS',
       'DUEL_K',
@@ -40,6 +48,9 @@ describe('core skeleton', () => {
       'SPIN_FAMILIES',
       'STANDING_MODES',
       'UNAFFILIATED',
+      // One press on a tournament, and one on a match of it.
+      'actCup',
+      'actCupDuel',
       // The Rift Duel: one press on one duel.
       'actDuel',
       // The MVP / ACE adjustment (M7.8), applied to a fold's result and never inside the fold.
@@ -52,6 +63,7 @@ describe('core skeleton', () => {
       'calibration',
       // The Rift Duel: a new one, and a game the companion saw taken as its result.
       'callOut',
+      'catchCupDuel',
       'catchDuel',
       // M15.2 the post-game rule check: per side (mirror: per lane), champions only.
       'checkMode',
@@ -60,6 +72,15 @@ describe('core skeleton', () => {
       'config',
       // The Rift Duel: from when somebody can call for the crown again.
       'crownAgainFrom',
+      // Tournaments: the matches as duels, the id and the number of the next one, what a round is called, is it over,
+      // what Discord has not heard yet, and everything one visitor sees of it.
+      'cupDuels',
+      'cupId',
+      'cupMatchName',
+      'cupNumber',
+      'cupOver',
+      'cupTells',
+      'cupView',
       // M14.4: who differs between two stored splits; the sentence's `Next best:` is built on it.
       'describeSwap',
       // M18.1: round(r), the printed Kustom Rating.
@@ -73,6 +94,8 @@ describe('core skeleton', () => {
       'duelBoard',
       'duelOver',
       'duelSeason',
+      // Until when the step a duel is in can last.
+      'duelUntil',
       // The same transform over a stored `blue_win_prob` (M3.31) — what a display surface calls.
       'evenness',
       'explain',
@@ -112,11 +135,15 @@ describe('core skeleton', () => {
       'nextSplit',
       // M14.4: STRATEGY §4.3's band for a `blue_win_prob`; the copy stays in apps/web.
       'oddsBand',
+      // A new tournament, with whoever opens it in it.
+      'openCup',
       'ordinal',
       // M20.2 (M20 D2): may region wars put these two regions against each other (8 each, 16 between).
       'pairDrawable',
       // One game's seven-component score per player (M7.8, M7.13, M7.14), normalised in-game.
       'performanceScores',
+      // Everybody's points on the ladder of duels at a moment, for a tournament that starts by them.
+      'pointsAt',
       // M14.4: `predictWin` from `mu_before` / `sigma_before` for a game with no split, or null.
       'preGameOdds',
       'predictWin',
@@ -141,7 +168,9 @@ describe('core skeleton', () => {
       'rulePlayable',
       'sameRule',
       'seedFromRank',
-      // The Rift Duel: what the clock did in the meantime.
+      // What the clock did in the meantime: to a tournament, to all of a group, to one duel.
+      'settleCup',
+      'settleCups',
       'settleDuel',
       // M18.1: performance-rank shares (1.2 .. 0.8 winners, reversed losers).
       'shareFor',
@@ -150,6 +179,8 @@ describe('core skeleton', () => {
       'shouldAdoptOddsPair',
       // M20.6 Roll: the rule, its pair and Rated move onto the lobby's lock.
       'take',
+      // A tournament with the messages marked that Discord has got.
+      'toldCup',
       // M20.6: every admin action on the mode row, as a patch of only the fields it sets.
       'transition',
       // M14.4: why the runner-up ranked lower, from `off_role_count` and `gap` (STRATEGY §4.4).

@@ -44,6 +44,8 @@ export interface DuelTitle {
 export type DuelMove =
   | { what: 'crown'; from: string | null; to: string | null }
   | { what: 'first'; from: string | null; to: string; points: number }
+  /** A tournament is won. `from`: who had the cup before. `cup` is its id and `no` its number. */
+  | { what: 'cup'; from: string | null; to: string; cup: string; no: number }
   | {
       what: 'title';
       title: DuelTitleId;

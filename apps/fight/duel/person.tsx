@@ -38,7 +38,9 @@ import { META } from '../ui/meta';
 import { Bake, trace } from '../ui/paint';
 import { CallOut } from './callout';
 import { Front } from './champs';
+import { CupArt } from './cup-kit';
 import { champOf, Crown, crownSpot } from './kit';
+import { roundOf } from './match';
 import {
   ago,
   BY,
@@ -134,6 +136,12 @@ function praise(board: DuelBoard, who: string, f: DuelFighter, bouts: Bout[]): s
   if (beat) return `Beat ${called(board, beat.foe)}`;
   if ((f.calls?.best ?? 0) > 1) return `Called ${f.calls?.best} right in a row`;
   return f.won + f.lost > 0 ? 'The first win is still to come' : null;
+}
+/** The tournaments they have won. Whoever won the last one has the cup. */
+function cupsSay(board: DuelBoard, who: string, { cups }: DuelFighter): string | null {
+  if (cups === 0) return null;
+  if (board.champions[0]?.who === who) return cups === 1 ? 'Has the Rift Cup' : `Has the cup, ${cups} won`;
+  return cups === 1 ? 'Won a Rift Cup' : `Won ${cups} Rift Cups`;
 }
 
 /* ------------------------------------------------------------------ the poster */
@@ -293,6 +301,7 @@ function Poster({
 
   const fought = f.won + f.lost > 0,
     good = praise(board, who, f, bouts),
+    cups = cupsSay(board, who, f),
     u = tall ? clamp(H * 0.062, 32, 58) : clamp(H * 0.1, 48, 88),
     left: Slip[] = fought
       ? [
@@ -311,6 +320,7 @@ function Poster({
         ]
       : [{ text: 'No duel yet', tone: 'ink', h: u, w: W * (tall ? 0.66 : 0.28) }],
     right: Slip[] = [
+      ...(cups ? [{ text: cups, tone: 'gold' as const, h: u * 0.8, w: W * (tall ? 0.8 : 0.27) }] : []),
       ...(good ? [{ text: good, tone: 'gold' as const, h: u * 0.8, w: W * (tall ? 0.8 : 0.27) }] : []),
       ...f.titles
         .filter((id) => id !== 'inter')
@@ -325,7 +335,12 @@ function Poster({
         }),
     ],
     foot = H - (tall ? 9 : 24),
-    m = tall ? 14 : 30;
+    m = tall ? 14 : 30,
+    // on a phone the cup stands on the strips, else before the champion and beside them
+    cw = tall ? Math.min(W * 0.36, H * 0.22) : Math.min(W * 0.175, H * 0.37),
+    cup = tall
+      ? { left: W - cw - 4, top: foot - deep(left) - deep(right) - cw + 4 }
+      : { left: W * 0.66 - cw, top: H - cw - 6 };
   return (
     <>
       <Bake
@@ -411,6 +426,16 @@ function Poster({
           />
         </div>
       )}
+      {cups && (
+        <CupArt
+          size={cw}
+          no={board.champions.find((one) => one.who === who)?.no}
+          tilt={5}
+          label={cups}
+          className={cx('dc-cup', !still && 'slam')}
+          style={cup}
+        />
+      )}
       <Slips list={left} W={W} y={foot} m={m} />
       <Slips list={right} right W={W} y={tall ? foot - deep(left) + 1 : foot} m={m} />
     </>
@@ -486,6 +511,7 @@ function Open({ board, who }: { board: DuelBoard; who: string }) {
                 {nameIn(board, view, 'a')} against {view.b === null ? 'anybody' : nameIn(board, view, 'b')}
                 {view.crown && ', for the crown'}
               </b>
+              {view.cup && `${roundOf(view)}. `}
               {standing(board, view)}
             </span>
           </a>
@@ -691,6 +717,7 @@ function Last({ board, who, bouts, W }: { board: DuelBoard; who: string; bouts: 
                   {BY[way].replace(/^b/, 'B')}
                   {view.crown ? ', for the crown' : ''}, {ago(board.at - view.since)}
                 </span>
+                {view.cup && <span>{roundOf(view)}</span>}
               </a>
             </li>
           );
@@ -762,7 +789,7 @@ function Card({ board, who, f }: { board: DuelBoard; who: string; f: DuelFighter
             <Between board={board} who={who} f={f} />
             {ours ? (
               <a className="btn gold" href={duelAt(ours.id)}>
-                Go to your duel
+                Go to your {ours.cup ? 'match' : 'duel'}
               </a>
             ) : (
               <button type="button" className="btn gold" aria-expanded={open} onClick={() => set(!open)}>
