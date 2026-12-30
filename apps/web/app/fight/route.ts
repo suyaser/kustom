@@ -1,4 +1,5 @@
 import { loadDuelBoardOrNone } from '@/lib/duel/load';
+import { tellCupsOf } from '@/lib/duel/tellCup';
 import { BUILD } from '@/lib/fight/build';
 import { loadFightFacts } from '@/lib/fight/facts';
 import { FIGHT_HEADERS } from '@/lib/fight/headers';
@@ -35,7 +36,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const env = readPublicSupabaseEnv();
     const reads = { facts: loadFightFacts(group), live: loadFightLive(group) };
-    const duels = loadDuelBoardOrNone(group, reads);
+    const duels = loadDuelBoardOrNone(group, reads, () => tellCupsOf(group.id, request));
     const [facts, live, duel] = await Promise.all([reads.facts, reads.live, duels]);
     // The facts can be a moment behind a result that just landed. The page sees that and says so
     // (`LATE` in the front page's own source), then asks again.

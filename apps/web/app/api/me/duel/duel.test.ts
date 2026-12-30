@@ -147,7 +147,7 @@ describe('POST /api/me/duel', () => {
     ]) {
       expect((await press(body)).status).toBe(400);
     }
-    expect(await store.read()).toEqual({ duels: [], k: 32 });
+    expect(await store.read()).toEqual({ duels: [], cups: [], k: 32 });
   });
 
   it('never sends the champion the other one locked', async () => {
@@ -229,5 +229,74 @@ describe('a call-out in the Discord channel of the group', () => {
     expect((await ann.press({ do: 'lock', id, champ: 'C1' })).status).toBe(200);
     await settleDetached();
     expect(discord).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** What the messages say, and that each comes once, is `lib/duel/tellCup.test.ts`. */
+describe('a tournament in the Discord channel of the group', () => {
+  const RULES = { lives: 1, card: 'classic', games: 'short', order: 'hand', minutes: 30 };
+  const opening = () => ({ do: 'cup', ...RULES, until: Date.now() + 3_600_000 });
+  const posted = (discord: ReturnType<typeof vi.fn<typeof fetch>>) =>
+    discord.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+
+  it('hears that it is open and that it has started, after the answer, and who pressed sees no ids', async () => {
+    let arrive = (_: Response): void => {};
+    const discord = vi.fn<typeof fetch>(() => new Promise((resolve) => (arrive = resolve)));
+    const store = memoryDuelStore();
+    const [ann, bob, cat] = ['ann', 'bob', 'cat'].map((who) => as(who, { store, discord }));
+    // Discord takes its time. The answer is here all the same, and the open pages know.
+    const { status, body } = (await ann?.press(opening())) ?? {};
+    expect(status).toBe(200);
+    const { id } = duelResponseSchema.parse(body);
+    expect(ann?.bumps).toEqual([DUEL_MOVED]);
+    await vi.waitFor(() => expect(discord).toHaveBeenCalledTimes(1));
+    arrive(new Response(null, { status: 204 }));
+
+    for (const one of [bob, cat]) expect((await one?.press({ do: 'join', id }))?.status).toBe(200);
+    await settleDetached();
+    expect(discord).toHaveBeenCalledTimes(1);
+    const started = await ann?.press({ do: 'start', id });
+    await vi.waitFor(() => expect(discord).toHaveBeenCalledTimes(2));
+    arrive(new Response(null, { status: 204 }));
+    await settleDetached();
+
+    expect(posted(discord).map(({ embeds: [embed] }) => embed.title)).toEqual([
+      'ann opens Rift Cup 1',
+      'Rift Cup 1 has started. 3 players.',
+    ]);
+    expect(posted(discord)[0].allowed_mentions).toEqual({ parse: [] });
+    expect(posted(discord)[1].allowed_mentions).toEqual({ parse: [], users: [BOBS_ID] });
+    for (const secret of [BOBS_ID, 'secret-token'])
+      expect(JSON.stringify(started?.body)).not.toContain(secret);
+    // What it writes is no news for a page.
+    expect(ann?.bumps).toEqual([DUEL_MOVED, DUEL_MOVED]);
+  });
+
+  it('hears nothing about a press that did not count, and nobody reads the duels again for one that says nothing', async () => {
+    const discord = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+    const real = memoryDuelStore();
+    const read = vi.fn(real.read);
+    const store = { ...real, read };
+    const [ann, bob] = [as('ann', { store, discord }), as('bob', { store, discord })];
+    const { id } = (await ann.press(opening())).body;
+    await settleDetached();
+    expect((await bob.press(opening())).status).toBe(409);
+    expect((await ann.press({ do: 'join', id })).status).toBe(409);
+    read.mockClear();
+    expect((await bob.press({ do: 'join', id })).status).toBe(200);
+    await settleDetached();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(discord).toHaveBeenCalledTimes(1);
+  });
+
+  it('changes nothing about the answer when Discord is down', async () => {
+    const discord = vi.fn<typeof fetch>(noDiscord);
+    const { press, store } = as('ann', { discord });
+    const { status, body } = await press(opening());
+    await settleDetached();
+    expect(status).toBe(200);
+    expect(discord).toHaveBeenCalledTimes(2);
+    expect((await store.read())?.cups.map(({ cup }) => [cup.id, cup.told])).toEqual([[body.id, ['open']]]);
+    expect(JSON.stringify(errors.mock.calls)).not.toContain('secret-token');
   });
 });

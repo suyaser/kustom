@@ -1,12 +1,17 @@
-import { DUEL_K, type Duel, duelOver } from '@customs/core';
-import type { DuelStore, DuelWrite, StoredDuel } from './store';
+import { type Cup, DUEL_K, type Duel, duelOver } from '@customs/core';
+import type { DuelStore, DuelWrite, StoredCup, StoredDuel } from './store';
 
 /**
- * Duels in memory, for the tests and for a server that only pretends. It keeps the same four promises as the tables
- * do, and hands out copies, so nobody can change a duel without writing it.
+ * Duels and tournaments in memory, for the tests and for a server that only pretends. It keeps the same five promises
+ * as the tables do, and hands out copies, so nobody can change one without writing it.
  */
-export function memoryDuelStore(seed: readonly Duel[] = [], startK: number = DUEL_K): DuelStore {
+export function memoryDuelStore(
+  seed: readonly Duel[] = [],
+  startK: number = DUEL_K,
+  seedCups: readonly Cup[] = [],
+): DuelStore {
   const rows = new Map(seed.map((duel): [string, StoredDuel] => [duel.id, { duel, rev: 0 }]));
+  const cups = new Map(seedCups.map((cup): [string, StoredCup] => [cup.id, { cup, rev: 0 }]));
   let k = startK;
 
   const write = (duel: Duel, rev: number): DuelWrite => {
@@ -14,10 +19,16 @@ export function memoryDuelStore(seed: readonly Duel[] = [], startK: number = DUE
     if (clash === null) rows.set(duel.id, structuredClone({ duel, rev }));
     return clash ?? 'written';
   };
+  const writeCup = (cup: Cup, rev: number) => {
+    cups.set(cup.id, structuredClone({ cup, rev }));
+    return 'written' as const;
+  };
   return {
-    read: async () => structuredClone({ duels: [...rows.values()], k }),
+    read: async () => structuredClone({ duels: [...rows.values()], cups: [...cups.values()], k }),
     add: async (duel) => write(duel, 0),
     save: async (duel, rev) => (rows.get(duel.id)?.rev === rev ? write(duel, rev + 1) : 'lost'),
+    addCup: async (cup) => (cups.has(cup.id) ? 'lost' : writeCup(cup, 0)),
+    saveCup: async (cup, rev) => (cups.get(cup.id)?.rev === rev ? writeCup(cup, rev + 1) : 'lost'),
     setK: async (next) => {
       k = next;
     },

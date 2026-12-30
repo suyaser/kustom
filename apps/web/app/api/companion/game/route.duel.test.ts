@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DuelStore } from '@/lib/duel/store';
 import { DUEL_GROUP, duelTable, MINUTE, T0 } from '@/lib/testing/duelKit';
 import { eogBody } from '@/lib/testing/fixtures';
+import { recordingClient } from '@/lib/testing/recordingClient';
 
 /**
  * The Rift Duel's part of the eog route: the game of two people with a duel open decides it, once, and nothing about
@@ -9,10 +10,26 @@ import { eogBody } from '@/lib/testing/fixtures';
  * `route.cache.test.ts`.
  */
 
-const stub = vi.hoisted(() => ({ ingest: {}, store: null as unknown, bumps: [] as string[] }));
+const stub = vi.hoisted(() => ({
+  ingest: {},
+  store: null as unknown,
+  client: null as unknown,
+  bumps: [] as string[],
+  told: [] as string[],
+}));
 
-vi.mock('@/lib/cache/tags', () => ({ invalidateGroup: () => {} }));
+vi.mock('@/lib/cache/tags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/cache/tags')>()),
+  invalidateGroup: () => {},
+}));
 vi.mock('@/lib/duel/supabaseStore', () => ({ supabaseDuelStore: () => stub.store }));
+// What the channel gets to read is `lib/duel/tellCup.test.ts`. Here it is whether it is asked for at all.
+vi.mock('@/lib/duel/tellCup', () => ({ tellCupsOf: (groupId: string) => stub.told.push(groupId) }));
+// Who is in the group. Only a tournament needs to know, for whoever the clock has put into the next match.
+vi.mock('@/lib/supabase', () => ({ getServiceClient: () => stub.client }));
+vi.mock('@/lib/fight/facts', () => ({
+  loadFightFacts: async () => ({ champs: ['Ahri', 'Zed'], people: [], rounds: [] }),
+}));
 vi.mock('@/lib/companionRoute', () => ({
   withCompanionAuth:
     (
@@ -103,7 +120,9 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: T0 + 10 * MINUTE });
   errors = vi.spyOn(console, 'error').mockImplementation(() => {});
   stub.ingest = stored();
+  stub.client = recordingClient({ group_memberships: [] }).client;
   heard();
+  stub.told.length = 0;
 });
 afterEach(() => {
   errors.mockRestore();
@@ -125,6 +144,44 @@ describe('POST /api/companion/game: a game of two', () => {
     expect((await post()).status).toBe(200);
     expect(heard()).toEqual([]);
     expect((await board(null)).news).toEqual([id]);
+    expect(stub.told).toEqual([]);
+  });
+
+  it('decides the match of a tournament just like that, and Discord hears who is up next', async () => {
+    const { store, cupOn, lockMatch, playMatch, match, view, wait } = duelTable();
+    stub.store = store;
+    // Ann meets Dan, and Bob meets Cat.
+    const cup = await cupOn(['ann', 'bob', 'cat', 'dan']);
+    await playMatch(cup, 2, 'bob');
+    const id = await lockMatch(cup, 1);
+    wait(MINUTE);
+    vi.setSystemTime(T0 + 20 * MINUTE);
+    expect(await post(['dan', 'ann'])).toMatchObject({ status: 200, body: { ok: true, gameId: GAME } });
+    expect(await view(id)).toMatchObject({ step: 'done', won: 'b', games: [{ way: 'blood', by: 'app' }] });
+    expect((await match(cup, 3)).who).toEqual({ a: 'dan', b: 'bob' });
+    expect([heard(), stub.told]).toEqual([['game'], [DUEL_GROUP]]);
+
+    // The PC app of the other one posts the same game.
+    stub.ingest = stored({ created: false });
+    expect((await post(['dan', 'ann'])).status).toBe(200);
+    expect([heard(), stub.told]).toEqual([[], [DUEL_GROUP]]);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('never fails because of a tournament', async () => {
+    const { store, cupOn, lockMatch, view } = duelTable();
+    const cup = await cupOn(['ann', 'bob', 'cat', 'dan']);
+    const id = await lockMatch(cup, 1);
+    stub.store = { ...store, saveCup: () => Promise.reject(new Error('database down')) } satisfies DuelStore;
+    expect(await post(['dan', 'ann'])).toMatchObject({ status: 200, body: { ok: true, created: true } });
+    expect(errors).toHaveBeenCalledWith(expect.stringContaining(GAME), expect.any(Error));
+    expect(heard()).toEqual(['game']);
+    // The next post of the same game finds it as it was.
+    stub.store = store;
+    stub.ingest = stored({ created: false });
+    await post(['dan', 'ann']);
+    expect(heard()).toEqual(['duel']);
+    expect((await view(id)).won).toBe('b');
   });
 
   it('decides it with a later post when the first one could not read the duels', async () => {

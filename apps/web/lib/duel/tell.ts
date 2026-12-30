@@ -9,17 +9,21 @@ import type { ServiceClient } from '../supabase';
 import type { DuelGroup, DuelPressed } from './service';
 import type { DuelStore } from './store';
 
-/** `false` switches all of this off: no call-out is posted to Discord. */
-const TELLS_DISCORD: boolean = true;
+/** `false` switches all of this off: no call-out and nothing about a tournament (`tellCup.ts`) is posted to Discord. */
+export const TELLS_DISCORD: boolean = true;
 
 /**
  * Somebody is called out, and the group's Discord channel hears it: one message, and a ping for the one person who was
  * called, because they are the one who has to answer. Nothing else about a duel is posted. The rest is on the site.
+ * What it hears of a tournament is in `tellCup.ts`.
  */
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-/** The same two are no news again before that: somebody takes a call back and sends it once more. */
+/**
+ * The same two are no news again before that: somebody takes a call back and sends it once more. Nor is somebody who
+ * calls off a tournament and opens another one.
+ */
 export const AGAIN_MS = 30 * MINUTE;
 /** So many messages one person can set off in an hour. */
 export const MOST_AN_HOUR = 5;
@@ -32,6 +36,8 @@ export const CARD_WORDS: Record<DuelCard, string> = {
   choice: "Enemy's Choice. You pick what the other one has to play.",
   spin: 'Spin. The site picks one of the four for you.',
 };
+/** "Enemy's Choice". */
+export const cardName = (card: DuelCard): string => CARD_WORDS[card].split('.', 1).join();
 
 /** The duel as it was called. When the message is made, somebody may have taken it already. */
 export type CallOut = Pick<DuelView, 'id' | 'a' | 'b' | 'card' | 'crown' | 'revenge'>;
@@ -80,14 +86,14 @@ export function callOutPost(call: CallOut, words: CallOutWords): CallOutPost {
 /**
  * Whether this duel's call is posted, worked out from the duels alone: they are gone through in the order they were
  * called, and each is weighed against those that were posted before it. Whoever keeps calling is quiet for a while and
- * not for ever. Pure.
+ * not for ever. A match of a tournament is nobody's call-out. Pure.
  */
 export function isTold(duels: readonly Duel[], id: string, same: DuelGroup['same'] = {}): boolean {
   const main = (who: string): string => same[who] ?? who;
   /** The two of them, whoever called. A call nobody has taken is about the one who made it. */
   const about = ({ a, b }: Duel): string => (b === null ? main(a) : [main(a), main(b)].sort().join(' '));
   let told: Duel[] = [];
-  for (const duel of duels.toSorted((x, y) => x.at - y.at)) {
+  for (const duel of duels.filter(({ cup }) => cup === undefined).sort((x, y) => x.at - y.at)) {
     told = told.filter((before) => duel.at - before.at < HOUR);
     const again = told.some((before) => duel.at - before.at < AGAIN_MS && about(before) === about(duel));
     const often = told.filter((before) => main(before.a) === main(duel.a)).length >= MOST_AN_HOUR;
@@ -98,7 +104,7 @@ export function isTold(duels: readonly Duel[], id: string, same: DuelGroup['same
   return false;
 }
 
-export interface CallOutPlace {
+export interface TellPlace {
   client: ServiceClient;
   groupId: string;
   store: DuelStore;
@@ -120,7 +126,7 @@ export interface TellOptions extends WebhookOptions {
 export function tellCallOut(
   press: DuelRequest,
   { id, board }: Extract<DuelPressed, { ok: true }>,
-  place: CallOutPlace,
+  place: TellPlace,
   { schedule = afterResponse, ...webhook }: TellOptions = {},
 ): void {
   if (!TELLS_DISCORD || (press.do !== 'callout' && press.do !== 'revenge')) return;
@@ -130,15 +136,16 @@ export function tellCallOut(
 
 async function postCallOut(
   call: CallOut,
-  { client, groupId, store, group, origin }: CallOutPlace,
+  { client, groupId, store, group, origin }: TellPlace,
   webhook: WebhookOptions,
 ): Promise<void> {
   const duels = (await store.read())?.duels.map(({ duel }) => duel) ?? [];
   if (!isTold(duels, call.id, group.same)) return;
-  const [home, called] = await Promise.all([
+  const [home, told] = await Promise.all([
     loadPostGroup(client, groupId),
-    call.b === null ? null : loadCalled(client, call.b, group.same),
+    loadTold(client, call.b === null ? [] : [call.b], group.same),
   ]);
+  const called = call.b === null ? undefined : told[call.b];
   const nameOf = (who: string): PlayerName => group.members[who]?.name ?? null;
   const post = callOutPost(call, {
     group: home,
@@ -153,27 +160,42 @@ async function postCallOut(
 /** What Discord calls a person. Anything else in `users` and it refuses the whole message. */
 const SNOWFLAKE = /^\d{5,25}$/;
 
+/** Somebody the channel hears of. */
+export interface Told {
+  name: PlayerName;
+  /** Whom to ping. `null`: they have never signed in, so their name has to do. */
+  discordId: string | null;
+}
+
 /**
- * The one person who was called: whom to ping, and the name of a king who has left the group. Somebody with two accounts
- * may have signed in on either. The id goes to Discord and nowhere else: not into the answer, not into a log.
+ * Whom to ping, and the names of those who have left the group. Somebody with two accounts may have signed in on either,
+ * and the main one comes first. The ids go to Discord and nowhere else: not into an answer, not into a log.
  */
-async function loadCalled(
+export async function loadTold(
   client: ServiceClient,
-  who: string,
+  people: readonly string[],
   same: DuelGroup['same'] = {},
-): Promise<{ name: PlayerName; discordId: string | null } | null> {
-  const accounts = [who, ...Object.keys(same).filter((old) => same[old] === who)];
+): Promise<Record<string, Told>> {
+  if (people.length === 0) return {};
+  const accountsOf = (who: string) => [who, ...Object.keys(same).filter((old) => same[old] === who)];
   const { data, error } = await client
     .from('players')
     .select('puuid, discord_id, display_name, game_name')
-    .in('puuid', accounts);
+    .in('puuid', people.flatMap(accountsOf));
   if (error) {
     console.error(`duel: reading whom to ping failed, posting without a ping: ${error.message}`);
-    return null;
+    return {};
   }
-  const rows = accounts.flatMap((puuid) => data.filter((row) => row.puuid === puuid));
-  return {
-    name: rows[0]?.display_name ?? rows[0]?.game_name ?? null,
-    discordId: rows.find(({ discord_id }) => SNOWFLAKE.test(discord_id ?? ''))?.discord_id ?? null,
-  };
+  return Object.fromEntries(
+    people.map((who): [string, Told] => {
+      const rows = accountsOf(who).flatMap((puuid) => data.filter((row) => row.puuid === puuid));
+      return [
+        who,
+        {
+          name: rows[0]?.display_name ?? rows[0]?.game_name ?? null,
+          discordId: rows.find(({ discord_id }) => SNOWFLAKE.test(discord_id ?? ''))?.discord_id ?? null,
+        },
+      ];
+    }),
+  );
 }

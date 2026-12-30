@@ -1,12 +1,23 @@
-import { DUEL_CARDS, DUEL_K_RANGE, DUEL_WAYS, type Duel, type DuelBoard } from '@customs/core';
+import {
+  CUP_GAMES,
+  CUP_MINUTES,
+  CUP_MOST,
+  CUP_ORDERS,
+  type Cup,
+  DUEL_CARDS,
+  DUEL_K_RANGE,
+  DUEL_WAYS,
+  type Duel,
+  type DuelBoard,
+} from '@customs/core';
 import { z } from 'zod';
 import { puuidSchema } from './common';
 import { groupIdSchema } from './groups';
 
 /**
  * The Rift Duel (`0053_rift_duel.sql`, decision row 2026-12-29): what `POST /api/me/duel` takes and answers, and
- * the document `duels.state` holds. These are only the shapes. What a press does, and whether somebody may press
- * it at all, is core's to say (`packages/core/src/duel/act.ts`).
+ * the two documents `duels.state` holds: a duel, or a whole tournament of them. These are only the shapes. What a
+ * press does, and whether somebody may press it at all, is core's to say (`packages/core/src/duel/act.ts`, `cup.ts`).
  */
 
 const side = z.enum(['a', 'b']);
@@ -15,6 +26,17 @@ const way = z.enum(DUEL_WAYS);
 /** The group, as on every `/api/me/*` route, and the duel it is about. Never who is pressing: that is the session. */
 const here = { groupId: groupIdSchema };
 const on = { ...here, id: z.uuid() };
+
+/** How a tournament is played (core's `CupRules`). */
+const rules = {
+  lives: z.literal([1, 2]),
+  card: z.enum(DUEL_CARDS),
+  games: z.enum(CUP_GAMES),
+  order: z.enum(CUP_ORDERS),
+  minutes: z.literal(CUP_MINUTES),
+};
+/** With two lives: all but one drop out of the upper half, all but one of those out of the lower one, and the final. */
+const MOST_MATCHES = 2 * CUP_MOST - 2;
 
 export const duelRequestSchema = z.discriminatedUnion('do', [
   /** `b: null`: anybody can take it. */
@@ -37,13 +59,36 @@ export const duelRequestSchema = z.discriminatedUnion('do', [
   /** `won: null`: nobody won, the duel is off. */
   z.object({ ...on, do: z.literal('decide'), won: side.nullable(), way }),
   z.object({ ...on, do: z.literal('call'), won: side }),
+  /** Opens a tournament. `until`: when it starts by itself. */
+  z.object({ ...here, do: z.literal('cup'), ...rules, until: z.number().nonnegative() }),
+  /** From here on `id` is the tournament's. A press on one of its matches is a press on that duel. */
+  z.object({ ...on, do: z.enum(['join', 'quit', 'start', 'stop']) }),
+  z.object({ ...on, do: z.literal('kick'), who: puuidSchema }),
+  /** `to`: the place on the list, from 0. */
+  z.object({
+    ...on,
+    do: z.literal('move'),
+    who: puuidSchema,
+    to: z
+      .number()
+      .int()
+      .min(0)
+      .max(CUP_MOST - 1),
+  }),
+  /** A host puts somebody through in match `no`. `won: null`: neither of the two. */
+  z.object({
+    ...on,
+    do: z.literal('put'),
+    no: z.number().int().min(1).max(MOST_MATCHES),
+    won: puuidSchema.nullable(),
+  }),
 ]);
 
 export type DuelRequest = z.infer<typeof duelRequestSchema>;
 
 export const duelResponseSchema = z.object({
   ok: z.literal(true),
-  /** The duel it made or changed; `null` when the press was about the group's rules. */
+  /** The duel or the tournament it made or changed; `null` when the press was about the group's rules. */
   id: z.uuid().nullable(),
   /** Everything as the caller sees it now, so the page does not have to ask again. */
   board: z.custom<DuelBoard>((board) => typeof board === 'object' && board !== null),
@@ -69,6 +114,16 @@ const round = z.looseObject({
     .exactOptional(),
 });
 
+/** What a duel knows about the tournament it is a match of (core's `DuelInCup`). */
+const inCup = z.looseObject({
+  id: z.uuid(),
+  no: z.number(),
+  needs: z.number(),
+  ms: z.number(),
+  k: z.number(),
+  lead: side.exactOptional(),
+});
+
 /**
  * `duels.state`. Loose, so that a build from before a deploy writes back what a newer one has added. What this
  * build cannot read at all (a step it has never heard of) fails, and the reader leaves that one duel out.
@@ -82,6 +137,7 @@ export const duelSchema: z.ZodType<Duel> = z.looseObject({
   crown: z.boolean(),
   king: side.exactOptional(),
   revenge: z.string().exactOptional(),
+  cup: inCup.exactOptional(),
   at,
   rounds: z.array(round),
   calls: z.record(z.string(), side),
@@ -109,6 +165,42 @@ export const duelSchema: z.ZodType<Duel> = z.looseObject({
       since: at,
       why: z.enum(['refused', 'withdrawn', 'late', 'left', 'host']),
       by: side.nullable(),
+    }),
+  ]),
+});
+
+const who = z.string().min(1);
+
+/**
+ * `duels.state` of a tournament: the whole of it with its matches inside, in a row of the same table. `kind` is what
+ * tells the two apart, and no duel has one. As loose as {@link duelSchema}, for the same reason.
+ */
+export const cupSchema: z.ZodType<Cup> = z.looseObject({
+  kind: z.literal('cup'),
+  id: z.uuid(),
+  no: z.number().int().positive(),
+  by: who,
+  at,
+  until: at,
+  rules: z.looseObject(rules),
+  in: z.array(z.looseObject({ who, at, owns: z.array(z.string()) })),
+  dice: z.number(),
+  champs: z.array(z.string()),
+  k: z.number(),
+  duels: z.record(z.string(), duelSchema),
+  puts: z.record(z.string(), z.looseObject({ who: who.nullable(), by: who, at })),
+  gone: z.record(z.string(), at),
+  started: at.nullable(),
+  told: z.array(z.string()),
+  step: z.discriminatedUnion('name', [
+    z.looseObject({ name: z.literal('open') }),
+    z.looseObject({ name: z.literal('on'), since: at }),
+    z.looseObject({ name: z.literal('done'), since: at, won: who.nullable() }),
+    z.looseObject({
+      name: z.literal('off'),
+      since: at,
+      why: z.enum(['few', 'called']),
+      by: who.nullable(),
     }),
   ]),
 });

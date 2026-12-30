@@ -67,9 +67,9 @@ function isOfADuel(lobby: LobbyView, duels: readonly Duel[], now: number): boole
  * nothing about tonight, and those two can be the first of ten.
  */
 function isOn(duel: Duel, now: number): boolean {
-  const { step, crown, rounds } = settleDuel(duel, now);
+  const { step, rounds } = settleDuel(duel, now);
   if (step.name === 'done') return now - step.since < BACK_IN_LOBBY_MS;
-  // Between two games for the crown they sit in the lobby and pick again.
-  const nextGame = step.name === 'pick' && crown && rounds.length > 1;
+  // Between two games for the crown, or of a match in a tournament, they sit in the lobby and pick again.
+  const nextGame = step.name === 'pick' && rounds.length > 1;
   return step.name === 'play' || step.name === 'said' || nextGame;
 }

@@ -1,14 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { callOut, DUEL_K, DUEL_K_RANGE, type Duel } from '@customs/core';
+import {
+  actCup,
+  type Cup,
+  type CupAction,
+  callOut,
+  cupDuels,
+  DUEL_K,
+  DUEL_K_RANGE,
+  type Duel,
+  openCup,
+} from '@customs/core';
 import { describe, expect, it } from 'vitest';
 import type { Database } from '../types';
-import { duelRequestSchema, duelResponseSchema, duelSchema } from './duel';
+import { cupSchema, duelRequestSchema, duelResponseSchema, duelSchema } from './duel';
 
 const MIGRATION = fileURLToPath(new URL('../../supabase/migrations/0053_rift_duel.sql', import.meta.url));
 const GROUP = '00000000-0000-4000-8000-00000000000a';
 const ID = '11111111-1111-4111-8111-111111111111';
 const NOW = Date.parse('2026-12-10T18:00:00Z');
+
+const HOUR = 3_600_000;
+const CUP = { do: 'cup', lives: 1, card: 'classic', games: 'short', order: 'draw', minutes: 30, until: NOW };
 
 const takes = (body: object) => duelRequestSchema.safeParse({ groupId: GROUP, ...body }).success;
 
@@ -27,6 +40,16 @@ describe('duelRequestSchema', () => {
     { id: ID, do: 'answer', right: false },
     { id: ID, do: 'decide', won: null, way: 'blood' },
     { id: ID, do: 'call', won: 'b' },
+    CUP,
+    { ...CUP, lives: 2, card: 'spin', games: 'normal', order: 'ladder', minutes: 1_440 },
+    { ...CUP, card: 'mirror', games: 'long', order: 'hand', minutes: 2_880 },
+    { ...CUP, card: 'choice', minutes: 60 },
+    ...['join', 'quit', 'start', 'stop'].map((press) => ({ id: ID, do: press })),
+    { id: ID, do: 'kick', who: 'bob' },
+    { id: ID, do: 'move', who: 'bob', to: 0 },
+    { id: ID, do: 'move', who: 'bob', to: 31 },
+    { id: ID, do: 'put', no: 1, won: 'bob' },
+    { id: ID, do: 'put', no: 62, won: null },
   ])('takes %j', (body) => {
     expect(duelRequestSchema.parse({ groupId: GROUP, ...body })).toEqual({ groupId: GROUP, ...body });
   });
@@ -50,14 +73,51 @@ describe('duelRequestSchema', () => {
       // Core says this one by itself; nobody presses it.
       { do: 'say', id: ID, won: 'a', way: 'gaveup' },
       { do: 'call', id: ID, won: null },
+      { ...CUP, lives: 0 },
+      { ...CUP, lives: 3 },
+      { ...CUP, lives: '1' },
+      { ...CUP, card: 'poker' },
+      { ...CUP, games: 'endless' },
+      { ...CUP, order: 'height' },
+      { ...CUP, minutes: 45 },
+      { ...CUP, minutes: '30' },
+      { ...CUP, until: -1 },
+      { ...CUP, until: '2026-12-31' },
+      { ...CUP, until: undefined },
+      { ...CUP, until: Number.POSITIVE_INFINITY },
+      { do: 'cup' },
+      { do: 'join' },
+      { do: 'start', id: 'cup-1' },
+      { do: 'kick', id: ID },
+      { do: 'kick', id: ID, who: '' },
+      { do: 'move', id: ID, who: 'bob' },
+      { do: 'move', id: ID, who: 'bob', to: -1 },
+      { do: 'move', id: ID, who: 'bob', to: 32 },
+      { do: 'move', id: ID, who: 'bob', to: 1.5 },
+      { do: 'put', id: ID, no: 1 },
+      { do: 'put', id: ID, no: 0, won: 'bob' },
+      { do: 'put', id: ID, no: 63, won: 'bob' },
+      { do: 'put', id: ID, no: 1.5, won: 'bob' },
+      { do: 'put', id: ID, no: 1, won: '' },
     ]) {
       expect(takes(body), JSON.stringify(body)).toBe(false);
     }
   });
 
   it('drops whatever a body says about who is pressing', () => {
-    const body = { groupId: GROUP, id: ID, do: 'accept' };
-    expect(duelRequestSchema.parse({ ...body, me: 'bob', host: true })).toEqual(body);
+    for (const body of [
+      { groupId: GROUP, id: ID, do: 'accept' },
+      { groupId: GROUP, id: ID, do: 'join' },
+      { groupId: GROUP, ...CUP },
+    ]) {
+      expect(duelRequestSchema.parse({ ...body, me: 'bob', by: 'bob', host: true })).toEqual(body);
+    }
+  });
+
+  it('leaves the draw to the server', () => {
+    const body = { groupId: GROUP, ...CUP };
+    const own = { ...body, dice: 7, no: 9, k: 64, champs: ['Ahri'], in: [], told: ['open'] };
+    expect(duelRequestSchema.parse(own)).toEqual(body);
   });
 });
 
@@ -115,6 +175,93 @@ describe('duelSchema: the document of duels.state', () => {
     expect(duelSchema.parse(newer)).toEqual(newer);
     expect(duelSchema.safeParse({ ...duel, step: { name: 'thumbwar', since: NOW } }).success).toBe(false);
     expect(duelSchema.safeParse({ ...duel, card: 'poker' }).success).toBe(false);
+  });
+});
+
+describe('cupSchema: the document of a tournament in the same column', () => {
+  const did = (got: { ok: true; cup: Cup } | { ok: false; why: string }): Cup => {
+    if (!got.ok) throw new Error(got.why);
+    return got.cup;
+  };
+  const press = (cup: Cup, who: string, action: CupAction, now = NOW): Cup =>
+    did(actCup(cup, action, { who, host: who === 'hana', now, owns: ['Ahri'], points: () => ({}) }));
+  const signedUp = (more: Partial<Cup['rules']> = {}): Cup => {
+    const opened = openCup({
+      id: ID,
+      no: 1,
+      by: 'ann',
+      now: NOW,
+      until: NOW + HOUR,
+      rules: { lives: 2, card: 'classic', games: 'normal', order: 'hand', minutes: 30, ...more },
+      dice: 4_294_967_295,
+      champs: ['Ahri', 'Zed'],
+      k: 32,
+      owns: [],
+    });
+    return ['bob', 'cat', 'dan'].reduce((cup, who) => press(cup, who, { do: 'join' }), did(opened));
+  };
+  const open = signedUp();
+  const on = press(open, 'ann', { do: 'start' });
+  const mirror = press(signedUp({ card: 'mirror', games: 'long' }), 'ann', { do: 'start' });
+  const over = ['bob', 'cat', 'dan'].reduce((cup, who) => press(cup, who, { do: 'quit' }, NOW + 1), on);
+  const cups: [string, Cup][] = [
+    ['open', open],
+    ['on', on],
+    ['on, with everybody on the poster', mirror],
+    ['on, after a host has put somebody through', press(on, 'hana', { do: 'put', no: 1, won: 'dan' })],
+    ['on, after a host has put nobody through', press(on, 'hana', { do: 'put', no: 1, won: null })],
+    ['on, without somebody who gave up', press(on, 'cat', { do: 'quit' })],
+    ['done', over],
+    ['done, and nobody won', { ...over, step: { name: 'done', since: NOW, won: null } }],
+    ['off, nobody came', { ...open, step: { name: 'off', since: NOW, why: 'few', by: null } }],
+    ['off, called off', { ...press(on, 'hana', { do: 'stop' }), told: ['open', 'on', 'm1', 'off'] }],
+  ];
+
+  it.each(cups)('reads back what was written: %s', (_, cup) => {
+    expect(cupSchema.parse(JSON.parse(JSON.stringify(cup)))).toEqual(cup);
+    // Each match in it is a duel, and what it knows about the tournament stays with it.
+    for (const duel of cupDuels(cup)) {
+      expect(duel.cup?.id).toBe(ID);
+      expect(duelSchema.parse(JSON.parse(JSON.stringify(duel)))).toEqual(duel);
+    }
+  });
+
+  it('those go through every step a tournament has', () => {
+    const steps = cups.map(([, cup]) => cup.step.name);
+    expect([...new Set(steps)]).toEqual(['open', 'on', 'done', 'off']);
+    expect(cupDuels(on)).toHaveLength(2);
+    expect(over.step).toMatchObject({ name: 'done', won: 'ann' });
+  });
+
+  it('is no duel, and a duel is no tournament', () => {
+    const called = callOut({ id: ID, a: 'ann', b: 'bob', card: 'spin', crown: false, king: null, now: NOW });
+    if (!called.ok) throw new Error(called.why);
+    expect(cupSchema.safeParse(called.duel).success).toBe(false);
+    for (const [, cup] of cups) expect(duelSchema.safeParse(cup).success).toBe(false);
+  });
+
+  it('keeps what a newer build has added, and does not guess at what it has never heard of', () => {
+    const [one] = cupDuels(on);
+    if (one === undefined) throw new Error('nobody plays');
+    const newer = {
+      ...on,
+      prize: 'none',
+      rules: { ...on.rules, bans: 1 },
+      in: on.in.map((entry) => ({ ...entry, mood: 'calm' })),
+      duels: { ...on.duels, 1: { ...one, stakes: 'none', cup: { ...one.cup, table: 4 } } },
+      step: { ...on.step, mood: 'calm' },
+    };
+    expect(cupSchema.parse(newer)).toEqual(newer);
+    for (const strange of [
+      { step: { name: 'party', since: NOW } },
+      { rules: { ...on.rules, lives: 3 } },
+      { duels: { 1: { ...one, step: { name: 'thumbwar', since: NOW } } } },
+      { started: undefined },
+      { in: undefined },
+      { kind: 'league' },
+    ]) {
+      expect(cupSchema.safeParse({ ...on, ...strange }).success, JSON.stringify(strange)).toBe(false);
+    }
   });
 });
 

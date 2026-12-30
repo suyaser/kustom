@@ -69,6 +69,9 @@ export const DUEL_NOT_A_MEMBER =
 /** A duel nobody has (404): an old link, or a page that has been open since before it was gone. */
 export const DUEL_GONE = 'That duel is not on the list any more. Open the duels again to see what is.';
 
+/** The same for a tournament (404). Every no the tournament itself gives is core's `CUP_NO`. */
+export const CUP_GONE = 'That tournament is not on the list any more. Open the duels again to see what is.';
+
 /** The site is there and its tables are not (404). The page hides the mode then, so this is a stale press. */
 export const DUEL_NOT_HERE = 'There are no duels in this group yet.';
 
