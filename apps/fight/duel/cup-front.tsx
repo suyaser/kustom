@@ -48,12 +48,6 @@ import './cup-front.css';
 const INK = '#0d0b0c',
   PAPER = '#fffdf6';
 
-/** It takes sign-ups or is on: then it hangs high up on the page. */
-export const cupIsOn = (board: DuelBoard): boolean => {
-  const cup = board.cup === null ? undefined : board.cups[board.cup];
-  return cup?.step === 'open' || cup?.step === 'on';
-};
-
 export function CupFront({ board }: { board: DuelBoard }) {
   const cup = board.cup === null ? undefined : board.cups[board.cup];
   if (cup?.step === 'open') return <SignUp board={board} cup={cup} />;
