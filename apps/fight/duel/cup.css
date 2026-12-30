@@ -182,10 +182,32 @@
   background: var(--ink);
   color: var(--gold);
 }
-.cu-isin {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
+.cu-do > .dl-stamp {
+  justify-self: start;
+  /* it stands askew: its low corner keeps off the button */
+  margin-bottom: 8px;
+}
+.cu-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 28px;
+}
+.cu-out .cu-sure {
+  flex-basis: 100%;
+}
+.cu-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.cu-invite p {
+  font: 700 16px / 1.35 Arc;
+  overflow-wrap: anywhere;
+}
+.cu-invite p:empty {
+  display: none;
 }
 .cu-rules {
   grid-area: rules;
@@ -741,7 +763,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cu:not(.still) .cu-isin .land {
+  .cu:not(.still) .cu-do .land {
     animation: cu-land 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.1);
   }
 }

@@ -500,6 +500,8 @@ function Join({ board, cup, slim, w }: { board: DuelBoard; cup: CupView; slim: b
     { me } = board,
     many = cup.players.length,
     isIn = me !== null && cup.players.some((p) => p.who === me),
+    /** I opened it. */
+    mine = me !== null && cup.by === me,
     can = cup.does.includes('join') || (!isIn && missing() !== null && many < cup.most),
     lack = cup.least - many,
     when = cup.until === null ? null : cupWhen(cup.until, now);
@@ -546,24 +548,38 @@ function Join({ board, cup, slim, w }: { board: DuelBoard; cup: CupView; slim: b
           </button>
         ) : (
           isIn && (
-            <div className="cu-isin">
-              <Stamp className={cx(fresh && 'land')} w={slim ? 236 : 300} h={slim ? 78 : 96} tilt={-4}>
-                YOU ARE IN
-              </Stamp>
-              {cup.does.includes('quit') && (
-                <button
-                  type="button"
-                  className="cu-quiet"
-                  disabled={busy}
-                  onClick={(e) =>
-                    void press({ do: 'quit', id: cup.id }, e.currentTarget).then(() => joined(false))
-                  }
-                >
-                  {busy ? 'One moment' : 'Take me out'}
-                </button>
-              )}
-            </div>
+            <Stamp className={cx(fresh && 'land')} w={slim ? 236 : 300} h={slim ? 78 : 96} tilt={-4}>
+              YOU ARE IN
+            </Stamp>
           )
+        )}
+        {(isIn || mine) && <Invite cup={cup} />}
+        {((isIn && cup.does.includes('quit')) || (mine && cup.does.includes('stop'))) && (
+          <div className="cu-out">
+            {isIn && cup.does.includes('quit') && (
+              <button
+                type="button"
+                className="cu-quiet"
+                disabled={busy}
+                onClick={(e) =>
+                  void press({ do: 'quit', id: cup.id }, e.currentTarget).then(() => joined(false))
+                }
+              >
+                {busy ? 'One moment' : 'Take me out'}
+              </button>
+            )}
+            {/* whoever opened it looks for this here, not at the end of the page */}
+            {mine && cup.does.includes('stop') && (
+              <Sure
+                busy={busy}
+                say="The list is gone, and nobody plays. Whoever is in reads that it is off."
+                yes="Call it off"
+                onYes={(e) => void press({ do: 'stop', id: cup.id }, e)}
+              >
+                Call the tournament off
+              </Sure>
+            )}
+          </div>
         )}
         {said && (
           <p role="alert" className="cu-said">
@@ -573,6 +589,30 @@ function Join({ board, cup, slim, w }: { board: DuelBoard; cup: CupView; slim: b
       </div>
       <Rules cup={cup} />
     </Sheet>
+  );
+}
+/** One line for the group chat. The Discord channel hears of a tournament by itself, nobody is pinged and no other chat hears of it. */
+function Invite({ cup }: { cup: CupView }) {
+  const [done, set] = useState<'copied' | 'by hand' | null>(null),
+    link = `${location.origin}${location.pathname}${CUP_FRONT}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`Rift Cup ${cup.no} is open. Sign up with one tap: ${link}`);
+      set('copied');
+    } catch {
+      // the browser does not let a page copy: they do it themselves
+      set('by hand');
+    }
+  };
+  return (
+    <div className="cu-invite">
+      <button type="button" className="btn" onClick={() => void copy()}>
+        Copy the invite link
+      </button>
+      <p role="status">
+        {done === 'copied' ? 'Copied. Send it to your group chat.' : done === 'by hand' ? link : ''}
+      </p>
+    </div>
   );
 }
 /** How it is played, in plain words. */

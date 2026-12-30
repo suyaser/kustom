@@ -157,6 +157,57 @@ export function cupMine(
       };
 }
 
+export interface CupDoor {
+  big: string;
+  small: string;
+  to: string;
+  /** The number on the cup beside it. */
+  no?: number;
+}
+/** What stands on the way to it at the top of the page. While none is on it says "tournament": that is what somebody looks for. */
+export function cupDoor(board: DuelBoard): CupDoor {
+  const cup = board.cup === null ? undefined : board.cups[board.cup],
+    { me } = board;
+  if (cup?.step === 'open') {
+    const many = cup.players.length,
+      isIn = me !== null && cup.players.some(({ who }) => who === me),
+      door = { to: CUP_FRONT, no: cup.no };
+    if (isIn)
+      return {
+        ...door,
+        big: `${cupName(cup)} is open`,
+        small: many === 1 ? 'You are the first one in' : `You are in, with ${many - 1} more`,
+      };
+    return {
+      ...door,
+      big: cup.does.includes('join') ? 'Sign up for the tournament' : 'The tournament is open',
+      small: `${cupName(cup)}, ${many} ${many === 1 ? 'is' : 'are'} in`,
+    };
+  }
+  if (cup?.step === 'on') {
+    const mine = cup.matches.find((match) => match.no === cup.mine && match.duel !== null),
+      still = cup.players.filter(({ lives }) => lives > 0).length;
+    return {
+      big: mine ? 'Your match is on' : 'The tournament is on',
+      small: `${cupName(cup)}, ${mine ? roundIn(mine.name) : `${still} still in`}`,
+      to: CUP_FRONT,
+      no: cup.no,
+    };
+  }
+  if (cup?.won)
+    return {
+      big: board.canCup ? 'Open the next tournament' : 'The tournament',
+      small: `${cup.won === me ? 'You have' : `${called(board, cup.won)} has`} the cup`,
+      to: board.canCup ? CUP_NEW : CUP_FRONT,
+      no: cup.no,
+    };
+  return {
+    big: board.canCup ? 'Open a tournament' : 'The tournament',
+    small: 'Nobody has the cup yet',
+    to: CUP_FRONT,
+  };
+}
+
 /** Somebody has said who won. "I won" waits for the other one's yes, "I lost" counts by itself a moment later. */
 export const needsYes = ({ step, since, until }: DuelView): boolean =>
   step === 'said' && (until === null || until - since > DUEL_UNDO_MS);

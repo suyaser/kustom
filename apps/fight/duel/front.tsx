@@ -22,9 +22,9 @@ import { Bake, dots, folds, type G, paper, sheet, specks, trace } from '../ui/pa
 import { go } from '../ui/shell';
 import { WhoWins } from './calls';
 import { CallOut, type CallOutProps, colour, endsOf, foesOf, Paper, put, standIn, tornOff } from './callout';
-import { CupFront, cupIsOn } from './cup-front';
-import { CupMark } from './cup-kit';
-import { CUP_FRONT, cupAt, cupName, roundIn } from './cup-words';
+import { CupFront } from './cup-front';
+import { CupArt, CupMark } from './cup-kit';
+import { CUP_FRONT, cupAt, cupDoor, cupName, roundIn } from './cup-words';
 import { CardArt, CardBack, champOf, crownSpot, Left, paintCrown, usePress } from './kit';
 import { Wall } from './wall';
 import { BY, CARDS, called, cardOf, duelAt, held, nameIn, other, over, sideOf, standing } from './words';
@@ -36,7 +36,6 @@ const INK = '#0d0b0c',
   RAY = 'rgba(255,198,41,.62)';
 type Ask = NonNullable<CallOutProps['ask']>;
 type Choose = (who: string | null | undefined, crown: boolean) => void;
-const ONE = 'One against one in the mid lane';
 
 export function Front() {
   const board = useDuel(),
@@ -58,35 +57,42 @@ export function Front() {
   const open = viewsOf(board, board.open),
     mine = board.me === null ? undefined : board.people[board.me],
     // nothing moves by itself while somebody plays
-    still = round || open.some((view) => view.step === 'play' && sideOf(view, board.me)),
-    wait = board.waits.length > 0,
-    // while people sign up or play it hangs under the poster, else further down
-    cup = cupIsOn(board);
+    still = round || open.some((view) => view.step === 'play' && sideOf(view, board.me));
   return (
-    <div
-      className={cx('dk-wall du', still && 'still', over > 0 && 'has')}
-      style={{ '--over': `${over}px` } as CSSProperties}
-    >
+    <div className={cx('dk-wall du', still && 'still')} style={{ '--over': `${over}px` } as CSSProperties}>
       <div className="du-head">
         <h1>The Rift Duel</h1>
-        <p>{wait ? `${ONE}. First blood, the first tower or 100 CS wins.` : ONE}</p>
+        <p>
+          One against one in the mid lane<span>. First blood, the first tower or 100 CS wins.</span>
+        </p>
       </div>
       <div ref={above} className="du-above">
+        <Door board={board} />
         <Waiting board={board} />
         <Fizzled board={board} choose={choose} />
       </div>
       <div className="du-stage">
-        <King board={board} choose={choose} bare={over > 0} />
+        <King board={board} choose={choose} />
         <div className="du-call" ref={sheet} tabIndex={-1}>
           <CallOut ask={ask} />
         </div>
       </div>
-      {cup && <CupFront board={board} />}
+      <CupFront board={board} />
       <Now board={board} choose={choose} />
-      {!cup && <CupFront board={board} />}
       {!(mine && mine.won + mine.lost > 0) && <Goes board={board} />}
       <Wall board={board} />
     </div>
+  );
+}
+
+/** The way to the tournament, beside the name of the page: on the first screen whatever else waits there. */
+function Door({ board }: { board: DuelBoard }) {
+  const { big, small, to, no } = cupDoor(board);
+  return (
+    <a className="btn gold du-door" href={to}>
+      <CupArt size={64} no={no} tilt={-5} />
+      <b>{big}</b> <span className="du-door-more">{small}</span>
+    </a>
   );
 }
 
@@ -228,7 +234,8 @@ function Answer({ view }: { view: DuelView }) {
 function Ticket({ board, view }: { board: DuelBoard; view: DuelView }) {
   const [ref, { w, h }] = useBox<HTMLElement>(),
     [main, { w: mw, h: mh }] = useBox<HTMLDivElement>(),
-    tall = w > 0 && w < 760,
+    // the picture above the stub: the css knows it by the class
+    tall = w > 0 && w < 800,
     want = wants(board, view),
     who = view[want.side],
     side = paperOf(want.side),
@@ -485,8 +492,7 @@ function Fizzled({ board, choose }: { board: DuelBoard; choose: Choose }) {
 /* ------------------------------------------------------------------ the king */
 
 const defended = (n: number) => (n ? `, ${n} defense${n === 1 ? '' : 's'}` : '');
-/** `bare`: the name of the page does not hang on this poster, something else waits above it. */
-function King({ board, choose, bare }: { board: DuelBoard; choose: Choose; bare: boolean }) {
+function King({ board, choose }: { board: DuelBoard; choose: Choose }) {
   const [ref, { w, h }] = useBox<HTMLElement>(),
     now = useServerNow(60_000),
     { king } = board,
@@ -530,9 +536,7 @@ function King({ board, choose, bare }: { board: DuelBoard; choose: Choose; bare:
   );
   return (
     <section ref={ref} className={cx('du-king', slim && 'slim', !king && 'free')} aria-label="The king">
-      {w > 0 && h > 0 && (
-        <Poster w={w} h={h} bare={bare} board={board} fight={king && fight ? fight : null} />
-      )}
+      {w > 0 && h > 0 && <Poster w={w} h={h} board={board} fight={king && fight ? fight : null} />}
       <div className="du-king-in">
         <h2 className="du-king-name">
           {w > 0 &&
@@ -631,35 +635,21 @@ function crowdOf(board: DuelBoard, most: number): { who: string; champ: string }
 }
 /** Night-black paper with gold rays. On it the king with the paper crown on, or the crown alone while nobody has it. Further down
  *  they go into the black in printer's dots, and there stand the letters. */
-function Poster({
-  w,
-  h,
-  bare,
-  board,
-  fight,
-}: {
-  w: number;
-  h: number;
-  bare: boolean;
-  board: DuelBoard;
-  fight: DuelView | null;
-}) {
-  const beside = innerWidth >= 1000,
-    slim = w < 620 && !beside,
-    tight = w < 620 && beside,
+function Poster({ w, h, board, fight }: { w: number; h: number; board: DuelBoard; fight: DuelView | null }) {
+  const slim = w < 620 && innerWidth < 1000,
     who = board.king?.who ?? null,
     champ = who === null ? null : champOf(board, who),
     foe = fight?.king ? fight[other(fight.king)] : null,
     rival = foe === null ? null : champOf(board, foe),
-    // the paper begins under the name of the page, the crown stands out over it
-    top = slim ? (bare ? 44 : 112) : bare ? 66 : 138,
+    // the crown stands out over the paper
+    top = slim ? 44 : 66,
     air = 60,
     right = w - (slim ? -20 : 26),
     r = Math.min(w * (slim ? 0.165 : 0.155), h * 0.125),
-    x = slim ? w * 0.5 : bare ? w * 0.46 : tight ? w * 0.43 : Math.max(w * 0.47, 392),
+    x = w * (slim ? 0.5 : 0.46),
     step = slim ? 6 : 10;
   // the free crown: as big as the room above the letters allows
-  const lift = slim ? top - 22 : bare ? 16 : 82,
+  const lift = slim ? 22 : 16,
     cw = slim ? Math.min(w * 0.66, h * 0.43) : Math.min(w * 0.6, h * 0.765 - 138 - lift),
     seat = lift + cw * 0.81,
     sunY = champ ? top + r * 2.3 : seat - cw * 0.3;
@@ -725,14 +715,13 @@ function Poster({
               own = m ? endsOf(champ) : null,
               // whose painting ends right above the head stands with that edge on the edge of the paper, under the crown
               high = m && own?.t ? Math.min(2.35, m.face[1] / m.face[2]) : 2.35,
-              // no point of the crown goes under the name of the page, or out of the picture
-              clear = bare ? 10 : slim || tight ? 86 : 36,
               at: Pt = [x, top + high * r],
               cut = photo(champ) ? null : standIn(champ, 'blue', room, at, r),
               p = cut ?? plain(champ, at, r);
             if (!p) return;
             const first = crownSpot(champ, p);
-            p.y += Math.max(0, clear - (first.y - first.w * 0.86));
+            // no point of the crown goes out of the picture
+            p.y += Math.max(0, 10 - (first.y - first.w * 0.86));
             g.save();
             g.beginPath();
             trace(
@@ -744,7 +733,7 @@ function Poster({
               lift: 16,
               crop: cut ? tornOff(cut, room, 90, 5) : bust(at, r, 7, 1.9, 2),
             });
-            fade(h * (slim ? (bare ? 0.47 : 0.51) : 0.5), h * (slim ? (bare ? 0.66 : 0.7) : 0.82));
+            fade(h * (slim ? 0.47 : 0.5), h * (slim ? 0.66 : 0.82));
             g.restore();
             const c = crownSpot(champ, p);
             paintCrown(g, c.x, c.y, c.w, -8);

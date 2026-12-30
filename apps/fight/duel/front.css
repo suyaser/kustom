@@ -20,6 +20,8 @@
   left: 0;
   top: 12px;
   z-index: 6;
+  display: flex;
+  align-items: center;
   pointer-events: none;
 }
 .du-head h1 {
@@ -32,20 +34,38 @@
 }
 .du-head p {
   width: max-content;
-  max-width: 100%;
-  margin-top: -5px;
+  margin-left: -4px;
   padding: 9px 16px 8px 22px;
   background: var(--ink);
   color: var(--paper);
   font: 800 16px / 1.2 Arc;
+  white-space: nowrap;
   rotate: 0.5deg;
 }
-.has > .du-head {
-  display: flex;
-  align-items: center;
+/* the way to the tournament at the other end of that row, the cup stands on it */
+.du-door {
+  position: absolute;
+  right: 26px;
+  top: 13px;
+  z-index: 6;
+  display: grid;
+  place-content: center start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 0 22px 0 84px;
+  rotate: 0.5deg;
 }
-.has > .du-head p {
-  margin: 0 0 0 -4px;
+.du-door > b {
+  font: 800 19px / 1.1 Arc;
+  text-align: left;
+}
+.du-door > .du-door-more {
+  font: 600 15px / 1.2 Arc;
+}
+.du-door > .ck-cup {
+  position: absolute;
+  left: 10px;
+  bottom: 3px;
 }
 
 /* the poster: the king, and the sheet that lies over his right edge. Whatever hangs above them, he is on the first screen
@@ -119,8 +139,8 @@
 }
 
 /* what waits: a ticket, and one line for everything else */
-.du-above:not(:empty) {
-  padding: 74px 26px 12px;
+.du-above {
+  padding: 84px 26px 12px;
 }
 .du-waits {
   position: relative;
@@ -183,6 +203,37 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+/* a narrow ticket: the picture stands above the stub */
+.du-ticket.tall {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tall > .du-t-main {
+  height: 176px;
+}
+.tall > .du-t-stub {
+  grid-template-rows: none;
+  gap: 14px 18px;
+  padding: 18px 18px 20px;
+}
+.tall .du-t-card {
+  grid-row: auto;
+  padding: 5px;
+}
+.tall .du-t-say {
+  align-self: center;
+}
+.tall .du-t-say b {
+  font-size: 26px;
+}
+.tall > .du-t-stub > .btn,
+.tall > .du-t-stub > .du-answer {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}
+.tall > .du-t-stub > .du-answer .btn {
+  flex: 1;
+  padding: 0 12px;
+}
 .du-said {
   width: 100%;
   padding: 9px 12px;
@@ -220,7 +271,7 @@
   font-size: 17px;
 }
 
-/* what came to nothing: beside the name of the page, or under what waits */
+/* what came to nothing: under the name of the page, or under what waits */
 .du-fizz {
   position: relative;
   z-index: 4;
@@ -228,8 +279,8 @@
   margin: 0;
   padding: 0;
 }
-.du-fizz:first-child {
-  margin: -10px 0 0;
+.du-door + .du-fizz {
+  margin-top: -8px;
 }
 .du-waits + .du-fizz {
   margin-top: 8px;
@@ -454,6 +505,7 @@
   outline: 4px solid var(--ink);
   outline-offset: 2px;
 }
+.du-door:focus-visible,
 .du-king :focus-visible,
 .du-fizz :focus-visible {
   outline: 4px solid var(--paper);
@@ -561,7 +613,23 @@
     grid-column: span 10;
   }
 }
+@media (max-width: 1379px) {
+  .du-head span {
+    display: none;
+  }
+}
 @media (max-width: 999px) {
+  .du-door {
+    position: relative;
+    right: auto;
+    top: auto;
+  }
+  .du-door ~ * {
+    margin-top: 16px;
+  }
+  .du-door + .du-fizz {
+    margin-top: 8px;
+  }
   .du-stage {
     display: block;
     padding: 0 0 24px;
@@ -570,15 +638,9 @@
     position: relative;
     top: auto;
     width: 100%;
-    height: 614px;
-  }
-  .du-king.free {
-    height: 564px;
-  }
-  .has .du-king {
     height: 544px;
   }
-  .has .du-king.free {
+  .du-king.free {
     height: 504px;
   }
   .du-king-in {
@@ -610,23 +672,25 @@
 @media (max-width: 760px) {
   .du-head {
     top: 10px;
+    display: block;
   }
   .du-head h1 {
     padding: 8px 18px 7px 14px;
     font-size: 24px;
   }
   .du-head p {
+    margin: -4px 0 0;
     padding: 8px 14px 7px;
   }
-  .has > .du-head {
-    display: block;
-    right: 14px;
+  .du-above {
+    padding: 94px 14px 6px;
   }
-  .has > .du-head p {
-    margin: -4px 0 0;
+  .du-door {
+    padding: 8px 14px 8px 78px;
+    white-space: normal;
   }
-  .du-above:not(:empty) {
-    padding: 116px 14px 14px;
+  .du-door > b {
+    font-size: clamp(15px, 4.7vw, 19px);
   }
   .du-king-foot {
     flex-direction: column;
@@ -635,36 +699,6 @@
   }
   .du-king-foot p {
     font-size: 17px;
-  }
-  .du-ticket {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .du-t-main {
-    height: 176px;
-  }
-  .du-t-stub {
-    grid-template-rows: none;
-    gap: 14px 18px;
-    padding: 18px 18px 20px;
-  }
-  .du-t-card {
-    grid-row: auto;
-    padding: 5px;
-  }
-  .du-t-say {
-    align-self: center;
-  }
-  .du-t-say b {
-    font-size: 26px;
-  }
-  .du-t-stub > .btn,
-  .du-t-stub > .du-answer {
-    grid-column: 1 / -1;
-    justify-self: stretch;
-  }
-  .du-t-stub > .du-answer .btn {
-    flex: 1;
-    padding: 0 12px;
   }
   .du-slip > .dl-paper-in {
     flex-wrap: wrap;
@@ -676,9 +710,6 @@
   }
   .du-slip .btn {
     flex: 1;
-  }
-  .du-fizz:first-child {
-    margin-top: -8px;
   }
   .du-now,
   .du-goes {
