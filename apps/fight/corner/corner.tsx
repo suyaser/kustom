@@ -24,6 +24,8 @@ import { Strip } from './strip';
 import { Duel, HOLDS, opensOn, useDue, word } from './duel';
 import { DuelNews, Quietly } from './duel-news';
 import { CUP_LINE, CupLine, useCupLine } from './cup-line';
+import { CupSide, useCupSide } from './cup-side';
+import { word as cupWord } from '../duel/cup-state';
 import { Ask, ASK, asks } from './ask';
 import { useDraw } from './pieces';
 import { shows } from '../live';
@@ -45,12 +47,13 @@ const SCENES: Record<Phase, (s: Size) => React.ReactNode> = {
   over: Over,
   again: Again,
 };
-/** The third side is there only while a duel of the Rift Duel waits for whoever is looking (duel.tsx). */
-type Turned = 'picks' | 'tonight' | 'duel';
+/** The third side is there only while a duel of the Rift Duel waits for whoever is looking (duel.tsx), the last one as long as there is a tournament:
+ *  that one is the same for everybody (cup-side.tsx). */
+type Turned = 'picks' | 'tonight' | 'duel' | 'cup';
 /** Which side a moment opens on. Before a round everybody needs the open champions; the draw, the round and the result are the evening's. */
 const opens = (p: Phase): Turned => (p === 'teams' || p === 'on' || p === 'over' ? 'tonight' : 'picks');
 /** What somebody turned to by hand holds for that moment, also when the page starts again in place. */
-const kept = globalThis as { __SIDE?: { on: string; side: Turned } },
+const kept = globalThis as { __SIDE?: { on: string; act: string; side: Turned } },
   BAR = 46,
   STRIP = 48;
 const moment = () => `${LIVE?.lobby ?? ''}|${night.get().phase}`;
@@ -74,21 +77,31 @@ export function Corner() {
     n = useNight(),
     pool = usePool(),
     [, tidy] = useState(0),
+    tour = useCupSide(ref),
     at = useSyncExternalStore(night.sub, moment),
     scene = `${n.phase}@${n.since}`;
   // nothing of a 5v5 is going on and a duel waits: that is what the window opens on
   useState(() => {
-    if (n.phase === 'quiet' && opensOn(duels())) kept.__SIDE = { on: at, side: 'duel' };
+    if (n.phase === 'quiet' && opensOn(duels())) kept.__SIDE = { on: at, act: tour.act, side: 'duel' };
   });
-  const chosen = kept.__SIDE?.on === at ? kept.__SIDE.side : null,
-    duel = useDue(ref, n.phase === 'quiet' || (n.phase === 'over' && !!chosen), chosen === 'duel', () =>
-      turn('duel'),
-    ),
-    side = chosen && (chosen !== 'duel' || duel.due) ? chosen : opens(n.phase),
+  const last = kept.__SIDE?.on === at ? kept.__SIDE : null,
+    // no 5v5 is going on, and how the last one went has been read
+    idle = n.phase === 'quiet' || (n.phase === 'over' && !!last),
+    // when a tournament starts or is won every window turns to it. How a duel of one's own went is still read first, but the start is for everybody
+    chosen =
+      last && (last.act === tour.act || (last.side === 'duel' && tour.cup?.step !== 'on')) ? last.side : null,
+    duel = useDue(ref, idle, chosen === 'duel', () => turn('duel')),
+    side =
+      chosen && (chosen !== 'duel' || duel.due) && (chosen !== 'cup' || tour.cup)
+        ? chosen
+        : tour.fore && idle
+          ? 'cup'
+          : opens(n.phase),
+    look = tour.cup && { id: tour.cup.id, turn: () => turn('cup') },
     host = useDraw(),
     dark = side === 'tonight' && n.phase === 'on' && (PLAYS_BLIND || (PLAYING && !BLIND)),
     turn = (to: Turned) => {
-      kept.__SIDE = { on: at, side: to };
+      kept.__SIDE = { on: at, act: tour.act, side: to };
       tidy((x) => x + 1);
     };
   // the small window is a document of its own: a press in it is answered like one on the page
@@ -98,9 +111,9 @@ export function Corner() {
   }, []);
   // the result has been read: what is open for the next round is the news now, or a duel that waits. Not while somebody is still looking at it with the mouse
   useEffect(() => {
-    if (n.phase !== 'over' || chosen) return;
+    if (n.phase !== 'over' || last) return;
     const v = viewOf(ref.current),
-      read = () => turn(duel.news ? 'duel' : 'picks');
+      read = () => turn(duel.news ? 'duel' : tour.fore ? 'cup' : 'picks');
     let t = v.setTimeout(read, 45000);
     const again = () => {
         v.clearTimeout(t);
@@ -112,7 +125,7 @@ export function Corner() {
       v.clearTimeout(t);
       e?.removeEventListener('pointerdown', again);
     };
-  }, [at, chosen, duel.news]);
+  }, [at, !!last, duel.news, tour.fore, tour.act]);
   // one more is here: heard from the picks as well (the evening's side says it with its picture)
   const most = useRef(n.here.length);
   useEffect(() => {
@@ -122,7 +135,7 @@ export function Corner() {
   }, [n.here.length, n.phase]);
   // news about the lanes waits when nobody has them in front of them
   useEffect(() => {
-    shows(side === 'duel' ? null : side);
+    shows(side === 'duel' || side === 'cup' ? null : side);
     return () => shows(null);
   }, [side]);
   // a new scene is slammed over the old one; the old one goes when it is covered
@@ -182,7 +195,11 @@ export function Corner() {
           <div className="cr-side" style={{ height: H }}>
             {side === 'duel' && duel.due ? (
               <Safe small key="duel">
-                <Duel w={w} h={H} all={duel.all} due={duel.due} next={duel.next} />
+                <Duel w={w} h={H} all={duel.all} due={duel.due} next={duel.next} look={look} />
+              </Safe>
+            ) : side === 'cup' ? (
+              <Safe small key="cup">
+                <CupSide w={w} h={H} duel={duel.due ? () => turn('duel') : null} />
               </Safe>
             ) : side === 'picks' ? (
               <Safe small key="picks">
@@ -212,9 +229,11 @@ export function Corner() {
           <div
             className="cr-bar"
             role="tablist"
-            aria-label={duel.due ? 'Three sides of this window' : 'Two sides of this window'}
+            aria-label={`${duel.due && tour.cup ? 'Four' : duel.due || tour.cup ? 'Three' : 'Two'} sides of this window`}
             style={{ height: BAR }}
-            data-duel={duel.due ? (w < 430 ? 'narrow' : 'wide') : undefined}
+            data-duel={
+              duel.due || tour.cup ? (w < (duel.due && tour.cup ? 500 : 430) ? 'narrow' : 'wide') : undefined
+            }
           >
             <button type="button" role="tab" aria-selected={side === 'picks'} onClick={() => turn('picks')}>
               <b>Picks</b>
@@ -248,11 +267,23 @@ export function Corner() {
                 <span>{word(duel.due, duels()?.me ?? null)}</span>
               </button>
             )}
+            {tour.cup && (
+              <button
+                type="button"
+                role="tab"
+                className="cr-cup-tab"
+                aria-selected={side === 'cup'}
+                onClick={() => turn('cup')}
+              >
+                <b>Cup</b>
+                {(w >= 390 || !duel.due) && <span>{cupWord(tour.cup)}</span>}
+              </button>
+            )}
             <Mute className="cr-bar-mute" />
           </div>
           {cup.said && (
             <Quietly>
-              <CupLine w={w} bar={BAR} turn={cup} />
+              <CupLine w={w} bar={BAR} turn={cup} look={look?.turn ?? null} />
             </Quietly>
           )}
           {duel.on && (
@@ -264,6 +295,7 @@ export function Corner() {
                 phase={n.phase}
                 scene={scene}
                 held={side === 'duel' && !!duel.due && HOLDS.includes(duel.due.kind)}
+                bracket={side === 'cup'}
               />
             </Quietly>
           )}

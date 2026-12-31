@@ -13,6 +13,7 @@ import type {
   DuelSide,
   DuelView,
 } from '../data/duel';
+import { running, toGo } from './cup-state';
 import { CARDS, called, left, other } from './words';
 
 export const CUP_FRONT = '#duel/cup';
@@ -83,11 +84,7 @@ export function roundIn(name: string): string {
     ? `round ${part[2]} of the ${part[1]?.toLowerCase()} bracket`
     : `the ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
 }
-/** Matches somebody is playing right now. */
-export const running = (cup: CupView): CupMatch[] =>
-  cup.step === 'on' ? cup.matches.filter((match) => match.how === null && match.duel !== null) : [];
-/** Matches that are not decided yet, the ones nobody is in yet among them. */
-export const toGo = (cup: CupView): number => cup.matches.filter((match) => match.how === null).length;
+export { running, toGo };
 
 /** Where it stands, for everybody. */
 export function cupStanding(board: DuelBoard, cup: CupView, now: number): string {

@@ -1,0 +1,392 @@
+/* The Rift Cup as a side of the small window. Prefix cs-. The posters of what is on right now are those of the site (cup-bracket.css). */
+.cs {
+  color: var(--paper);
+}
+.cs-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  background: rgba(13, 11, 12, 0.78);
+}
+.cs-top .ck-cup {
+  flex: none;
+  margin: 0 -2px 0 0;
+}
+.cs-top > div {
+  flex: 1;
+  min-width: 0;
+}
+.cs-top .line {
+  text-transform: uppercase;
+}
+.cs-top p {
+  margin-top: 5px;
+  font: 700 16px / 1.12 Arc;
+  text-wrap: balance;
+}
+.cs-top b {
+  margin-right: 7px;
+  padding: 1px 6px 2px;
+  background: var(--r3);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.corner .cs-top button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 11px;
+  background: #372d2b;
+  color: var(--paper);
+  font: 800 15px / 1 Arc;
+  white-space: nowrap;
+}
+.corner .cs-top button:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.cs-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.cs-scroll {
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) rgba(13, 11, 12, 0.5);
+}
+.cs-scroll:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+/* what it is for whoever looks */
+.corner .cs-mine {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0 14px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 800 16px / 1.1 Arc;
+}
+.cs-mine span {
+  text-wrap: balance;
+}
+
+/* on right now */
+.cs-cards {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 18px 10px 6px;
+  list-style: none;
+  overflow: auto hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.cs-cards::-webkit-scrollbar {
+  display: none;
+}
+.cs-cards.one {
+  justify-content: center;
+}
+.cs-cards > li {
+  flex: none;
+  scroll-snap-align: center;
+}
+
+/* the bracket */
+.cs-wall {
+  position: relative;
+}
+.cs-hang {
+  position: absolute;
+  left: 0;
+}
+.cs-hang ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cs-lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.cs-lines path {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 1.7;
+  opacity: 0.5;
+}
+.cs-lines .over {
+  opacity: 0.95;
+}
+.cs-lines .mine {
+  stroke: var(--gold);
+  opacity: 1;
+}
+.cs-head {
+  position: absolute;
+  inset-inline: 0;
+  font: 900 18px / 1 Any;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.cs-head span {
+  position: sticky;
+  left: 8px;
+  display: inline-block;
+  margin-left: 8px;
+}
+.cs-prize {
+  position: absolute;
+  pointer-events: none;
+}
+.cs-tile {
+  position: absolute;
+  color: var(--ink);
+  transition: opacity 0.16s;
+}
+/* red around whatever is played right now, like the words at the top that say how many that are */
+.cs-tile.on::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  background: var(--r3);
+}
+.cs-row {
+  position: relative;
+}
+.cs-row + .cs-row {
+  margin-top: 1px;
+}
+.corner .cs-who {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 0 4px 1px;
+  color: inherit;
+}
+.cs-who > span:not(.face) {
+  flex: 1;
+  min-width: 0;
+}
+.cs-who b {
+  font: 900 17px / 1 Any;
+}
+.cs-who:hover,
+.cs-who[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+.cs-row.lost .cs-who {
+  color: #3a3032;
+}
+.cs-row.lost .cs-who > span:not(.face) {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.cs-wall.lit .cs-tile:not(.way) {
+  opacity: 0.32;
+}
+.cs-wall.lit .cs-lines path {
+  opacity: 0.18;
+}
+.cs-wall.lit .cs-lines .way {
+  stroke: var(--gold);
+  opacity: 1;
+}
+/* somebody's way, as a sentence */
+.cs-way {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.5);
+}
+.cs-way p {
+  flex: 1;
+  padding: 10px 0 10px 14px;
+  font: 700 16px / 1.25 Arc;
+  text-wrap: pretty;
+}
+.corner .cs-way button {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+}
+
+/* before the start */
+.cs-when {
+  position: relative;
+  padding: 16px 10px 0 12px;
+}
+.cs-when .line + .line {
+  margin-top: 9px;
+}
+.cs-time {
+  color: var(--gold);
+}
+.cs-when p {
+  margin-top: 11px;
+  font: 700 18px / 1 Arc;
+}
+.cs-many {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 12px 10px;
+  font: 700 16px / 1 Arc;
+}
+.cs-many b {
+  font: 900 22px / 1 Any;
+  text-transform: uppercase;
+}
+.cs-people {
+  display: grid;
+  gap: 7px 10px;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+.cs-person {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 45px;
+  padding: 0 4px;
+  color: var(--ink);
+}
+.cs-person > .face,
+.cs-person > span {
+  position: relative;
+}
+.cs-person.free {
+  justify-content: center;
+  color: var(--paper);
+  font: 700 16px / 1 Arc;
+}
+.cs-rules {
+  padding: 16px 12px 18px;
+  font: 600 16px / 1.3 Arc;
+  text-wrap: pretty;
+}
+.cs-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 8px 0 12px;
+  background: rgba(13, 11, 12, 0.86);
+  font: 700 18px / 1 Arc;
+}
+.corner .cs-do {
+  min-height: 44px;
+  padding: 0 16px;
+  background: #372d2b;
+  color: var(--paper);
+  font: 800 16px / 1 Arc;
+  text-align: center;
+}
+.corner .cs-do.gold {
+  flex: 1;
+  min-height: 56px;
+  margin-left: -4px;
+  background: var(--gold);
+  color: var(--ink);
+  font: 900 26px / 1 Any;
+  text-transform: uppercase;
+}
+.corner .cs-do:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.cs-do:active,
+.cs-mine:active {
+  transform: translateY(2px);
+}
+.cs-do[data-busy] {
+  opacity: 0.55;
+}
+.cs-no {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 10px 14px;
+  background: var(--paper);
+  color: #a80021;
+  font: 700 16px / 1.2 Arc;
+}
+
+/* its label at the foot of the window */
+.corner .cr-bar .cr-cup-tab span {
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the draw: the places are there, and one name after the other is pasted on, for everybody at once. Then the posters come up over it */
+  .cs-tile.put .cs-row {
+    animation: cs-put 0.28s cubic-bezier(0.2, 0.85, 0.3, 1.1) calc(0.5s + var(--n) * var(--step)) backwards;
+  }
+  .cs-tile.put .cs-row:last-child {
+    animation-delay: calc(0.5s + (var(--n) + 0.5) * var(--step));
+  }
+  .cs-tile.put::before {
+    animation: cs-on 0.2s linear calc(0.6s + (var(--n) + 1) * var(--step)) backwards;
+  }
+  .cs.drawn .cs-cards {
+    animation: cs-cards 0.4s cubic-bezier(0.2, 0.85, 0.3, 1) calc(0.7s + var(--all) * var(--step)) backwards;
+  }
+  .cs-person:not(.free) {
+    animation: cs-put 0.26s cubic-bezier(0.2, 0.85, 0.3, 1.1) backwards;
+  }
+}
+@keyframes cs-on {
+  0% {
+    opacity: 0;
+  }
+}
+@keyframes cs-cards {
+  0% {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+}
+@keyframes cs-put {
+  0% {
+    transform: scale(1.4) rotate(4deg);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}

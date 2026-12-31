@@ -1,6 +1,6 @@
 // The bracket of a tournament, painted on the wall like for a boxing evening. One life: the two halves of the draw come from the
-// left and the right and meet in the middle, under the paper cup. Two lives: the upper half hangs over the lower one, and both
-// run into the final on the right. Every match is a pasted poster, the lines between them are painted on the plaster. On a phone
+// left and the right and meet in the middle, under the paper cup. Two lives: the upper bracket hangs over the lower one, and
+// both run into the final on the right. Every match is a pasted poster, the lines between them are painted on the plaster. On a phone
 // it is one round at a time. The places are worked out before anything is painted, so a winner can walk from bill to bill.
 import {
   type CSSProperties,
@@ -69,8 +69,8 @@ interface Hanging {
 }
 
 /** Under every picture: how it stands, in two lines where it is narrow. Always the same, so that nothing jumps when a match is decided. */
-const footOf = (w: number): number => (w < 320 ? 56 : 42),
-  FREE = 50,
+export const footOf = (w: number): number => (w < 320 ? 56 : 42);
+const FREE = 50,
   ROW = 38;
 
 interface Node extends Omit<Hung, 'match'> {
@@ -412,13 +412,13 @@ function nextOf(cup: CupView, no: number): CupMatch | null {
     }
   return null;
 }
-const isIn = (match: CupMatch, who: string | null): boolean =>
+export const isIn = (match: CupMatch, who: string | null): boolean =>
   who !== null && (match.who.a === who || match.who.b === who);
 const sideIn = (match: CupMatch, who: string | null): DuelSide | null =>
   who === null ? null : match.who.a === who ? 'a' : match.who.b === who ? 'b' : null;
 
 /** Somebody's way through the bracket: their matches, the lines they went along, and the ones that are still ahead of them. */
-function wayOf(cup: CupView, who: string | null): { matches: Set<number>; lines: Set<number> } {
+export function wayOf(cup: CupView, who: string | null): { matches: Set<number>; lines: Set<number> } {
   const matches = new Set<number>(),
     lines = new Set<number>();
   if (who === null) return { matches, lines };
@@ -523,7 +523,7 @@ export function whatNow(view: DuelView | undefined, narrow = false): string {
   return 'See the duel';
 }
 /** The whole of it in one sentence, for whoever does not see the bracket. */
-function matchSay(board: DuelBoard, cup: CupView, match: CupMatch): string {
+export function matchSay(board: DuelBoard, cup: CupView, match: CupMatch): string {
   if (match.how !== null) return decidedSay(board, match);
   const [a, b] = SIDES.map((side) => {
     const who = match.who[side];
@@ -712,7 +712,7 @@ function paintChalk(
   g.restore();
 }
 /** A place for a strip, marked out with chalk. */
-function paintFrame(g: G, w: number, h: number, seed: number): void {
+export function paintFrame(g: G, w: number, h: number, seed: number): void {
   const r = rnd(seed * 13 + 5),
     j = () => (r() - 0.5) * 2,
     corners: Pt[] = [
@@ -740,7 +740,7 @@ function paintFrame(g: G, w: number, h: number, seed: number): void {
   g.globalAlpha = 1;
 }
 /** A strip of paper cut by hand, for a name in a narrow bill. */
-function paintRow(g: G, w: number, h: number, seed: number, tone: string): void {
+export function paintRow(g: G, w: number, h: number, seed: number, tone: string): void {
   const d = g.getTransform().a || 1,
     r = rnd(seed),
     j = () => (r() - 0.5) * 3,
@@ -770,7 +770,7 @@ function paintRow(g: G, w: number, h: number, seed: number, tone: string): void 
   g.restore();
 }
 /** Painted with a flat brush: a handful of hairs next to each other that let go one after the other. */
-function brush(pts: Pt[], width: number, seed: number): string {
+export function brush(pts: Pt[], width: number, seed: number): string {
   const r = rnd(seed * 97 + 13),
     n = Math.max(3, Math.round(width / 1.7)),
     step = width / n,
@@ -893,8 +893,23 @@ interface BillProps {
   way: boolean;
   style?: CSSProperties;
   as?: 'li' | 'div';
+  /** Painted at once. In the small window nothing may wait for the page behind it: that one can be asleep. */
+  now?: boolean;
 }
-function Bill({ board, cup, match, light, kind, w, h, tag, way, style, as: T = 'li' }: BillProps) {
+export function Bill({
+  board,
+  cup,
+  match,
+  light,
+  kind,
+  w,
+  h,
+  tag,
+  way,
+  style,
+  as: T = 'li',
+  now = false,
+}: BillProps) {
   const { me } = board,
     view = viewIn(board, match),
     mine = isIn(match, me),
@@ -906,7 +921,8 @@ function Bill({ board, cup, match, light, kind, w, h, tag, way, style, as: T = '
     say = stands(board, cup, match),
     lost = (side: DuelSide) => match.how !== null && match.won !== side && match.who[side] !== null,
     names = both ? `${called(board, match.who.a)} against ${called(board, match.who.b)}` : '',
-    paint = useTurn(hot),
+    turn = useTurn(hot),
+    paint = now || turn,
     until = on && view && (view.step !== 'said' || needsYes(view)) ? view.until : null,
     foot: ReactNode =
       hot && href ? (
@@ -1399,7 +1415,11 @@ function Wide({
   );
 }
 /** Somebody has won while the page is open: their strip walks along the line to the next bill. Never when it is only opened. */
-function useWalk(box: React.RefObject<HTMLDivElement | null>, at: Hanging, still: boolean): void {
+export function useWalk(
+  box: React.RefObject<HTMLDivElement | null>,
+  at: { spots: Omit<Hung, 'kind'>[] },
+  still: boolean,
+): void {
   const was = useRef<Map<string, string | null> | null>(null);
   useLayoutEffect(() => {
     const now = new Map<string, string | null>(

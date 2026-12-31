@@ -176,6 +176,8 @@ export function useCupLine(ref: RefObject<HTMLElement | null>, phase: Phase, sid
     now = useServerNow(soon === null ? 0 : soon < 3 * MIN ? 1000 : 20_000),
     may =
       side !== 'duel' &&
+      // there it says all of this itself
+      side !== 'cup' &&
       !duelling(b) &&
       (phase === 'quiet' || phase === 'door' || phase === 'again' || (phase === 'over' && side === 'picks'));
   let want: Said | null = null;
@@ -236,8 +238,19 @@ export function useCupLine(ref: RefObject<HTMLElement | null>, phase: Phase, sid
 }
 
 const B = 56;
-/** The line itself. The words open the tournament on the site, the button does the one thing there is to do, the X puts it away for good. */
-export function CupLine({ w, bar, turn }: { w: number; bar: number; turn: CupTurn }) {
+/** The line itself. The words turn to the side of the tournament (`look`), or open it on the site where there is no such side any more. The button does
+ *  the one thing there is to do, the X puts it away for good. */
+export function CupLine({
+  w,
+  bar,
+  turn,
+  look,
+}: {
+  w: number;
+  bar: number;
+  turn: CupTurn;
+  look: (() => void) | null;
+}) {
   const { said, away } = turn,
     act = usePress(),
     does = said?.does,
@@ -291,8 +304,8 @@ export function CupLine({ w, bar, turn }: { w: number; bar: number; turn: CupTur
         type="button"
         className="cr-cup-says"
         style={{ left: B, width: room + 6 }}
-        onClick={open}
-        aria-label={`${said.big[0]} ${said.small[0]} Open it on the site.`}
+        onClick={look ?? open}
+        aria-label={`${said.big[0]} ${said.small[0]} ${look ? 'Look at it.' : 'Open it on the site.'}`}
       >
         <span className="cm-lines" style={{ left: 6, right: 'auto', width: room }}>
           {act.said ? (
