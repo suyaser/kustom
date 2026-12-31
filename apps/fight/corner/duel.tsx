@@ -261,6 +261,8 @@ function waits(b: DuelBoard, { kind, view }: Due): string {
 
 /* ------------------------------------------------------------------ what every scene is made of */
 
+/** The tournament this window shows, and how to turn to it (cup-side.tsx). */
+export type Look = { id: string; turn: () => void } | null;
 interface Scene extends Size {
   b: DuelBoard;
   view: DuelView;
@@ -271,6 +273,8 @@ interface Scene extends Size {
   open: () => void;
   /** It has been read. */
   done: () => void;
+  /** The bracket of this tournament, if this window has it itself. */
+  look: Look;
 }
 export const COLOUR: Record<DuelSide, Side> = { a: 'blue', b: 'red' };
 /** Whom somebody is shown as: what they play in this game, else what they do best with. */
@@ -1150,7 +1154,12 @@ function Result(s: Scene) {
         : match
           ? `${WINS[match.needs]} ${roundIn(match.name)}.`
           : 'Two wins take the crown.',
-    bracket = () => match && toSite(cupAt(match.id));
+    bracket = () => {
+      if (!match) return;
+      if (s.look?.id !== match.id) return toSite(cupAt(match.id));
+      done();
+      s.look.turn();
+    };
   return (
     <>
       <Hero
@@ -1310,7 +1319,7 @@ const SCENES: Record<Kind, (s: Scene) => ReactNode> = {
   game: Result,
   result: Result,
 };
-function One({ w, h, due, b, done }: Size & { due: Due; b: DuelBoard; done: () => void }) {
+function One({ w, h, due, b, done, look }: Size & { due: Due; b: DuelBoard; done: () => void; look: Look }) {
   const act = usePress(),
     S = SCENES[due.kind];
   return (
@@ -1323,6 +1332,7 @@ function One({ w, h, due, b, done }: Size & { due: Due; b: DuelBoard; done: () =
       act={act}
       open={() => toSite(duelAt(due.view.id))}
       done={done}
+      look={look}
     />
   );
 }
@@ -1333,7 +1343,8 @@ export function Duel({
   all,
   due,
   next,
-}: Size & { all: Due[]; due: Due; next: (id: string | null) => void }) {
+  look,
+}: Size & { all: Due[]; due: Due; next: (id: string | null) => void; look: Look }) {
   const b = useDuel(),
     ref = useRef<HTMLDivElement>(null),
     typed = useRef(0),
@@ -1378,6 +1389,7 @@ export function Duel({
           note(game(due.view), 0);
           next(null);
         }}
+        look={look}
       />
       {more.length > 0 && (
         <button

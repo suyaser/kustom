@@ -307,8 +307,8 @@
 .corner .cr-bar .cr-duel-tab span {
   font-size: 15px;
 }
-/* no room for three small words: the one of the duel stays */
-.corner .cr-bar[data-duel="narrow"] button:not(.cr-duel-tab) span {
+/* no room for so many small words: those of the duel and of the tournament stay */
+.corner .cr-bar[data-duel="narrow"] button:not(.cr-duel-tab, .cr-cup-tab) span {
   display: none;
 }
 .corner .cr-bar[data-duel] .cr-bar-mute {

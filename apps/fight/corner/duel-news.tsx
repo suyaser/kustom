@@ -75,6 +75,8 @@ const queue = (b: DuelBoard): DuelView[] =>
       read()[told(view.id)] === undefined &&
       (view.won === null || sideOf(view, b.me) === null || crowned(b, view)),
   );
+/** A match of the tournament that changed nothing but the bracket. */
+const inBracket = (b: DuelBoard, view: DuelView) => !!view.cup && !crowned(b, view) && !theChange(b, view);
 /** One's own result has just come up, or somebody has just called: that is read first. */
 const justMine = (b: DuelBoard) =>
   [...b.news, ...b.open].some((id) => {
@@ -113,12 +115,15 @@ export function DuelNews({
   phase,
   scene,
   held,
+  bracket,
 }: Size & {
   bar: number;
   phase: Phase;
   scene: string;
   /** Somebody has their own result in front of them: it stays until they put it away, and nothing comes over it. */
   held: boolean;
+  /** The bracket of the tournament is in front: how a match of it went shows there by itself, so nothing is pasted over it for that. */
+  bracket: boolean;
 }) {
   const b = useDuel(),
     ref = useRef<HTMLDivElement>(null),
@@ -145,6 +150,11 @@ export function DuelNews({
   useEffect(() => {
     if (wait && item) show(null);
   }, [wait]);
+  // the bracket itself has just told everybody how that match went
+  useEffect(() => {
+    if (!b || !bracket) return;
+    for (const view of queue(b)) if (inBracket(b, view)) note(told(view.id), 1);
+  }, [b, bracket]);
   useEffect(() => {
     if (!b || wait || item) return;
     if (!more.current && !queue(b).length) return;
