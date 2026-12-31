@@ -10,6 +10,7 @@ import {
   DUEL_K_RANGE,
   type Duel,
   openCup,
+  toldCup,
 } from '@customs/core';
 import { describe, expect, it } from 'vitest';
 import type { Database } from '../types';
@@ -22,6 +23,7 @@ const NOW = Date.parse('2026-12-10T18:00:00Z');
 
 const HOUR = 3_600_000;
 const CUP = { do: 'cup', lives: 1, card: 'classic', games: 'short', order: 'draw', minutes: 30, until: NOW };
+const EDIT = { ...CUP, do: 'edit', id: ID };
 
 const takes = (body: object) => duelRequestSchema.safeParse({ groupId: GROUP, ...body }).success;
 
@@ -45,6 +47,9 @@ describe('duelRequestSchema', () => {
     { ...CUP, card: 'mirror', games: 'long', order: 'hand', minutes: 2_880 },
     { ...CUP, card: 'choice', minutes: 60 },
     ...['join', 'quit', 'start', 'stop'].map((press) => ({ id: ID, do: press })),
+    EDIT,
+    { ...EDIT, lives: 2, card: 'spin', games: 'normal', order: 'ladder', minutes: 1_440 },
+    { ...EDIT, card: 'mirror', games: 'long', order: 'hand', minutes: 2_880, until: NOW + 14 * 24 * HOUR },
     { id: ID, do: 'kick', who: 'bob' },
     { id: ID, do: 'move', who: 'bob', to: 0 },
     { id: ID, do: 'move', who: 'bob', to: 31 },
@@ -88,6 +93,28 @@ describe('duelRequestSchema', () => {
       { do: 'cup' },
       { do: 'join' },
       { do: 'start', id: 'cup-1' },
+      { ...EDIT, id: undefined },
+      { ...EDIT, id: 'cup-1' },
+      { do: 'edit', id: ID },
+      { do: 'edit', id: ID, until: NOW },
+      // The way core takes it. Over the wire it is flat, like an opening.
+      { do: 'edit', id: ID, until: NOW, rules: CUP },
+      ...['lives', 'card', 'games', 'order', 'minutes', 'until'].map((key) => ({
+        ...EDIT,
+        [key]: undefined,
+      })),
+      { ...EDIT, lives: 0 },
+      { ...EDIT, lives: 3 },
+      { ...EDIT, lives: '2' },
+      { ...EDIT, card: 'poker' },
+      { ...EDIT, games: 'endless' },
+      { ...EDIT, order: 'height' },
+      { ...EDIT, minutes: 45 },
+      { ...EDIT, until: -1 },
+      { ...EDIT, until: null },
+      { ...EDIT, until: '2026-12-31' },
+      { ...EDIT, until: Number.NaN },
+      { ...EDIT, until: Number.POSITIVE_INFINITY },
       { do: 'kick', id: ID },
       { do: 'kick', id: ID, who: '' },
       { do: 'move', id: ID, who: 'bob' },
@@ -109,15 +136,20 @@ describe('duelRequestSchema', () => {
       { groupId: GROUP, id: ID, do: 'accept' },
       { groupId: GROUP, id: ID, do: 'join' },
       { groupId: GROUP, ...CUP },
+      { groupId: GROUP, ...EDIT },
     ]) {
       expect(duelRequestSchema.parse({ ...body, me: 'bob', by: 'bob', host: true })).toEqual(body);
     }
   });
 
   it('leaves the draw to the server', () => {
-    const body = { groupId: GROUP, ...CUP };
-    const own = { ...body, dice: 7, no: 9, k: 64, champs: ['Ahri'], in: [], told: ['open'] };
-    expect(duelRequestSchema.parse(own)).toEqual(body);
+    for (const body of [
+      { groupId: GROUP, ...CUP },
+      { groupId: GROUP, ...EDIT },
+    ]) {
+      const own = { ...body, dice: 7, no: 9, k: 64, champs: ['Ahri'], in: [], told: ['open'] };
+      expect(duelRequestSchema.parse(own)).toEqual(body);
+    }
   });
 });
 
@@ -201,11 +233,19 @@ describe('cupSchema: the document of a tournament in the same column', () => {
     return ['bob', 'cat', 'dan'].reduce((cup, who) => press(cup, who, { do: 'join' }), did(opened));
   };
   const open = signedUp();
+  /** A host has put it off by an hour, and everybody has one life now. */
+  const changed = press(toldCup(open, ['open']), 'hana', {
+    do: 'edit',
+    until: NOW + 2 * HOUR,
+    rules: { ...open.rules, lives: 1 },
+  });
   const on = press(open, 'ann', { do: 'start' });
   const mirror = press(signedUp({ card: 'mirror', games: 'long' }), 'ann', { do: 'start' });
   const over = ['bob', 'cat', 'dan'].reduce((cup, who) => press(cup, who, { do: 'quit' }, NOW + 1), on);
   const cups: [string, Cup][] = [
     ['open', open],
+    ['open, and changed since', changed],
+    ['on, and changed before', press(changed, 'ann', { do: 'start' })],
     ['on', on],
     ['on, with everybody on the poster', mirror],
     ['on, after a host has put somebody through', press(on, 'hana', { do: 'put', no: 1, won: 'dan' })],
@@ -228,9 +268,33 @@ describe('cupSchema: the document of a tournament in the same column', () => {
 
   it('those go through every step a tournament has', () => {
     const steps = cups.map(([, cup]) => cup.step.name);
+    expect(changed).toMatchObject({ until: NOW + 2 * HOUR, rules: { lives: 1 }, told: ['open'] });
     expect([...new Set(steps)]).toEqual(['open', 'on', 'done', 'off']);
     expect(cupDuels(on)).toHaveLength(2);
     expect(over.step).toMatchObject({ name: 'done', won: 'ann' });
+  });
+
+  it('has the last change of it whole, or none', () => {
+    const read = (cup: object) => cupSchema.safeParse(JSON.parse(JSON.stringify(cup)));
+    // Nobody has changed this one, as with every one from before that was possible.
+    expect(open).not.toHaveProperty('edit');
+    expect(read(open).data).not.toHaveProperty('edit');
+    expect(read(changed).data?.edit).toEqual({ n: 1, by: 'hana', at: NOW });
+    // What a newer build has added to it stays.
+    const newer = { ...changed, edit: { ...changed.edit, why: 'late' } };
+    expect(read(newer).data).toEqual(newer);
+    for (const edit of [
+      null,
+      {},
+      { n: 1, by: 'hana' },
+      { n: 1, at: NOW },
+      { by: 'hana', at: NOW },
+      { n: '1', by: 'hana', at: NOW },
+      { n: 1, by: '', at: NOW },
+      { n: 1, by: 'hana', at: -1 },
+    ]) {
+      expect(read({ ...changed, edit }).success, JSON.stringify(edit)).toBe(false);
+    }
   });
 
   it('is no duel, and a duel is no tournament', () => {

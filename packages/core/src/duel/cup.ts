@@ -72,6 +72,8 @@ export type CupAction =
   | { do: 'join' | 'quit' }
   /** Whoever opened it, or a host. `stop` calls it off; once it has started only a host can. */
   | { do: 'start' | 'stop' }
+  /** Whoever opened it, or a host, until it starts: another start, other rules. Whoever is in stays in. */
+  | { do: 'edit'; until: number; rules: CupRules }
   | { do: 'kick'; who: string }
   /** `to`: the place on the list, from 0. Only where the list is set by hand. */
   | { do: 'move'; who: string; to: number }
@@ -394,8 +396,7 @@ export function settleCups(
 /** A new one, with whoever opens it in it. That there is no other one going on is for the caller to check first. */
 export function openCup(opening: CupOpening): CupAnswer {
   const { now, until, by, owns, champs } = opening;
-  const wait = until - now;
-  if (!(wait >= CUP_SIGN_UP_MS[0] && wait <= CUP_SIGN_UP_MS[1])) return no('cupTime');
+  if (!canStartAt(until, now)) return no('cupTime');
   return yes({
     kind: 'cup',
     id: opening.id,
@@ -417,6 +418,12 @@ export function openCup(opening: CupOpening): CupAnswer {
   });
 }
 
+/** Whether one that takes sign-ups at `now` may start then. */
+function canStartAt(until: number, now: number): boolean {
+  const wait = until - now;
+  return wait >= CUP_SIGN_UP_MS[0] && wait <= CUP_SIGN_UP_MS[1];
+}
+
 export const cupRuns = (cup: Cup, who: string | null, host: boolean): boolean =>
   host || (who !== null && cup.by === who);
 
@@ -427,7 +434,7 @@ export function cupOuts(cup: Cup, stands: readonly CupStand[]): Map<string, numb
     if (over === null || how === 'free') continue;
     for (const one of [who.a, who.b]) {
       if (!one || one === won || out.has(one)) continue;
-      // With two lives whoever loses in the upper half goes on below. Where neither goes through, both are out.
+      // With two lives whoever loses in the upper bracket goes on below. Where neither goes through, both are out.
       if (cup.rules.lives === 2 && spot.part === 'up' && won) continue;
       out.set(one, spot.no);
     }
@@ -458,6 +465,10 @@ export function actCup(before: Cup, action: CupAction, actor: CupActor): CupAnsw
       if (!open) return no('cupShut');
       if (cup.in.length < CUP_LEAST) return no('cupFew');
       return yes(settleCup(drawn(cup, now, points), now));
+    case 'edit':
+      if (!runs) return no('cupRuns');
+      if (!open) return no('cupShut');
+      return edited(cup, action, who, now);
     case 'stop':
       if (!runs) return no('cupRuns');
       if (!open && !host) return no('cupHost');
@@ -479,6 +490,28 @@ export function actCup(before: Cup, action: CupAction, actor: CupActor): CupAnsw
     case 'put':
       return putThrough(cup, action, actor);
   }
+}
+
+/** Another start, other rules. The group hears of it when it has heard how it was before. */
+function edited(
+  cup: Cup,
+  { until, rules }: Extract<CupAction, { do: 'edit' }>,
+  by: string,
+  now: number,
+): CupAnswer {
+  const moved = until !== cup.until;
+  // Somebody who only changes the rules in the last ten minutes leaves the start as it is.
+  if (moved && !canStartAt(until, now)) return no('cupTime');
+  const same = (Object.keys(rules) as (keyof CupRules)[]).every((key) => rules[key] === cup.rules[key]);
+  if (!moved && same) return yes(cup);
+  const { n = 0 } = cup.edit ?? {};
+  const heard = cup.told.includes(n === 0 ? 'open' : `e${n}`);
+  return yes({
+    ...cup,
+    until,
+    rules: { ...cup.rules, ...rules },
+    edit: { n: heard ? n + 1 : n, by, at: now },
+  });
 }
 
 const without = (cup: Cup, who: string): Cup => ({ ...cup, in: cup.in.filter((entry) => entry.who !== who) });
@@ -650,10 +683,16 @@ const drawsOf = (cup: Cup, key: string, { a, b, rounds }: Duel) => ({
 
 /* ------------------------------------------------------------------------------------- what the group's Discord hears */
 
+/** So many changes of one tournament are news. After that somebody is only trying things out. */
+const CUP_EDITS_TOLD = 5;
+
 /** What it has not heard yet, in the order it happened. A match that was over before anybody could say so is no news. */
 export function cupTells(cup: Cup): CupTell[] {
   const due: CupTell[] = [];
   if (cup.step.name === 'open') due.push('open');
+  // What is told says how things stand, so two changes in one breath are one piece of news.
+  const { n = 0 } = cup.edit ?? {};
+  if (cup.step.name === 'open' && n > 0 && n <= CUP_EDITS_TOLD) due.push(`e${n}`);
   if (cup.step.name === 'on') due.push('on');
   if (cup.step.name === 'on') {
     for (const [key, duel] of Object.entries(cup.duels)) if (!duelOver(duel)) due.push(`m${Number(key)}`);

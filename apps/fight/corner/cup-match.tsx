@@ -147,7 +147,7 @@ export const Prize = ({
     <CupArt size={Math.round(Math.max(58, Math.min(96, x * 0.22, y * 0.26)))} no={m.cup} tilt={-5} />
     {m.needs > 1 && <b>{`${view.score.a}:${view.score.b}`}</b>}
     <em>
-      {/* "Upper half, round 2" is wider than the room between two faces */}
+      {/* "Upper bracket, round 2" is wider than the room between two faces */}
       {m.name.split(', ').map((line) => (
         <span key={line}>{line}</span>
       ))}

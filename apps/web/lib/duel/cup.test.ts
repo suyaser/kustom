@@ -49,6 +49,11 @@ const opens = (now: number, more: object = {}) => ({
   until: now + HOUR,
   ...more,
 });
+/** Another start or other rules, the way the page sends it: always all of it. */
+const edits = (id: string, until: number, more: object = {}) => ({
+  ...opens(0, more),
+  ...{ do: 'edit', id, until },
+});
 const names = (list: readonly { who: string }[]) => list.map(({ who }) => who);
 type Table = Pick<ReturnType<typeof duelTable>, 'store' | 'now'>;
 
@@ -149,6 +154,29 @@ describe.each(STORES)('a tournament from the first name to the winner, %s', (_, 
     expect(cups[cup ?? '']?.players).toHaveLength(1);
   });
 
+  it('can be changed until it starts, and loses nobody who signs up in the same moment', async () => {
+    const { store, presses, cupOf, cup } = duelTable({ store: makeStore() });
+    const id = await cupOf(['ann', 'bob', 'cat']);
+    const rules = { lives: 2, card: 'mirror', games: 'long', order: 'draw', minutes: 1_440 };
+    const until = T0 + 3 * HOUR;
+    const saveCup = vi.spyOn(store, 'saveCup');
+    const got = await Promise.all([
+      presses('dan', { do: 'join', id }),
+      presses('ann', edits(id, until, rules)),
+    ]);
+    expect(got.map(({ ok }) => ok)).toEqual([true, true]);
+    // One of them was slower, and was decided again on what was true by then.
+    const wrote = await Promise.all(saveCup.mock.results.map(({ value }) => value));
+    expect(wrote.sort()).toEqual(['lost', 'written', 'written']);
+    const seen = await cup(id);
+    expect(seen).toMatchObject({ step: 'open', until, edited: { by: 'ann', at: T0 } });
+    expect(names(seen.players)).toEqual([...FOUR]);
+    // What is kept is what was sent, and nothing else of the press.
+    const [kept] = await cupsIn(store);
+    expect(kept?.rules).toEqual(rules);
+    expect(kept?.edit).toEqual({ n: 0, by: 'ann', at: T0 });
+  });
+
   it('two matches that end at the same moment both count, and the next one has both winners', async () => {
     const { store, presses, cupOn, lockMatch, match, wait } = duelTable({ store: makeStore() });
     const id = await cupOn(FOUR);
@@ -241,7 +269,7 @@ describe('who may press on a tournament', () => {
   it('shows somebody who is not in the group all of it and no button', async () => {
     const { cupOf, does, board, pairOf } = duelTable();
     const id = await cupOf(FOUR);
-    expect((await board('hana')).cups[id]?.does).toEqual(['join', 'start', 'stop', 'kick', 'move']);
+    expect((await board('hana')).cups[id]?.does).toEqual(['join', 'start', 'stop', 'kick', 'edit', 'move']);
     for (const step of ['open', 'on']) {
       for (const who of ['stranger', null]) {
         const seen = await board(who);
@@ -278,6 +306,99 @@ describe('who may press on a tournament', () => {
     const { refused, now } = duelTable({ store: { ...memoryDuelStore(), read: async () => null } });
     expect(await refused('ann', opens(now()))).toEqual(no(404, DUEL_NOT_HERE));
     expect(await refused('ann', { do: 'join', id: NOBODY })).toEqual(no(404, DUEL_NOT_HERE));
+  });
+});
+
+describe('changing a tournament before it starts', () => {
+  const RULES = { lives: 2, card: 'spin', games: 'normal', order: 'ladder', minutes: 60 };
+
+  it('whoever opened it does, and everybody sees the new start and the new rules', async () => {
+    const { cupOf, presses, board, cup, wait } = duelTable();
+    const id = await cupOf(FOUR);
+    wait(MINUTE);
+    const until = T0 + 2 * HOUR;
+    const got = await presses('ann', edits(id, until, RULES));
+    expect(got).toEqual({ ok: true, id, board: await board('ann') });
+    for (const who of [...FOUR, 'hana', 'stranger', null]) {
+      const seen = await cup(id, who);
+      expect(seen).toMatchObject({ no: 1, by: 'ann', step: 'open', until, rules: RULES });
+      expect(seen.edited).toEqual({ by: 'ann', at: T0 + MINUTE });
+      expect(names(seen.players)).toEqual([...FOUR]);
+      expect(seen.does.includes('edit')).toBe(who === 'ann' || who === 'hana');
+    }
+  });
+
+  it('a host does as well, and nobody else', async () => {
+    const { cupOf, refused, does, cup } = duelTable();
+    const id = await cupOf(['ann', 'bob', 'cat']);
+    const change = edits(id, T0 + 2 * HOUR, RULES);
+    // Bob is in it, and Dan is not.
+    for (const who of ['bob', 'dan']) expect(await refused(who, change)).toEqual(no(403, CUP_NO.cupRuns));
+    expect(await cup(id)).toMatchObject({ until: T0 + HOUR, rules: { lives: 1 }, edited: null });
+    await does('hana', change);
+    expect(await cup(id)).toMatchObject({
+      ...{ by: 'ann', until: T0 + 2 * HOUR, rules: RULES },
+      edited: { by: 'hana', at: T0 },
+    });
+  });
+
+  it('not to a start too soon or too late, and not one that nobody has', async () => {
+    const { cupOf, refused, cup, now } = duelTable();
+    const id = await cupOf(FOUR);
+    for (const until of [now() + 9 * MINUTE, now() + 15 * 24 * HOUR]) {
+      expect(await refused('ann', edits(id, until, RULES))).toEqual(no(409, CUP_NO.cupTime));
+    }
+    expect(await cup(id)).toMatchObject({ until: T0 + HOUR, rules: { lives: 1 }, edited: null });
+    expect(await refused('ann', edits(NOBODY, T0 + 2 * HOUR))).toEqual(no(404, CUP_GONE));
+  });
+
+  it('until the last minute, and not after the start', async () => {
+    const { cupOf, refused, does, cup, wait, now } = duelTable();
+    const id = await cupOf(FOUR);
+    wait(59 * MINUTE);
+    await does('ann', edits(id, T0 + HOUR, { card: 'choice' }));
+    // The clock starts it, and nobody has looked since.
+    wait(MINUTE);
+    for (const who of ['ann', 'hana']) {
+      expect(await refused(who, edits(id, T0 + 3 * HOUR, RULES))).toEqual(no(409, CUP_NO.cupShut));
+    }
+    expect(await refused('bob', edits(id, T0 + 3 * HOUR))).toEqual(no(403, CUP_NO.cupRuns));
+    expect(await cup(id, 'hana')).toMatchObject({
+      ...{ step: 'on', since: T0 + HOUR, rules: { lives: 1, card: 'choice' } },
+      ...{ edited: null, does: ['stop', 'kick'] },
+    });
+    await does('hana', { do: 'stop', id });
+    expect(await refused('hana', edits(id, now() + HOUR))).toEqual(no(409, CUP_NO.cupOver));
+  });
+
+  it('it starts at the new time and is played by the new rules, with whoever came until then', async () => {
+    const { cupOf, does, cup, wait, pairOf, view } = duelTable();
+    const id = await cupOf(['ann', 'bob', 'cat']);
+    await does('ann', edits(id, T0 + 3 * HOUR, { lives: 2, minutes: 60 }));
+    wait(2 * HOUR);
+    expect(await cup(id)).toMatchObject({ step: 'open', until: T0 + 3 * HOUR, matches: [] });
+    await does('dan', { do: 'join', id });
+    wait(HOUR);
+    const seen = await cup(id);
+    expect(seen).toMatchObject({ step: 'on', since: T0 + 3 * HOUR, until: null });
+    expect(seen.players.map(({ who, lives }) => [who, lives])).toEqual(FOUR.map((who) => [who, 2]));
+    expect(seen.matches.map(({ name }) => name)).toEqual([
+      ...['Upper bracket, round 1', 'Upper bracket, round 1', 'Lower bracket, round 1'],
+      ...['Upper final', 'Lower final', 'Final'],
+    ]);
+    // An hour to lock from the new start, and not half an hour from the old one.
+    expect((await view((await pairOf(id, 1)).duel)).until).toBe(T0 + 4 * HOUR);
+  });
+
+  it('saved as it is, nobody has changed anything', async () => {
+    const { cupOf, does, cup, wait } = duelTable();
+    const id = await cupOf(['ann', 'bob']);
+    await does('ann', edits(id, T0 + HOUR));
+    expect((await cup(id)).edited).toBeNull();
+    await does('ann', edits(id, T0 + HOUR, RULES));
+    wait(MINUTE);
+    await does('hana', edits(id, T0 + HOUR, RULES));
+    expect((await cup(id)).edited).toEqual({ by: 'ann', at: T0 });
   });
 });
 
@@ -678,7 +799,7 @@ describe('a match is a duel, except that the bracket goes on', () => {
     const id = await cupOn(FOUR, { lives: 2 });
     await playMatch(id, 1, 'ann');
     await playMatch(id, 2, 'bob');
-    // Whoever lost goes on below, and so does the one who loses the last match of the upper half.
+    // Whoever lost goes on below, and so does the one who loses the last match of the upper bracket.
     const { matches } = await cup(id);
     const [below, upper, lower] = [
       matches.find(({ part, round }) => part === 'down' && round === 0),
@@ -862,7 +983,7 @@ describe('two accounts of one person', () => {
     const id = await old.cupOf(['old-bob', 'ann', 'cat', 'dan']);
     const later = duelTable({ store: old.store, group: after });
     const seen = await later.cup(id, 'bob');
-    expect(seen).toMatchObject({ by: 'bob', does: ['quit', 'start', 'stop', 'kick', 'move'] });
+    expect(seen).toMatchObject({ by: 'bob', does: ['quit', 'start', 'stop', 'kick', 'edit', 'move'] });
     await later.does('bob', { do: 'start', id });
     const { a, duel } = await later.pairOf(id, 1);
     expect(a).toBe('bob');
@@ -893,9 +1014,42 @@ describe('two accounts of one person', () => {
     later.wait(30 * MINUTE);
     expect((await later.match(id, 3)).who).toEqual({ a: 'cat', b: 'bob' });
   });
+
+  it('says what they have changed under the name they have now, whichever of the two they press on', async () => {
+    const old = duelTable({ group: before });
+    const id = await old.cupOf(['old-bob', 'ann', 'cat']);
+    await old.does('old-bob', edits(id, T0 + 2 * HOUR));
+    expect((await old.cup(id)).edited).toEqual({ by: 'old-bob', at: T0 });
+    const later = duelTable({ store: old.store, group: after });
+    expect(await later.cup(id)).toMatchObject({ by: 'bob', edited: { by: 'bob', at: T0 } });
+    expect(JSON.stringify(await later.board('bob'))).not.toContain('old-bob');
+    for (const [who, hours] of [
+      ['old-bob', 3],
+      ['bob', 4],
+    ] as const) {
+      later.wait(MINUTE);
+      await later.does(who, edits(id, T0 + hours * HOUR));
+      const seen = await later.cup(id);
+      expect(seen).toMatchObject({ until: T0 + hours * HOUR, edited: { by: 'bob', at: later.now() } });
+    }
+    expect(JSON.stringify(await cupsIn(old.store))).not.toContain('old-bob');
+  });
 });
 
 describe('what the evening and Discord ask for', () => {
+  it('is told of a change, and of nothing when it was saved as it is', async () => {
+    const { store, clock, cupOf, now } = duelTable();
+    const id = await cupOf(['ann', 'bob']);
+    await hears({ store, now });
+    const due = vi.fn();
+    const changes = (until: number) =>
+      pressDuel(store, DUELLISTS, { me: 'ann', host: false }, press(edits(id, until)), { ...clock, due });
+    expect(await changes(T0 + HOUR)).toMatchObject({ ok: true });
+    expect(due).not.toHaveBeenCalled();
+    expect(await changes(T0 + 2 * HOUR)).toMatchObject({ ok: true });
+    expect(due).toHaveBeenCalledTimes(1);
+  });
+
   it('is every duel as it stands, and who is who only while a tournament is running', async () => {
     const { store, clock, fight, cupOn, playMatch, wait } = duelTable();
     const group = vi.fn(async () => DUELLISTS);

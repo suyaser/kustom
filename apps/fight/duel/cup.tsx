@@ -33,9 +33,9 @@ import { Bake, dots, folds, type G, paper, sheet, specks, trace } from '../ui/pa
 import { go } from '../ui/shell';
 import { colour, put } from './callout';
 import { Bracket, finalOf, type Light, useTurn, useWide, waySay, whatNow } from './cup-bracket';
-import { cupWhen } from './cup-front';
 import { CupArt } from './cup-kit';
-import { OpenCup } from './cup-open';
+import { EditCup, OpenCup } from './cup-open';
+import { cupWhen } from './cup-time';
 import {
   CUP_FRONT,
   CUP_NEW,
@@ -387,6 +387,7 @@ function paintPoster(g: G, w: number, h: number, light: Pt, step: number, betwee
 
 function SignUps({ board, cup }: Face_) {
   const [ref, w] = useWide<HTMLElement>(),
+    [edits, edit] = useState<'on' | 'saved' | null>(null),
     slim = w > 0 && w < 700,
     size = Math.round(slim ? Math.min(250, w * 0.6) : Math.min(500, w * 0.35)),
     gap = slim ? 0 : size * 0.58,
@@ -448,7 +449,10 @@ function SignUps({ board, cup }: Face_) {
                 <Crowd board={board} list={list} mine={board.me} />
               </div>
             </div>
-            <Join board={board} cup={cup} slim={slim} w={w} />
+            <Join board={board} cup={cup} slim={slim} w={w} edits={edits} edit={edit} />
+            {edits === 'on' && cup.does.includes('edit') && (
+              <EditCup cup={cup} onDone={(saved) => edit(saved ? 'saved' : null)} />
+            )}
             {more.length > 0 && (
               <div className="cu-more">
                 <p>And {some(more.length, 'more').replace(/s$/, '')}:</p>
@@ -492,8 +496,25 @@ function Title({ no, w, gap = 0, size }: { no: number; w: number; gap?: number; 
 }
 
 /** White paper under the poster: when, how it is played, and the button. */
-function Join({ board, cup, slim, w }: { board: DuelBoard; cup: CupView; slim: boolean; w: number }) {
+function Join({
+  board,
+  cup,
+  slim,
+  w,
+  edits,
+  edit,
+}: {
+  board: DuelBoard;
+  cup: CupView;
+  slim: boolean;
+  w: number;
+  /** Whoever runs it is changing it, or has just done so. */
+  edits: 'on' | 'saved' | null;
+  edit: (to: 'on' | null) => void;
+}) {
   const { press, busy, said } = usePress(),
+    pen = useRef<HTMLButtonElement>(null),
+    was = useRef(edits),
     [fresh, joined] = useState(false),
     soon = cup.until !== null && cup.until - Date.now() < 200_000,
     now = useServerNow(soon ? 1000 : 15_000),
@@ -505,6 +526,14 @@ function Join({ board, cup, slim, w }: { board: DuelBoard; cup: CupView; slim: b
     can = cup.does.includes('join') || (!isIn && missing() !== null && many < cup.most),
     lack = cup.least - many,
     when = cup.until === null ? null : cupWhen(cup.until, now);
+  // the sheet is folded away again: back to the button it came from
+  useEffect(() => {
+    if (was.current === 'on' && edits !== 'on') {
+      pen.current?.focus({ preventScroll: true });
+      pen.current?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' });
+    }
+    was.current = edits;
+  }, [edits]);
   return (
     <Sheet className="cu-band" seed={74} rough={0.6}>
       <div className="cu-when">
@@ -517,6 +546,11 @@ function Join({ board, cup, slim, w }: { board: DuelBoard; cup: CupView; slim: b
               {many < cup.least ? 'It can start ' : 'It starts '}
               {when.day.replace(/^To/, 'to')} at {when.time}.
             </p>
+            {cup.edited && (
+              <p>
+                {called(board, cup.edited.by)} changed it {ago(now - cup.edited.at)}.
+              </p>
+            )}
           </>
         )}
         <p role="status">
@@ -553,7 +587,23 @@ function Join({ board, cup, slim, w }: { board: DuelBoard; cup: CupView; slim: b
             </Stamp>
           )
         )}
-        {(isIn || mine) && <Invite cup={cup} />}
+        {(isIn || mine || cup.does.includes('edit')) && (
+          <div className="cu-tools">
+            {(isIn || mine) && <Invite cup={cup} />}
+            {cup.does.includes('edit') && (
+              <button
+                ref={pen}
+                type="button"
+                className="btn"
+                aria-expanded={edits === 'on'}
+                onClick={() => edit(edits === 'on' ? null : 'on')}
+              >
+                {edits === 'on' ? 'Stop editing' : 'Edit the tournament'}
+              </button>
+            )}
+            {edits === 'saved' && <p role="status">Saved. This is how it is played now.</p>}
+          </div>
+        )}
         {((isIn && cup.does.includes('quit')) || (mine && cup.does.includes('stop'))) && (
           <div className="cu-out">
             {isIn && cup.does.includes('quit') && (
@@ -587,7 +637,7 @@ function Join({ board, cup, slim, w }: { board: DuelBoard; cup: CupView; slim: b
           </p>
         )}
       </div>
-      <Rules cup={cup} />
+      {edits !== 'on' && <Rules cup={cup} />}
     </Sheet>
   );
 }
@@ -605,14 +655,14 @@ function Invite({ cup }: { cup: CupView }) {
     }
   };
   return (
-    <div className="cu-invite">
+    <>
       <button type="button" className="btn" onClick={() => void copy()}>
         Copy the invite link
       </button>
       <p role="status">
         {done === 'copied' ? 'Copied. Send it to your group chat.' : done === 'by hand' ? link : ''}
       </p>
-    </div>
+    </>
   );
 }
 /** How it is played, in plain words. */

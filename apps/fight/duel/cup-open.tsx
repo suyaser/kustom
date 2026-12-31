@@ -1,6 +1,15 @@
 // Opening a tournament. The poster says in one sentence what will happen, and one tap on the gold button hangs it up. Whoever
-// wants it played another way unfolds the sheet under it and presses the words there.
-import { type CSSProperties, type ReactNode, useId, useState } from 'react';
+// wants another start or other rules unfolds the sheet under it and presses the words there. The same sheet changes a
+// tournament that is open already.
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   CUP_GAMES,
   CUP_MINUTES,
@@ -8,55 +17,40 @@ import {
   type CupLives,
   type CupOrder,
   type CupRules,
+  type CupView,
   DUEL_CARDS,
   missing,
   serverNow,
   useServerNow,
 } from '../data/duel';
-import { Fit, type Pt, printed, shout, tear } from '../pages/fighters-kit';
+import { calm, Fit, type Pt, printed, shout, tear } from '../pages/fighters-kit';
 import { sound } from '../sound/sound';
 import { cx, useBox } from '../ui/kit';
 import { Bake } from '../ui/paint';
 import { go } from '../ui/shell';
 import { Paper } from './callout';
-import { cupWhen, NAVY, useRoom, useWide } from './cup-front';
+import { NAVY, useRoom, useWide } from './cup-front';
 import { CupArt } from './cup-kit';
-import { type Choice, CUP_FRONT, cardIn, gamesOf, LIVES, MINUTES, ORDERS } from './cup-words';
+import {
+  clockOf,
+  cupWhen,
+  daysFor,
+  eveOf,
+  exactly,
+  firstStart,
+  type Start,
+  startAt,
+  startName,
+  startNow,
+  usualStarts,
+} from './cup-time';
+import { type Choice, CUP_FRONT, cardIn, cupName, gamesOf, LIVES, MINUTES, ORDERS } from './cup-words';
 import { CardArt, usePress } from './kit';
+import { left } from './words';
 import './cup-open.css';
 
 /** How it is played when nobody changes anything. */
 const USUAL: CupRules = { lives: 1, card: 'spin', games: 'normal', order: 'draw', minutes: 60 };
-
-/* ------------------------------------------------------------------ when it starts */
-
-const HOUR = 3_600_000,
-  FIVE = 300_000;
-type Begin = 'hour' | 'tonight' | 'tomorrow' | 'days';
-/** In an hour, on the next full five minutes, or at nine in the evening where the visitor lives. */
-function begins(now: number): { id: Begin; name: string; at: number }[] {
-  const nine = (days: number): number => {
-    const day = new Date(now);
-    day.setDate(day.getDate() + days);
-    return day.setHours(21, 0, 0, 0);
-  };
-  return [
-    { id: 'hour', name: 'In 1 hour', at: Math.ceil((now + HOUR) / FIVE) * FIVE },
-    ...(nine(0) - now >= HOUR ? [{ id: 'tonight' as const, name: 'Tonight', at: nine(0) }] : []),
-    { id: 'tomorrow', name: 'Tomorrow', at: nine(1) },
-    { id: 'days', name: 'In 3 days', at: nine(3) },
-  ];
-}
-/** Tonight unless something else was chosen. Too late for tonight: in an hour. */
-const beginOf = (now: number, chosen: Begin | null) => {
-  const all = begins(now),
-    [hour] = all;
-  return (
-    all.find((one) => one.id === (chosen ?? 'tonight')) ?? hour ?? { id: 'hour' as const, at: now + HOUR }
-  );
-};
-const exactly = (at: number): string =>
-  `${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(at)}, ${cupWhen(at).time}`;
 
 /* ------------------------------------------------------------------ what happens, in words */
 
@@ -71,6 +65,9 @@ function plan({ lives, order }: CupRules, at: number, now: number): string {
     when = `${/^To/.test(day) ? day.toLowerCase() : day} at ${time}`;
   return `Everybody can sign up until ${when}, ${MEET[order]}, and whoever loses ${lives === 2 ? 'twice ' : ''}is out.`;
 }
+/** With two lives the final is never one game: short and normal are the same then. */
+const fitting = (rules: CupRules): CupRules =>
+  rules.lives === 2 && rules.games === 'short' ? { ...rules, games: 'normal' } : rules;
 const how = ({ lives, card, games, minutes }: CupRules): string =>
   `${card === 'spin' ? '' : `${cardIn(card).name}: `}${cardIn(card).rule} ${gamesOf(games, lives).rule} ${MINUTES[minutes].rule}`;
 
@@ -116,51 +113,43 @@ const Print = ({ w, h, sun }: { w: number; h: number; sun: Pt }) => (
   />
 );
 
+type Kind = 'slim' | 'mid' | 'wide';
+const kindOf = (w: number): Kind => (w < 640 ? 'slim' : w < 980 ? 'mid' : 'wide');
 /** What is on it comes once its width is known: then every line has its right size from the first moment. */
 export function OpenCup({ onDone }: { onDone?: (id: string) => void }) {
   const [ref, w] = useWide(),
-    kind = w < 640 ? 'slim' : w < 980 ? 'mid' : 'wide';
+    kind = kindOf(w);
   return (
     <section ref={ref} className={cx('co', w > 0 && kind)} aria-label="Open a tournament">
       {w > 0 && <Form w={w} kind={kind} onDone={onDone} />}
     </section>
   );
 }
-function Form({
-  w,
-  kind,
-  onDone,
-}: {
-  w: number;
-  kind: 'slim' | 'mid' | 'wide';
-  onDone: ((id: string) => void) | undefined;
-}) {
+function Form({ w, kind, onDone }: { w: number; kind: Kind; onDone: ((id: string) => void) | undefined }) {
   const [poster, { w: pw, h: ph }] = useBox<HTMLDivElement>(),
     [title, tw] = useRoom(w),
     [date, dw] = useRoom(w),
     [chosen, set] = useState(USUAL),
-    [begin, setBegin] = useState<Begin | null>(null),
+    [begin, setBegin] = useState<Start | null>(null),
     [open, unfold] = useState(false),
+    under = useRef<HTMLDivElement>(null),
     // which of the two buttons was pressed: a no stands beside it
     [end, atEnd] = useState(false),
     { press, busy, said } = usePress(),
     now = useServerNow(20_000),
     sheet = useId(),
     need = missing(),
-    { id: start, at } = beginOf(now, begin),
-    // with two lives the final is never one game: short and normal are the same then
-    rules: CupRules =
-      chosen.lives === 2 && chosen.games === 'short' ? { ...chosen, games: 'normal' } : chosen,
-    change = (part: Partial<CupRules>) => set((all) => ({ ...all, ...part })),
+    start = begin ? startNow(begin, now) : firstStart(now),
+    { at } = start,
+    rules = fitting(chosen),
     when = cupWhen(at, now),
     slim = kind === 'slim',
-    // one picture on the sheet: five side by side, on a phone one under the other
-    pic = slim ? 92 : Math.min(200, Math.floor((w - (kind === 'mid' ? 84 : 352) - 56) / 5) - 14),
     size = slim ? 178 : Math.round(kind === 'mid' ? Math.min(340, w * 0.38) : Math.min(600, w * 0.43));
 
   const send = (from: Element, low: boolean) => {
     atEnd(low);
-    void press({ do: 'cup', ...rules, until: beginOf(serverNow(), begin).at }, from).then((id) => {
+    const until = (begin ? startNow(begin, serverNow()) : firstStart(serverNow())).at;
+    void press({ do: 'cup', ...rules, until }, from).then((id) => {
       if (id === null) return;
       sound.play('set');
       if (onDone) onDone(id);
@@ -226,6 +215,18 @@ function Form({
                 </Fit>
               </p>
               <p className="co-early">You are in, and you can start it earlier.</p>
+              <button
+                type="button"
+                className="co-quiet"
+                aria-controls={sheet}
+                onClick={() => {
+                  unfold(true);
+                  // the sheet is there after this render
+                  requestAnimationFrame(() => bring(under.current));
+                }}
+              >
+                Change the time
+              </button>
             </Paper>
           )}
         </div>
@@ -249,57 +250,17 @@ function Form({
           </button>
         </div>
       </div>
-      <div id={sheet} className="co-under" hidden={!open}>
+      <div ref={under} id={sheet} className="co-under" tabIndex={-1} hidden={!open}>
         {open && (
           <Paper className="co-sheet" seed={37} rough={0.5}>
-            <Ask
-              what="Start"
-              on={start}
+            <Questions
+              rules={rules}
+              change={(part) => set((all) => ({ ...all, ...part }))}
+              start={start}
               pick={setBegin}
-              list={begins(now).map(({ id, name, at }) => ({ id, name, rule: exactly(at) }))}
-            />
-            <Ask
-              what="Lives"
-              className="two"
-              on={rules.lives}
-              pick={(lives) => change({ lives })}
-              list={([1, 2] as CupLives[]).map((id) => ({ id, ...LIVES[id] }))}
-              note={
-                rules.lives === 2 &&
-                'The final goes to two wins at least. Whoever comes into it without a loss starts it one game up.'
-              }
-            />
-            <Ask
-              what="Champions"
-              className="cards"
-              on={rules.card}
-              pick={(card) => change({ card })}
-              list={DUEL_CARDS.map((id) => ({
-                id,
-                ...cardIn(id),
-                art: <CardArt card={id} w={pic} h={Math.round(pic * (slim ? 0.8 : 0.76))} />,
-              }))}
-            />
-            <Ask
-              what="Games"
-              on={rules.games}
-              pick={(games) => change({ games })}
-              list={CUP_GAMES.filter((id) => rules.lives === 1 || id !== 'short').map((id) => ({
-                id,
-                ...gamesOf(id, rules.lives),
-              }))}
-            />
-            <Ask
-              what="Who meets whom"
-              on={rules.order}
-              pick={(order) => change({ order })}
-              list={CUP_ORDERS.map((id) => ({ id, ...ORDERS[id] }))}
-            />
-            <Ask
-              what="Time"
-              on={rules.minutes}
-              pick={(minutes) => change({ minutes })}
-              list={CUP_MINUTES.map((id) => ({ id, ...MINUTES[id] }))}
+              now={now}
+              kind={kind}
+              w={w}
             />
             <div className="co-end">
               <p>{plan(rules, at, now)}</p>
@@ -312,7 +273,231 @@ function Form({
   );
 }
 
+/** The page goes to where something has opened, and so does whoever reads it with the keyboard. */
+function bring(at: HTMLElement | null) {
+  at?.focus({ preventScroll: true });
+  at?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
+}
+
+/* ------------------------------------------------------------------ one that is open already */
+
+/** Another start, other rules, until it begins. Only what somebody touches is changed: a host may be at it too. */
+export function EditCup({ cup, onDone }: { cup: CupView; onDone: (saved: boolean) => void }) {
+  const [ref, w] = useWide(),
+    kind = kindOf(w);
+  return (
+    <section ref={ref} className={cx('co co-edit', w > 0 && kind)} aria-label={`Edit ${cupName(cup)}`}>
+      {w > 0 && <Changes cup={cup} w={w} kind={kind} onDone={onDone} />}
+    </section>
+  );
+}
+function Changes({
+  cup,
+  w,
+  kind,
+  onDone,
+}: {
+  cup: CupView;
+  w: number;
+  kind: Kind;
+  onDone: (saved: boolean) => void;
+}) {
+  const [chosen, set] = useState<Partial<CupRules>>({}),
+    [begin, setBegin] = useState<Start | null>(null),
+    under = useRef<HTMLDivElement>(null),
+    { press, busy, said } = usePress(),
+    now = useServerNow(20_000),
+    is: Start = { id: 'is', at: cup.until ?? now },
+    start = begin && begin.id !== 'is' ? startNow(begin, now) : is,
+    rules = fitting({ ...cup.rules, ...chosen });
+  useLayoutEffect(() => bring(under.current), []);
+
+  const save = (from: Element) => {
+    const until = (begin && begin.id !== 'is' ? startNow(begin, serverNow()) : is).at;
+    void press({ do: 'edit', id: cup.id, ...rules, until }, from).then((id) => {
+      if (id === null) return;
+      sound.play('set');
+      onDone(true);
+    });
+  };
+  return (
+    <div ref={under} className="co-under" tabIndex={-1}>
+      <Paper className="co-sheet" seed={37} rough={0.5}>
+        <div className="co-top">
+          <h2>Edit {cupName(cup)}</h2>
+          <p>Whoever is in stays in.</p>
+        </div>
+        <Questions
+          rules={rules}
+          change={(part) => set((all) => ({ ...all, ...part }))}
+          is={is}
+          start={start}
+          pick={setBegin}
+          now={now}
+          kind={kind}
+          w={w}
+        />
+        <div className="co-end">
+          <p>{plan(rules, start.at, now)}</p>
+          <button
+            type="button"
+            className="btn gold big"
+            disabled={busy}
+            onClick={(e) => save(e.currentTarget)}
+          >
+            {busy ? 'Saving it' : 'Save the changes'}
+          </button>
+          <button type="button" className="co-quiet" disabled={busy} onClick={() => onDone(false)}>
+            Leave it as it is
+          </button>
+          {said && (
+            <p role="alert" className="co-said">
+              {said}
+            </p>
+          )}
+        </div>
+      </Paper>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ the sheet under it */
+
+interface Asked {
+  rules: CupRules;
+  change: (part: Partial<CupRules>) => void;
+  /** The start it has already, when it is open. */
+  is?: Start;
+  start: Start;
+  pick: (start: Start) => void;
+  now: number;
+  kind: Kind;
+  w: number;
+}
+/** Everything that can be chosen about a tournament. */
+function Questions({ rules, change, is, start, pick, now, kind, w }: Asked) {
+  const slim = kind === 'slim',
+    // one picture on the sheet: five side by side, on a phone one under the other
+    pic = slim ? 92 : Math.min(200, Math.floor((w - (kind === 'mid' ? 84 : 352) - 56) / 5) - 14);
+  return (
+    <>
+      <Begins is={is} start={start} pick={pick} now={now} />
+      <Ask
+        what="Lives"
+        className="two"
+        on={rules.lives}
+        pick={(lives) => change({ lives })}
+        list={([1, 2] as CupLives[]).map((id) => ({ id, ...LIVES[id] }))}
+        note={
+          rules.lives === 2 &&
+          'The final goes to two wins at least. Whoever comes into it without a loss starts it one game up.'
+        }
+      />
+      <Ask
+        what="Champions"
+        className="cards"
+        on={rules.card}
+        pick={(card) => change({ card })}
+        list={DUEL_CARDS.map((id) => ({
+          id,
+          ...cardIn(id),
+          art: <CardArt card={id} w={pic} h={Math.round(pic * (slim ? 0.8 : 0.76))} />,
+        }))}
+      />
+      <Ask
+        what="Games"
+        on={rules.games}
+        pick={(games) => change({ games })}
+        list={CUP_GAMES.filter((id) => rules.lives === 1 || id !== 'short').map((id) => ({
+          id,
+          ...gamesOf(id, rules.lives),
+        }))}
+      />
+      <Ask
+        what="Who meets whom"
+        on={rules.order}
+        pick={(order) => change({ order })}
+        list={CUP_ORDERS.map((id) => ({ id, ...ORDERS[id] }))}
+      />
+      <Ask
+        what="Time for a match"
+        on={rules.minutes}
+        pick={(minutes) => change({ minutes })}
+        list={CUP_MINUTES.map((id) => ({ id, ...MINUTES[id] }))}
+      />
+    </>
+  );
+}
+
+/** When it starts: the usual hours to press, and any other one to type. */
+function Begins({ is, start, pick, now }: Pick<Asked, 'is' | 'start' | 'pick' | 'now'>) {
+  const usual = usualStarts(now).filter(({ at }) => at !== is?.at),
+    // what was chosen stays on the list, also when its hour has come too close to be offered
+    lost = start.id !== 'own' && start.id !== 'is' && !usual.some(({ id }) => id === start.id),
+    list: Start[] = [...(is ? [is] : []), ...(lost ? [start] : []), ...usual];
+  return (
+    <Ask
+      what="Start"
+      on={start.id}
+      pick={(id) => {
+        const one = list.find((other) => other.id === id);
+        pick(one ?? { id: 'own', at: start.at, eve: eveOf(start.at) });
+      }}
+      list={[
+        ...list.map(({ id, at }) => ({
+          id,
+          name: startName(id),
+          rule: exactly(id === start.id ? start.at : at),
+        })),
+        { id: 'own' as const, name: startName('own'), rule: 'Any hour in the next two weeks.' },
+      ]}
+      note={start.id === 'own' && <Own start={start} pick={pick} now={now} />}
+    />
+  );
+}
+/** Any day and hour. The browser asks for them in its own way: a wheel on a phone, a field to type into on a computer. */
+function Own({ start, pick, now }: Pick<Asked, 'start' | 'pick' | 'now'>) {
+  const id = useId(),
+    time = useRef<HTMLInputElement>(null),
+    { at, eve = eveOf(at) } = start,
+    days = daysFor(clockOf(at), now),
+    all = days.includes(at) ? days : [at, ...days];
+  useEffect(() => time.current?.focus({ preventScroll: true }), []);
+  return (
+    <div className="co-own">
+      <label htmlFor={`${id}time`}>
+        Hour
+        <input
+          ref={time}
+          id={`${id}time`}
+          type="time"
+          defaultValue={clockOf(at)}
+          onChange={(e) => e.target.value && pick(startAt(e.target.value, eve, serverNow()))}
+        />
+      </label>
+      <label htmlFor={`${id}day`}>
+        Day
+        <select
+          id={`${id}day`}
+          value={at}
+          onChange={(e) => {
+            const chosen = Number(e.target.value);
+            pick({ id: 'own', at: chosen, eve: eveOf(chosen) });
+          }}
+        >
+          {all.map((one) => (
+            <option key={one} value={one}>
+              {cupWhen(one, now).day}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p role="status">
+        {exactly(at)}. {at > now ? `That is in ${left(at - now)}.` : 'That is over.'}
+      </p>
+    </div>
+  );
+}
 
 /** One question, and its answers as words to press, each with what it means. */
 function Ask<T extends string | number>({
@@ -327,14 +512,14 @@ function Ask<T extends string | number>({
   on: T;
   pick: (id: T) => void;
   list: (Choice & { id: T; art?: ReactNode })[];
-  note?: string | false;
+  note?: ReactNode;
   className?: string;
 }) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-labelledby={id} className={cx('co-ask', className)}>
+    <div className={cx('co-ask', className)}>
       <h3 id={id}>{what}</h3>
-      <div className="co-list">
+      <div role="radiogroup" aria-labelledby={id} className="co-list">
         {list.map((one) => (
           <label key={one.id} className={cx(one.id === on && 'on')}>
             <input type="radio" name={id} checked={one.id === on} onChange={() => pick(one.id)} />
@@ -345,7 +530,7 @@ function Ask<T extends string | number>({
           </label>
         ))}
       </div>
-      {note && <p className="co-note">{note}</p>}
+      {note && <div className="co-note">{note}</div>}
     </div>
   );
 }
