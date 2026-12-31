@@ -185,6 +185,8 @@ export type DuelBody =
   /** Opens a tournament. For the rest `id` is the tournament's; a press on one of its matches is a press on that duel. */
   | ({ do: 'cup'; until: number } & CupRules)
   | { do: 'join' | 'quit' | 'start' | 'stop'; id: string }
+  /** Another start or other rules, before it starts. All of it, as it is meant to be from now on. */
+  | ({ do: 'edit'; id: string; until: number } & CupRules)
   | { do: 'kick'; id: string; who: string }
   /** `to`: the place on the list, from 0. */
   | { do: 'move'; id: string; who: string; to: number }

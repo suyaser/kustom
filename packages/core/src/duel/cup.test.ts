@@ -217,6 +217,30 @@ describe('the names of the rounds', () => {
       for (const name of names.flat()) expect(name).toMatch(/^[A-Z][A-Za-z0-9 ,-]+$/);
     }
   });
+
+  it('say which bracket it is when everybody has two lives', () => {
+    const names = (people: number, lives: CupRules['lives']) => [
+      ...new Set(cupPlan(people, lives).map((spot) => cupMatchName(spot, people, lives))),
+    ];
+    expect(names(4, 2)).toEqual([
+      'Upper bracket, round 1',
+      'Lower bracket, round 1',
+      'Upper final',
+      'Lower final',
+      'Final',
+    ]);
+    expect(names(8, 2)).toEqual([
+      'Upper bracket, round 1',
+      'Lower bracket, round 1',
+      'Upper bracket, round 2',
+      'Lower bracket, round 2',
+      'Lower bracket, round 3',
+      'Upper final',
+      'Lower final',
+      'Final',
+    ]);
+    expect(names(32, 1)).toEqual(['Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final', 'Final']);
+  });
 });
 
 /* ------------------------------------------------------------------------------------------------ a group to play in */
@@ -464,10 +488,10 @@ describe('signing up', () => {
 
   it('whoever opened it runs it until it starts, and so does every host', () => {
     const two = signedUp(2);
-    expect(view(two, T0 + MIN, p(1)).does).toEqual(['quit', 'stop', 'kick', 'move']);
+    expect(view(two, T0 + MIN, p(1)).does).toEqual(['quit', 'stop', 'kick', 'edit', 'move']);
     const three = signedUp(3);
-    expect(view(three, T0 + MIN, p(1)).does).toEqual(['quit', 'start', 'stop', 'kick', 'move']);
-    expect(view(three, T0 + MIN, 'host').does).toEqual(['join', 'start', 'stop', 'kick', 'move']);
+    expect(view(three, T0 + MIN, p(1)).does).toEqual(['quit', 'start', 'stop', 'kick', 'edit', 'move']);
+    expect(view(three, T0 + MIN, 'host').does).toEqual(['join', 'start', 'stop', 'kick', 'edit', 'move']);
     const actions: CupAction[] = [
       { do: 'start' },
       { do: 'stop' },
@@ -481,7 +505,7 @@ describe('signing up', () => {
     }
     // Not in it any more, and still the one who runs it.
     const without = press(signedUp(4), p(1), T0 + MIN, { do: 'quit' });
-    expect(view(without, T0 + MIN, p(1)).does).toEqual(['join', 'start', 'stop', 'kick', 'move']);
+    expect(view(without, T0 + MIN, p(1)).does).toEqual(['join', 'start', 'stop', 'kick', 'edit', 'move']);
   });
 
   it('the list is set by hand only where that was picked', () => {
@@ -607,6 +631,280 @@ describe('the start', () => {
     expect(got.map((cup) => cup.no)).toEqual([1, 2]);
     // p03 beat p02 and then p01, who had not lost before: 1231, 1184 and 1185.
     expect(got[1] && list(got[1])).toEqual([3, 1, 2].map(p));
+  });
+});
+
+describe('changing it before it starts', () => {
+  const now = T0 + 5 * MIN;
+  /** All of it, as the page sends it: what nobody has touched is what it was. */
+  const edit = (cup: Cup, change: Rules = {}, until = cup.until): CupAction => ({
+    do: 'edit',
+    until,
+    rules: { ...cup.rules, ...change },
+  });
+  /** Discord hears of everything there is by now. */
+  const hear = (cup: Cup): Cup => frozen(toldCup(cup, cupTells(cup)));
+
+  it('whoever opened it can, and every host, and nobody else', () => {
+    const cup = signedUp(3);
+    const change = edit(cup, { lives: 2 }, UNTIL + HOUR);
+    // In it or not.
+    for (const who of [p(2), p(9)]) expect(refused(cup, who, now, change)).toBe('cupRuns');
+    for (const who of [p(1), 'host']) {
+      expect(press(cup, who, now, change)).toMatchObject({
+        by: p(1),
+        until: UNTIL + HOUR,
+        rules: { ...RULES, lives: 2 },
+        edit: { by: who, at: now },
+      });
+    }
+    // Whoever opened it still runs it when they do not play themselves.
+    const without = press(cup, p(1), now, { do: 'quit' });
+    expect(refused(without, p(1), now + MIN, change)).toBe('fine');
+  });
+
+  it('only until it starts, whether the clock has started it or somebody who pressed', () => {
+    const cup = signedUp(3);
+    const change = edit(cup, { lives: 2 }, UNTIL + 2 * DAY);
+    expect(refused(cup, p(1), UNTIL - 1, change)).toBe('fine');
+    const early = press(cup, p(1), now, { do: 'start' });
+    for (const who of [p(1), 'host']) {
+      // In the table it still takes sign-ups, because nobody has looked since. It has started all the same.
+      for (const at of [UNTIL, UNTIL + DAY]) expect(refused(cup, who, at, change)).toBe('cupShut');
+      expect(refused(early, who, now + MIN, change)).toBe('cupShut');
+    }
+    expect(refused(early, p(2), now + MIN, change)).toBe('cupRuns');
+    // Called off, too few by the time it should have started, and won by somebody.
+    const { cup: won, at: end } = playAll(early, now, better);
+    for (const [over, at] of [
+      [press(cup, p(1), now, { do: 'stop' }), now + MIN],
+      [signedUp(2), UNTIL],
+      [won, end + MIN],
+    ] as const) {
+      for (const who of [p(1), 'host']) expect(refused(over, who, at, change)).toBe('cupOver');
+    }
+  });
+
+  it('a new start is between ten minutes and two weeks from the moment somebody changes it', () => {
+    const cup = signedUp(3);
+    const at = (wait: number) => refused(cup, p(1), now, edit(cup, {}, now + wait));
+    expect([10 * MIN - 1, 10 * MIN, 14 * DAY, 14 * DAY + 1].map(at)).toEqual([
+      'cupTime',
+      'fine',
+      'fine',
+      'cupTime',
+    ]);
+    expect([0, -HOUR, Number.NaN, Number.POSITIVE_INFINITY].map(at)).toEqual(Array(4).fill('cupTime'));
+  });
+
+  it('in the last ten minutes the rules can still be changed, as long as the start stays where it is', () => {
+    const cup = signedUp(3);
+    const late = UNTIL - 5 * MIN;
+    const mirror = press(cup, p(1), late, edit(cup, { card: 'mirror' }));
+    expect(mirror).toMatchObject({ until: UNTIL, rules: { ...RULES, card: 'mirror' } });
+    expect(later(mirror, UNTIL).step).toEqual({ name: 'on', since: UNTIL });
+    expect(open(later(mirror, UNTIL))).toMatchObject([{ plays: 'mirror', step: { name: 'play' } }]);
+    expect(refused(cup, p(1), UNTIL - 1, edit(cup, { card: 'mirror' }))).toBe('fine');
+    // A second more or less is another start, and that one is too soon.
+    for (const until of [UNTIL - 1_000, UNTIL + 1_000])
+      expect(refused(cup, p(1), late, edit(cup, { card: 'mirror' }, until))).toBe('cupTime');
+    expect(refused(cup, p(1), late, edit(cup, {}, late + 10 * MIN))).toBe('fine');
+  });
+
+  it('whoever is in stays in, in the same order, and nothing else of it changes', () => {
+    const cup = hear(press(signedUp(5), p(1), T0 + MIN, { do: 'move', who: p(4), to: 0 }));
+    const rules: CupRules = { lives: 2, card: 'spin', games: 'long', order: 'draw', minutes: 1_440 };
+    const got = press(cup, 'host', now, edit(cup, rules, UNTIL + DAY));
+    expect(got).toEqual({ ...cup, until: UNTIL + DAY, rules, edit: { n: 1, by: 'host', at: now } });
+    expect(list(got)).toEqual([4, 1, 2, 3, 5].map(p));
+    expect(view(got, now, p(2))).toMatchObject({ step: 'open', until: UNTIL + DAY, rules, does: ['quit'] });
+    // They come and go as before.
+    expect(list(press(got, p(6), now + MIN, { do: 'join' }))).toEqual([4, 1, 2, 3, 5, 6].map(p));
+    expect(list(press(got, p(4), now + MIN, { do: 'quit' }))).toEqual([1, 2, 3, 5].map(p));
+  });
+
+  it('one life made two is played with a lower bracket and its own final, and the other way round', () => {
+    const at = now + MIN;
+    /** Everybody signed up for `from` lives, and it starts with `to`. */
+    const turned = (from: CupRules['lives'], to: CupRules['lives']) => {
+      const cup = signedUp(4, { lives: from });
+      return press(press(cup, p(1), now, edit(cup, { lives: to })), p(1), at, { do: 'start' });
+    };
+    /** p04 loses the first match, and none after it. */
+    const wins = (a: string, b: string, no: number) =>
+      no > 1 && [a, b].includes(p(4)) ? p(4) : better(a, b);
+
+    const two = turned(1, 2);
+    expect(view(two, at).matches.map(({ name }) => name)).toEqual([
+      'Upper bracket, round 1',
+      'Upper bracket, round 1',
+      'Lower bracket, round 1',
+      'Upper final',
+      'Lower final',
+      'Final',
+    ]);
+    expect(view(two, at).players.map(({ lives }) => lives)).toEqual([2, 2, 2, 2]);
+    const long = playAll(two, at, wins);
+    expect(cupDuels(long.cup)).toHaveLength(6);
+    const seen = view(long.cup, long.at);
+    expect(seen).toMatchObject({ won: p(4), second: p(1), third: [p(2)] });
+    expect(seen.matches.at(-1)).toMatchObject({ part: 'final', score: { a: 1, b: 2 }, won: 'b' });
+
+    const one = turned(2, 1);
+    expect(view(one, at).matches.map(({ name }) => name)).toEqual(['Semi-final', 'Semi-final', 'Final']);
+    const short = playAll(one, at, wins);
+    expect(cupDuels(short.cup)).toHaveLength(3);
+    expect(view(short.cup, short.at)).toMatchObject({ won: p(1), second: p(2) });
+  });
+
+  it('is from then on the same as one that was opened like that', () => {
+    const until = UNTIL + HOUR;
+    const others: Rules[] = [
+      { lives: 2 },
+      { card: 'spin' },
+      { games: 'long' },
+      { order: 'draw' },
+      { minutes: 2_880 },
+      { lives: 2, card: 'roulette', games: 'normal', order: 'draw', minutes: 60 },
+    ];
+    for (const rules of others) {
+      const cup = signedUp(6);
+      const { edit: _, ...changed } = later(press(cup, p(1), now, edit(cup, rules, until)), until);
+      expect(open(cup)).toEqual([]);
+      expect(Object.keys(changed.duels).length).toBeGreaterThan(0);
+      expect(changed).toEqual(later(signedUp(6, rules, { until }), until));
+    }
+  });
+
+  it('who meets whom is set the new way: by hand, or by the ladder of the moment it starts', () => {
+    const drawn = signedUp(4, { order: 'draw' });
+    const move: CupAction = { do: 'move', who: p(4), to: 0 };
+    expect(refused(drawn, p(1), now, move)).toBe('cupOrder');
+    const hand = press(drawn, p(1), now, edit(drawn, { order: 'hand' }));
+    expect(view(hand, now, p(1)).does).toContain('move');
+    const moved = press(hand, p(1), now, move);
+    expect(list(later(moved, UNTIL))).toEqual([4, 1, 2, 3].map(p));
+    const ladder = press(moved, p(1), now + MIN, edit(moved, { order: 'ladder' }));
+    expect(view(ladder, now + MIN, p(1)).does).not.toContain('move');
+    // p04 and p01 have not played yet: 1200 each, in the order the list was left in.
+    const points = () => ({ [p(2)]: 1_184, [p(3)]: 1_250 });
+    expect(list(settleCup(ladder, UNTIL, points))).toEqual([3, 4, 1, 2].map(p));
+  });
+
+  it('put off by an hour it starts then, and takes everybody who comes until then', () => {
+    const cup = signedUp(3);
+    const put = press(cup, p(1), now, edit(cup, {}, UNTIL + HOUR));
+    for (const at of [UNTIL, UNTIL + HOUR - 1]) {
+      expect(later(put, at)).toEqual(put);
+      expect(view(put, at, p(4))).toMatchObject({ step: 'open', until: UNTIL + HOUR, does: ['join'] });
+    }
+    const four = press(put, p(4), UNTIL + MIN, { do: 'join' });
+    const on = later(four, UNTIL + HOUR);
+    expect(on).toMatchObject({ started: UNTIL + HOUR, step: { name: 'on', since: UNTIL + HOUR } });
+    expect(open(on).map(({ step }) => step)).toEqual(Array(2).fill({ name: 'pick', since: UNTIL + HOUR }));
+    // The page knows when to look again.
+    expect(board([put], null, now + MIN).next).toBe(UNTIL + HOUR);
+    // With too few it is off at the new time and not at the old one.
+    const two = press(signedUp(2), p(1), now, edit(cup, {}, UNTIL + HOUR));
+    expect(later(two, UNTIL).step).toEqual({ name: 'open' });
+    expect(later(two, UNTIL + HOUR).step).toEqual({ name: 'off', since: UNTIL + HOUR, why: 'few', by: null });
+    // Back where it was.
+    const back = press(put, 'host', now + MIN, edit(put, {}, UNTIL));
+    expect(later(back, UNTIL).step).toEqual({ name: 'on', since: UNTIL });
+  });
+
+  it('brought forward it starts earlier, and nobody comes in after that', () => {
+    const cup = signedUp(3);
+    const soon = now + 10 * MIN;
+    const sooner = press(cup, p(1), now, edit(cup, {}, soon));
+    expect(later(sooner, soon - 1)).toEqual(sooner);
+    expect(later(sooner, soon).step).toEqual({ name: 'on', since: soon });
+    expect(refused(sooner, p(4), soon, { do: 'join' })).toBe('cupShut');
+    expect(board([sooner], null, now + MIN).next).toBe(soon);
+  });
+
+  it('the same thing once more changes nothing and is no news', () => {
+    const cup = hear(signedUp(3));
+    const again = press(cup, p(1), now, edit(cup));
+    expect(again).toEqual(cup);
+    expect(again).not.toHaveProperty('edit');
+    expect(cupTells(again)).toEqual([]);
+    const two = hear(press(cup, p(1), now, edit(cup, { lives: 2 }, UNTIL + HOUR)));
+    // A host has the same window open and saves it as it is, also in the last ten minutes.
+    for (const at of [now + MIN, UNTIL + HOUR - 1]) {
+      const same = press(two, 'host', at, edit(two));
+      expect(same).toEqual(two);
+      expect(cupTells(same)).toEqual([]);
+      expect(view(same, at).edited).toEqual({ by: p(1), at: now });
+    }
+  });
+
+  it('only whoever can do it has the button, and everybody reads who did it last and when', () => {
+    const everybody = [p(1), 'host', p(2), p(9), null];
+    const withButton = (cup: Cup, at: number) =>
+      everybody.filter((me) => view(cup, at, me).does.includes('edit'));
+    const cup = signedUp(3);
+    expect(withButton(cup, now)).toEqual([p(1), 'host']);
+    expect(view(cup, now).edited).toBeNull();
+    const one = press(cup, 'host', now, edit(cup, { card: 'spin' }));
+    for (const me of everybody) expect(view(one, now + MIN, me).edited).toEqual({ by: 'host', at: now });
+    const two = press(one, p(1), now + 2 * MIN, edit(one, {}, UNTIL + HOUR));
+    expect(view(two, now + 3 * MIN).edited).toEqual({ by: p(1), at: now + 2 * MIN });
+    expect(withButton(two, now + 3 * MIN)).toEqual([p(1), 'host']);
+    // Once it has started or is off there is nothing left to change.
+    for (const [after, at] of [
+      [later(two, UNTIL + HOUR), UNTIL + HOUR],
+      [press(two, p(1), now + 3 * MIN, { do: 'stop' }), now + 4 * MIN],
+    ] as const) {
+      expect(view(after, at).edited).toBeNull();
+      expect(withButton(after, at)).toEqual([]);
+    }
+  });
+
+  it('Discord hears of it once it has heard how it was before, and two in one breath are one', () => {
+    // It has not heard of the opening yet. That will say how things stand by then, so there is nothing to add.
+    const before = signedUp(3);
+    const first = press(before, p(1), now, edit(before, { lives: 2 }));
+    expect(cupTells(first)).toEqual(['open']);
+    const cup = hear(first);
+    expect(cupTells(cup)).toEqual([]);
+
+    const one = press(cup, p(1), now + MIN, edit(cup, { card: 'mirror' }));
+    expect(cupTells(one)).toEqual(['e1']);
+    const two = press(one, 'host', now + 2 * MIN, edit(one, {}, UNTIL + HOUR));
+    expect(cupTells(two)).toEqual(['e1']);
+    expect(cupTells(hear(two))).toEqual([]);
+    const three = press(hear(two), p(1), now + 3 * MIN, edit(two, { card: 'classic' }));
+    expect(cupTells(three)).toEqual(['e2']);
+    // Somebody who signs up after that is no news, as ever.
+    expect(cupTells(press(hear(three), p(4), now + 4 * MIN, { do: 'join' }))).toEqual([]);
+  });
+
+  it('Discord hears of five changes and of no more, and still of the start and the end', () => {
+    let cup = hear(signedUp(3));
+    const heard: string[][] = [];
+    for (let nth = 1; nth <= 8; nth += 1) {
+      cup = press(cup, p(1), now + nth * MIN, edit(cup, {}, UNTIL + nth * HOUR));
+      heard.push(cupTells(cup));
+      cup = hear(cup);
+    }
+    expect(heard).toEqual([['e1'], ['e2'], ['e3'], ['e4'], ['e5'], [], [], []]);
+    // Those it does not hear of count all the same.
+    expect(view(cup, now + HOUR)).toMatchObject({ until: UNTIL + 8 * HOUR, edited: { at: now + 8 * MIN } });
+    expect(cupTells(later(cup, UNTIL + 8 * HOUR))).toEqual(['on', 'm2']);
+    expect(cupTells(press(cup, p(1), now + HOUR, { do: 'stop' }))).toEqual(['off']);
+  });
+
+  it('Discord hears nothing of a change once it is on or off, only that it is', () => {
+    const told = hear(signedUp(3));
+    const changed = press(told, p(1), now, edit(told, { lives: 2 }));
+    expect(cupTells(press(changed, p(1), now + MIN, { do: 'start' }))).toEqual(['on', 'm2']);
+    for (const cup of [changed, hear(changed)])
+      expect(cupTells(press(cup, p(1), now + MIN, { do: 'stop' }))).toEqual(['off']);
+    // It has never heard that this one was open.
+    const cup = signedUp(3);
+    const quiet = press(cup, p(1), now, edit(cup, { lives: 2 }));
+    expect(cupTells(press(quiet, p(1), now + MIN, { do: 'stop' }))).toEqual([]);
   });
 });
 
@@ -833,7 +1131,7 @@ describe('time and giving up', () => {
     expect(duelIn(later(one, end), no).step.name).toBe('host');
   });
 
-  it('whoever quits is out of all of it: this match, the next one, and the lower half', () => {
+  it('whoever quits is out of all of it: this match, the next one, and the lower bracket', () => {
     const cup = started(4, { lives: 2 });
     const no = noOf(cup, p(1), p(4));
     const out = press(cup, p(1), UNTIL + MIN, { do: 'quit' });
@@ -841,7 +1139,7 @@ describe('time and giving up', () => {
     expect(view(out, UNTIL + MIN, p(1)).does).toEqual([]);
     expect(view(out, UNTIL + MIN).players[0]).toMatchObject({ who: p(1), lives: 0 });
     expect(refused(out, p(1), UNTIL + 2 * MIN, { do: 'quit' })).toBe('cupOut');
-    // Whoever comes to them in the lower half goes through without waiting for them.
+    // Whoever comes to them in the lower bracket goes through without waiting for them.
     const next = game(out, noOf(out, p(2), p(3)), p(2), UNTIL + 2 * MIN);
     const down = view(next, UNTIL + 3 * MIN).matches.find((one) => one.part === 'down');
     expect(down?.won && down.who[down.won]).toBe(p(3));

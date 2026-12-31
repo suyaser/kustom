@@ -35,7 +35,7 @@ const rules = {
   order: z.enum(CUP_ORDERS),
   minutes: z.literal(CUP_MINUTES),
 };
-/** With two lives: all but one drop out of the upper half, all but one of those out of the lower one, and the final. */
+/** With two lives: all but one drop out of the upper bracket, all but one of those out of the lower one, and the final. */
 const MOST_MATCHES = 2 * CUP_MOST - 2;
 
 export const duelRequestSchema = z.discriminatedUnion('do', [
@@ -63,6 +63,8 @@ export const duelRequestSchema = z.discriminatedUnion('do', [
   z.object({ ...here, do: z.literal('cup'), ...rules, until: z.number().nonnegative() }),
   /** From here on `id` is the tournament's. A press on one of its matches is a press on that duel. */
   z.object({ ...on, do: z.enum(['join', 'quit', 'start', 'stop']) }),
+  /** Another start or other rules, as long as it takes sign-ups. Always all of it, as it is meant to be from now on. */
+  z.object({ ...on, do: z.literal('edit'), ...rules, until: z.number().nonnegative() }),
   z.object({ ...on, do: z.literal('kick'), who: puuidSchema }),
   /** `to`: the place on the list, from 0. */
   z.object({
@@ -192,6 +194,7 @@ export const cupSchema: z.ZodType<Cup> = z.looseObject({
   gone: z.record(z.string(), at),
   started: at.nullable(),
   told: z.array(z.string()),
+  edit: z.looseObject({ n: z.number(), by: who, at }).exactOptional(),
   step: z.discriminatedUnion('name', [
     z.looseObject({ name: z.literal('open') }),
     z.looseObject({ name: z.literal('on'), since: at }),

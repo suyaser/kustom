@@ -30,9 +30,9 @@ function pairs(list: readonly number[]): [number, number][] {
 }
 
 /**
- * Where the losers of a column of the upper half come in below. Of all the orders tried out this one has the fewest pairs
- * who meet a second time, and the latest: up to the last four of the lower half hardly anybody meets the one who sent
- * them there.
+ * Where the losers of a column of the upper bracket come in below. Of all the orders tried out this one has the fewest
+ * pairs who meet a second time, and the latest: up to the last four of the lower bracket hardly anybody meets the one who
+ * sent them there.
  */
 function falls(column: readonly number[], round: number): number[] {
   const turned = [...column].reverse();
@@ -80,12 +80,12 @@ export function cupMatchName(
   lives: CupLives,
 ): string {
   if (part === 'final') return 'Final';
-  /** People in this column of the upper half. */
+  /** People in this column of the upper bracket. */
   const left = sizeOf(players) / 2 ** round;
   if (lives === 1) return left === 4 ? 'Semi-final' : left === 8 ? 'Quarter-final' : `Round of ${left}`;
-  if (part === 'up') return left === 2 ? 'Upper final' : `Upper half, round ${round + 1}`;
+  if (part === 'up') return left === 2 ? 'Upper final' : `Upper bracket, round ${round + 1}`;
   const last = 2 * Math.log2(sizeOf(players)) - 3;
-  return round === last ? 'Lower final' : `Lower half, round ${round + 1}`;
+  return round === last ? 'Lower final' : `Lower bracket, round ${round + 1}`;
 }
 
 /** The matches somebody can come to from this one. */

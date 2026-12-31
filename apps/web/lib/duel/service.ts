@@ -157,6 +157,7 @@ function cupUnderMain(cup: Cup, main: Main): Cup {
       by: main(put.by),
     })),
     gone: Object.fromEntries(Object.entries(cup.gone).map(([who, at]) => [side(who), at])),
+    ...(cup.edit ? { edit: { ...cup.edit, by: main(cup.edit.by) } } : {}),
     step:
       step.name === 'done' && step.won !== null
         ? { ...step, won: side(step.won) }
@@ -290,7 +291,7 @@ interface CupChange {
 
 type OfCup = Extract<
   DuelRequest,
-  { do: 'cup' | 'join' | 'quit' | 'start' | 'stop' | 'kick' | 'move' | 'put' }
+  { do: 'cup' | 'join' | 'quit' | 'start' | 'stop' | 'edit' | 'kick' | 'move' | 'put' }
 >;
 type OfDuel = Exclude<DuelRequest, OfCup | { do: 'k' }>;
 const CUP_PRESSES: readonly DuelRequest['do'][] = [
@@ -299,6 +300,7 @@ const CUP_PRESSES: readonly DuelRequest['do'][] = [
   'quit',
   'start',
   'stop',
+  'edit',
   'kick',
   'move',
   'put',
@@ -428,7 +430,7 @@ function pressCup(
   }
   const row = cups.find(({ cup }) => cup.id === press.id);
   if (row === undefined) return refuse(404, CUP_GONE);
-  const acted = actCup(row.cup, inNamesOf(row.cup, press, mainIn(group)), {
+  const acted = actCup(row.cup, actionOf(row.cup, press, mainIn(group)), {
     who: me,
     host,
     now: at,
@@ -439,8 +441,8 @@ function pressCup(
   return acted.ok ? { ...acted, id: press.id, rev: row.rev } : noCup(acted.why);
 }
 
-/** The press with the names of the list. A page from before two accounts became one still has the old one. */
-function inNamesOf(cup: Cup, press: Exclude<OfCup, { do: 'cup' }>, main: Main): CupAction {
+/** What it is to the engine, with the names of the list: a page from before two accounts became one still has the old one. */
+function actionOf(cup: Cup, press: Exclude<OfCup, { do: 'cup' }>, main: Main): CupAction {
   const named = (who: string): string => (cup.in.some((entry) => entry.who === who) ? who : main(who));
   switch (press.do) {
     case 'kick':
@@ -448,6 +450,10 @@ function inNamesOf(cup: Cup, press: Exclude<OfCup, { do: 'cup' }>, main: Main): 
       return { ...press, who: named(press.who) };
     case 'put':
       return { ...press, won: press.won === null ? null : named(press.won) };
+    case 'edit': {
+      const { lives, card, games, order, minutes, until } = press;
+      return { do: 'edit', until, rules: { lives, card, games, order, minutes } };
+    }
     default:
       return press;
   }

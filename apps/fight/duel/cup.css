@@ -196,17 +196,20 @@
 .cu-out .cu-sure {
   flex-basis: 100%;
 }
-.cu-invite {
+.cu-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 10px 14px;
 }
-.cu-invite p {
+/* what a press did stands under the buttons */
+.cu-tools p {
+  order: 1;
+  flex-basis: 100%;
   font: 700 16px / 1.35 Arc;
   overflow-wrap: anywhere;
 }
-.cu-invite p:empty {
+.cu-tools p:empty {
   display: none;
 }
 .cu-rules {
@@ -758,6 +761,10 @@
   }
 }
 @media (max-width: 760px) {
+  /* the button stays on the first screen of a phone */
+  .cu-another {
+    margin-top: 44px;
+  }
   .cu-poster {
     padding: 48px 16px 0;
   }

@@ -35,8 +35,9 @@ import {
 } from './tell';
 
 /**
- * The group's Discord channel hears of a tournament: it is open, it has started, a match is up, somebody has won it, it
- * is off. Only the people whose match is up are pinged, because their time runs.
+ * The group's Discord channel hears of a tournament: it is open, it starts at another time or is played another way, it
+ * has started, a match is up, somebody has won it, it is off. Only the people whose match is up are pinged, because their
+ * time runs.
  *
  * Each of these once, however many servers and pages find out in the same moment: what the channel has heard is marked in
  * the tournament itself (core's `cupTells`), the marks are written before anything is posted, and only whoever's write
@@ -66,7 +67,7 @@ const when = (at: number, now: number): string => stamp(at, isSoon(at, now) ? 't
 
 const LIVES: Record<CupRules['lives'], string> = {
   1: 'One life: lose and you are out.',
-  2: 'Two lives: lose twice and you are out.',
+  2: 'Two lives, with a lower bracket: lose twice and you are out.',
 };
 /** By the games somebody has to win. */
 const BEST_OF: Record<number, string> = { 2: ', best of three', 3: ', best of five' };
@@ -103,7 +104,10 @@ function messageOf(cup: Cup, tells: readonly CupTell[], nameOf: NameOf, now: num
   const { step } = cup;
   switch (step.name) {
     case 'open':
-      return { title: `${say(cup.by)} opens ${called}`, lines: openLines(cup, now) };
+      return {
+        title: tells.includes('open') ? `${say(cup.by)} opens ${called}` : `${called} has changed`,
+        lines: openLines(cup, now),
+      };
     case 'off': {
       const n = view.players.length;
       const few =

@@ -18,7 +18,6 @@ import {
   type DuelSide,
   type DuelView,
   missing,
-  serverNow,
   useServerNow,
 } from '../data/duel';
 import { Fit, faceFile, Name, type Pt, photo, printed, shout, tear } from '../pages/fighters-kit';
@@ -29,6 +28,7 @@ import { cx, rnd, torn, useBox } from '../ui/kit';
 import { Bake, dots, type G, paper, trace } from '../ui/paint';
 import { endsOf, Paper, put } from './callout';
 import { CupArt } from './cup-kit';
+import { cupWhen } from './cup-time';
 import {
   CUP_FRONT,
   CUP_NEW,
@@ -481,24 +481,6 @@ const Title = ({ children, w, slim }: { children: string; w: number; slim: boole
 
 /* ------------------------------------------------------------------ it takes sign-ups */
 
-const DAY = 86_400_000;
-/** The day and the hour somebody has to be there, in their own time: "Today", "21:00". */
-export function cupWhen(at: number, now = serverNow()): { day: string; time: string } {
-  const start = (t: number) => new Date(t).setHours(0, 0, 0, 0),
-    days = Math.round((start(at) - start(now)) / DAY),
-    date = new Date(at);
-  return {
-    day:
-      days === 0
-        ? 'Today'
-        : days === 1
-          ? 'Tomorrow'
-          : new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(date),
-    time: new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(
-      date,
-    ),
-  };
-}
 /** How it is played, as short as it goes. */
 const played = ({ lives, card, games }: CupRules): string =>
   [

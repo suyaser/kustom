@@ -369,8 +369,11 @@ function twoLives(cup: CupView, room: number): Hanging {
     wires,
     // over a bracket that is played nobody is still in it
     heads: [
-      { text: cup.step === 'on' ? 'Nobody beat them yet' : 'Upper half', y: 0 },
-      { text: cup.step === 'on' ? 'One more loss and they are out' : 'Lower half', y: upper.end + 36 },
+      { text: `Upper bracket${cup.step === 'on' ? ': nobody beat them yet' : ''}`, y: 0 },
+      {
+        text: `Lower bracket${cup.step === 'on' ? ': one more loss and they are out' : ''}`,
+        y: upper.end + 36,
+      },
     ],
     spots: [...spotsOf(nodes), { match: last, kind: 'face', x: fx, y: fy, w: fw, h: fh }],
     cup: {
@@ -465,8 +468,8 @@ export function waySay(board: DuelBoard, cup: CupView, who: string, bare = false
   return [past, ...lost, rest].filter(Boolean).join(' ');
 }
 
-/** "Round 2": which half it is stands over the half. */
-const labelOf = ({ name }: CupMatch): string => name.replace(/^(Upper|Lower) half, r/, 'R');
+/** "Round 2": which bracket it is stands over it. */
+const labelOf = ({ name }: CupMatch): string => name.replace(/^(Upper|Lower) bracket, r/, 'R');
 const cap = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 const viewIn = (board: DuelBoard, match: CupMatch): DuelView | undefined =>
   match.duel === null ? undefined : board.duels[match.duel];
@@ -1446,11 +1449,11 @@ function manyOf({ matches }: Round): string {
 /** The two lines of a tab. */
 function tabOf(round: Round, cup: CupView): [string, string] {
   const name = manyOf(round),
-    half = /^(Upper|Lower) half, round (\d+)$/.exec(name),
+    part = /^(Upper|Lower) bracket, round (\d+)$/.exec(name),
     on = cup.step === 'on' ? round.matches.filter((m) => m.how === null && m.duel).length : 0,
     left = round.matches.filter((m) => m.how === null).length,
     say = on ? `${on} on now` : left ? 'Not yet' : 'Played';
-  return half ? [`Round ${half[2]}`, `${half[1]} half, ${say.toLowerCase()}`] : [name, say];
+  return part ? [`Round ${part[2]}`, `${part[1]} bracket, ${say.toLowerCase()}`] : [name, say];
 }
 function Rounds({ board, cup, light, room }: BracketProps & { room: number }) {
   const rounds = useMemo(() => roundsOf(cup), [cup]),

@@ -47,6 +47,7 @@ export function cupView(
     step: step.name,
     since: step.name === 'open' ? cup.at : step.since,
     until: step.name === 'open' ? cup.until : null,
+    edited: step.name === 'open' && cup.edit ? { by: cup.edit.by, at: cup.edit.at } : null,
     most: CUP_MOST,
     least: CUP_LEAST,
     players: cup.in.map(({ who }): CupPlayer => {
@@ -100,12 +101,12 @@ function pressesOf(
   else if (cup.in.length < CUP_MOST) does.push('join');
   if (!cupRuns(cup, me, host)) return does;
   if (cup.in.length >= CUP_LEAST) does.push('start');
-  does.push('stop', 'kick');
+  does.push('stop', 'kick', 'edit');
   if (cup.rules.order === 'hand') does.push('move');
   return does;
 }
 
-/** Who lost a semi-final, or with two lives the last match of the lower half. */
+/** Who lost a semi-final, or with two lives the last match of the lower bracket. */
 function thirdOf(cup: Cup, stands: readonly CupStand[]): string[] {
   const final = stands.at(-1)?.spot;
   if (!final) return [];

@@ -57,6 +57,9 @@
 .co-early {
   font: 800 18px / 1.25 Arc;
 }
+.co-date .co-quiet {
+  justify-self: start;
+}
 .co-do {
   grid-area: do;
   position: relative;
@@ -166,6 +169,62 @@
   grid-column: 2;
   font: 800 17px / 1.35 Arc;
 }
+/* any other day and hour */
+.co-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px 18px;
+  margin-top: 6px;
+}
+.co-own label {
+  display: grid;
+  gap: 7px;
+}
+.co-own input,
+.co-own select {
+  min-height: 56px;
+  max-width: 100%;
+  padding: 0 14px;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background-color: #fff;
+  color: var(--ink);
+  color-scheme: light;
+  font: 800 23px / 1 Arc;
+}
+.co-own p {
+  flex-basis: 100%;
+  font: 800 19px / 1.3 Arc;
+}
+
+/* the same sheet for one that is open already: it comes out from under the white paper */
+.co-edit {
+  z-index: 3;
+  width: min(1120px, calc(100% - 72px));
+  margin: 0 auto;
+}
+.co-edit .co-under {
+  margin: -16px 14px 0;
+}
+.co-under:focus {
+  outline: 0;
+}
+/* the bar of the site stays on top */
+.co-under {
+  scroll-margin-top: 76px;
+}
+.co-top {
+  display: grid;
+  gap: 9px;
+}
+.co-top h2 {
+  font: 900 46px / 0.9 Any;
+  text-transform: uppercase;
+}
+.co-top p {
+  font: 800 18px / 1.3 Arc;
+}
 
 /* the five cards are dealt, as on the sheet to call somebody out */
 .cards .co-list {
@@ -253,7 +312,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .du:not(.still) .co-sheet {
+  :is(.du, .cu):not(.still) .co-sheet {
     animation: co-out 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
   }
   .cards label {
@@ -359,6 +418,18 @@
 }
 .co.slim .co-under {
   margin: -12px 0 0;
+}
+.co-edit.slim {
+  width: calc(100% - 24px);
+}
+.co.slim .co-top h2 {
+  font-size: 36px;
+}
+.co.slim .co-own label {
+  flex: 1 1 130px;
+}
+.co.slim .co-own :is(input, select) {
+  width: 100%;
 }
 .co.slim .co-sheet > .dl-paper-in {
   gap: 34px;

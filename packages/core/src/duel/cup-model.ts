@@ -15,7 +15,7 @@ import type { Duel, DuelCard, DuelSide } from './model';
 export const CUP_LEAST = 3;
 export const CUP_MOST = 32;
 
-/** One life: lose and you are out. Two: whoever loses once goes on in the lower half. */
+/** One life: lose and you are out. Two: whoever loses once goes on in the lower bracket. */
 export type CupLives = 1 | 2;
 
 /** How many games a match has: `short` one each, `normal` one each and a final over three, `long` three and a final over five. */
@@ -75,7 +75,7 @@ export interface DuelInCup {
 
 /** Where one side of a match comes from: a place on the list (from 1), or the winner or the loser of another match. */
 export type CupFrom = { seed: number } | { won: number } | { lost: number };
-/** `up`: the only half there is, or the one of those who have not lost yet. `down`: one more loss and they are out. */
+/** `up`: the only bracket there is, or the one of those who have not lost yet. `down`: one more loss and they are out. */
 export type CupPart = 'up' | 'down' | 'final';
 /** One match of the empty bracket. */
 export interface CupSpot {
@@ -132,6 +132,8 @@ export interface Cup {
   champs: string[];
   /** The ladder's K when it opened. */
   k: number;
+  /** The last change of the start or the rules. `n`: the how manieth it is that the group's Discord has to hear of. */
+  edit?: { n: number; by: string; at: number };
   /** The matches that have both their people, by number. */
   duels: Record<string, Duel>;
   puts: Record<string, CupPut>;
@@ -176,7 +178,7 @@ export interface CupPlayer {
   out: number | null;
 }
 
-export type CupPress = 'join' | 'quit' | 'start' | 'stop' | 'kick' | 'move';
+export type CupPress = 'join' | 'quit' | 'start' | 'stop' | 'kick' | 'move' | 'edit';
 
 export interface CupView {
   id: string;
@@ -188,6 +190,8 @@ export interface CupView {
   since: number;
   /** While it takes sign-ups: when it starts by itself. */
   until: number | null;
+  /** While it takes sign-ups: who has changed the start or the rules last, and when. */
+  edited: { by: string; at: number } | null;
   most: number;
   least: number;
   /** Before the start in the order of the list, from then on in the order of the bracket. */
@@ -200,7 +204,7 @@ export interface CupView {
   does: CupPress[];
   won: string | null;
   second: string | null;
-  /** Whoever went out in a semi-final, or the one who lost the last match of the lower half. */
+  /** Whoever went out in a semi-final, or the one who lost the last match of the lower bracket. */
   third: string[];
   off: { why: CupOff; by: string | null } | null;
 }
@@ -214,5 +218,8 @@ export interface CupChampion {
   players: number;
 }
 
-/** What the group's Discord hears of a tournament: it is open, it has started, a match is up, somebody has won it, it is off. */
-export type CupTell = 'open' | 'on' | `m${number}` | 'done' | 'off';
+/**
+ * What the group's Discord hears of a tournament: it is open, it has changed (`e2`: for the second time), it has started,
+ * a match is up, somebody has won it, it is off.
+ */
+export type CupTell = 'open' | `e${number}` | 'on' | `m${number}` | 'done' | 'off';

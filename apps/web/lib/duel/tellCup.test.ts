@@ -144,7 +144,7 @@ describe('it is open', () => {
     const until = T0 + 6 * 24 * HOUR;
     const cup = opened(['ann'], { lives: 2, card: 'spin', minutes: 2_880 }, until);
     expect(said(cup, T0).lines).toEqual([
-      'Two lives: lose twice and you are out. When your match is up, you have 48 hours to lock a champion.',
+      'Two lives, with a lower bracket: lose twice and you are out. When your match is up, you have 48 hours to lock a champion.',
       'Spin. The site draws a card for every match.',
       `It starts ${at(until, 'R')}, on ${at(until, 'f')}, or earlier. Sign up with one tap.`,
     ]);
@@ -155,6 +155,58 @@ describe('it is open', () => {
     expect(first).toBe('One life: lose and you are out. When your match is up, you have 2 hours to play it.');
     const [slow] = said(opened(['ann'], { card: 'mirror', minutes: 1_440 }), T0).lines ?? [];
     expect(slow).toContain('24 hours to play it.');
+  });
+});
+
+describe('it has changed before the start', () => {
+  const T1 = T0 + 5 * MINUTE;
+  const edited = (cup: Cup, change: Partial<CupRules>, until = cup.until): Cup =>
+    act(cup, 'ann', { do: 'edit', until, rules: { ...cup.rules, ...change } }, T1);
+
+  it('says that it has, how it is played and when it starts now, leads there and pings nobody', () => {
+    const until = START + HOUR;
+    const rules = { lives: 2, card: 'spin', minutes: 60 } as const;
+    const cup = edited(heard(opened(['ann', 'bob'])), rules, until);
+    expect(cupTells(cup)).toEqual(['e1']);
+    const { post, lines } = said(cup, T1);
+    expect(post).toEqual({
+      username: 'Kustom',
+      avatar_url: `${SITE}/og/kustom/avatar?v=2`,
+      allowed_mentions: { parse: [] },
+      embeds: [
+        {
+          color: ACCENT_COLOR,
+          author: { name: 'Customs', url: `${SITE}/g/customs` },
+          title: 'Rift Cup 3 has changed',
+          url: CUP_FRONT,
+          description: [
+            'Two lives, with a lower bracket: lose twice and you are out. When your match is up, you have 60 minutes to lock a champion.',
+            'Spin. The site draws a card for every match.',
+            `It starts ${at(until, 'R')}, at ${at(until)}, or earlier. Sign up with one tap.`,
+          ].join('\n'),
+        },
+      ],
+    });
+    // Nobody can tell from the lines that it was ever different.
+    expect(lines).toEqual(said(opened(['ann', 'bob'], rules, until), T1).lines);
+  });
+
+  it('has the day as well when it was put off to next week', () => {
+    const until = T0 + 6 * 24 * HOUR;
+    const { title, lines } = said(edited(heard(opened(['ann'])), {}, until), T1);
+    expect(title).toBe('Rift Cup 3 has changed');
+    expect(lines?.at(-1)).toBe(
+      `It starts ${at(until, 'R')}, on ${at(until, 'f')}, or earlier. Sign up with one tap.`,
+    );
+  });
+
+  it('is an opening when that was not told yet, and no news once it has started or is off', () => {
+    const { title, lines } = said(edited(opened(['ann']), { lives: 2 }), T1);
+    expect(title).toBe('Ann opens Rift Cup 3');
+    expect(lines?.[0]).toContain('Two lives, with a lower bracket: lose twice and you are out.');
+    const cup = edited(heard(opened(['ann', 'bob', 'cat'])), { lives: 2 });
+    expect(said(settleCup(cup, START), START).title).toBe('Rift Cup 3 has started. 3 players.');
+    expect(said(act(cup, 'ann', { do: 'stop' }, T1), T1).title).toBe('Rift Cup 3 is off');
   });
 });
 
@@ -571,6 +623,12 @@ describe('from a tournament to the channel', () => {
     return { ...table, look, news, titles, posts, fetchImpl, recording };
   }
 
+  /** Another start or other rules, all of it as the page sends it. Without `more` the rules are those of `cupOf`. */
+  const edits = (id: string, until: number, more: object = {}) => ({
+    ...{ do: 'edit', id, lives: 1, card: 'classic', games: 'short', order: 'hand', minutes: 30, until },
+    ...more,
+  });
+
   const logs: string[] = [];
   beforeEach(() => {
     logs.length = 0;
@@ -671,6 +729,105 @@ describe('from a tournament to the channel', () => {
       hook.between = () => does('ann', { do: 'stop', id });
       expect(await news()).toEqual([]);
       expect(await news()).toEqual([]);
+    });
+
+    it('has a change of that moment in the opening, and no second message for it', async () => {
+      const { cupOf, news, does, hook } = pressedBetween();
+      const id = await cupOf(['ann']);
+      hook.between = () => does('ann', edits(id, T0 + 3 * HOUR));
+      const [opening, ...more] = await news();
+      expect(more).toEqual([]);
+      expect(opening.embeds[0].title).toBe('ann opens Rift Cup 1');
+      expect(opening.embeds[0].description).toContain(`at ${at(T0 + 3 * HOUR)}`);
+      expect(await news()).toEqual([]);
+    });
+  });
+
+  describe('when somebody changes it before it starts', () => {
+    it('hears of it once, after the opening, and how it is now', async () => {
+      const { cupOf, titles, news, does, look } = channel();
+      const id = await cupOf(['ann', 'bob']);
+      expect(await titles()).toEqual(['ann opens Rift Cup 1']);
+      const until = T0 + 3 * HOUR;
+      await does('ann', edits(id, until, { lives: 2 }));
+      // Several servers find out in the same moment.
+      for (let server = 0; server < 3; server += 1) look();
+      const [changed, ...more] = await news();
+      expect(more).toEqual([]);
+      const [embed] = changed.embeds;
+      expect(embed).toMatchObject({ title: 'Rift Cup 1 has changed', url: CUP_FRONT });
+      expect(embed.description).toContain('Two lives, with a lower bracket: lose twice and you are out.');
+      expect(embed.description).toContain(`It starts ${at(until, 'R')}, at ${at(until)}, or earlier.`);
+      expect(changed).not.toHaveProperty('content');
+      expect(changed.allowed_mentions).toEqual({ parse: [] });
+      expect(await titles()).toEqual([]);
+
+      // Saved as it is, it is no news. Changed by a host it is.
+      await does('hana', edits(id, until, { lives: 2 }));
+      expect(await titles()).toEqual([]);
+      await does('hana', edits(id, until));
+      expect(await titles()).toEqual(['Rift Cup 1 has changed']);
+      await does('ann', { do: 'stop', id });
+      expect(await titles()).toEqual(['Rift Cup 1 is off']);
+    });
+
+    it('hears only of the opening when nobody had told it of that yet', async () => {
+      const { cupOf, titles, news, does } = channel();
+      const id = await cupOf(['ann']);
+      await does('ann', edits(id, T0 + 3 * HOUR));
+      const [opening, ...more] = await news();
+      expect(more).toEqual([]);
+      expect(opening.embeds[0].title).toBe('ann opens Rift Cup 1');
+      expect(opening.embeds[0].description).toContain(`at ${at(T0 + 3 * HOUR)}`);
+      expect(await titles()).toEqual([]);
+    });
+
+    it('hears the last word when there were two before anybody told it', async () => {
+      const { cupOf, titles, news, does } = channel();
+      const id = await cupOf(['ann']);
+      await titles();
+      await does('ann', edits(id, T0 + 3 * HOUR, { card: 'spin' }));
+      await does('hana', edits(id, T0 + 4 * HOUR, { card: 'roulette' }));
+      const [changed, ...more] = await news();
+      expect(more).toEqual([]);
+      expect(changed.embeds[0].title).toBe('Rift Cup 1 has changed');
+      expect(changed.embeds[0].description).toContain('Roulette');
+      expect(changed.embeds[0].description).toContain(`at ${at(T0 + 4 * HOUR)}`);
+      expect(await titles()).toEqual([]);
+    });
+
+    it('has heard enough after five, and still hears that it starts', async () => {
+      const { cupOf, titles, does, wait } = channel();
+      const id = await cupOf(['ann', 'bob', 'cat']);
+      await titles();
+      const heard: string[][] = [];
+      for (let nth = 1; nth <= 7; nth += 1) {
+        await does('ann', edits(id, T0 + (1 + nth) * HOUR));
+        heard.push(await titles());
+      }
+      expect(heard).toEqual([...Array(5).fill(['Rift Cup 1 has changed']), [], []]);
+      wait(8 * HOUR);
+      expect(await titles()).toEqual(['Rift Cup 1 has started. 3 players.']);
+    });
+
+    it('stays quiet when the opening was, however late the change comes', async () => {
+      const { cupOf, titles, does, wait, now, posts } = channel();
+      for (let nth = 0; nth < 3; nth += 1) {
+        const id = await cupOf(['ann']);
+        await titles();
+        await does('ann', { do: 'stop', id });
+        await titles();
+      }
+      expect(posts()).toHaveLength(6);
+      const quiet = await cupOf(['ann', 'bob', 'cat']);
+      expect(await titles()).toEqual([]);
+      await does('ann', edits(quiet, now() + 2 * HOUR));
+      expect(await titles()).toEqual([]);
+      wait(HOUR);
+      await does('hana', edits(quiet, now() + 2 * HOUR, { lives: 2 }));
+      expect(await titles()).toEqual([]);
+      await does('ann', { do: 'start', id: quiet });
+      expect(await titles()).toEqual(['Rift Cup 1 has started. 3 players.']);
     });
   });
 

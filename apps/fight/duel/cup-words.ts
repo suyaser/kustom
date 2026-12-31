@@ -31,7 +31,10 @@ export interface Choice {
 }
 export const LIVES: Record<CupLives, Choice> = {
   1: { name: 'One life', rule: 'Lose and you are out.' },
-  2: { name: 'Two lives', rule: 'Lose once and you play on in the lower half. Lose twice and you are out.' },
+  2: {
+    name: 'Two lives',
+    rule: 'With a lower bracket: lose once and you play on there. Lose twice and you are out.',
+  },
 };
 export const ORDERS: Record<CupOrder, Choice> = {
   draw: { name: 'By lot', rule: 'The site draws who meets whom.' },
@@ -67,17 +70,17 @@ export const rulesOf = ({ lives, card, games, order, minutes }: CupRules): (Choi
   { what: 'Champions', ...cardIn(card) },
   { what: 'Games', ...gamesOf(games, lives) },
   { what: 'Who meets whom', ...ORDERS[order] },
-  { what: 'Time', ...MINUTES[minutes] },
+  { what: 'Time for a match', ...MINUTES[minutes] },
 ];
 
 /* ---- where it stands ---- */
 
 const people = (n: number): string => (n === 1 ? 'One person is in.' : `${n} people are in.`);
-/** "the semi-final", "the round of 16", "round 2 of the lower half". */
+/** "the semi-final", "the round of 16", "round 2 of the lower bracket". */
 export function roundIn(name: string): string {
-  const half = /^(Upper|Lower) half, round (\d+)$/.exec(name);
-  return half
-    ? `round ${half[2]} of the ${half[1]?.toLowerCase()} half`
+  const part = /^(Upper|Lower) bracket, round (\d+)$/.exec(name);
+  return part
+    ? `round ${part[2]} of the ${part[1]?.toLowerCase()} bracket`
     : `the ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
 }
 /** Matches somebody is playing right now. */
